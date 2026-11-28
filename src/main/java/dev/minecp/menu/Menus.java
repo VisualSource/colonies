@@ -70,7 +70,7 @@ public final class Menus {
         Builder b = up == null ? null : c.builders().stream().filter(x -> x.work == up).findFirst().orElse(null);
         if (b != null) {
             int total = b.order.steps.size(), left = (int) b.order.upcoming().stream().filter(s -> !s.done()).count();
-            body.add(text(Component.text((up.remove() ? "Taking it down" : "Building level " + up.level()) + ": " + (100 * (total - left) / Math.max(total, 1))
+            body.add(text(Component.text((up.remove() ? "Taking it down" : up.repair() ? "Repairing" : "Building level " + up.level()) + ": " + (100 * (total - left) / Math.max(total, 1))
                     + "% (" + left + " blocks left)")));
         } else if (up != null)
             body.add(text(Component.text(up.what() + " is queued for a builder (#"
@@ -86,7 +86,7 @@ public final class Menus {
                 if (hungry > 0 || homeless > 0) body.add(text(Component.text(
                         (hungry > 0 ? hungry + " hungry" : "") + (hungry > 0 && homeless > 0 ? ", " : "")
                         + (homeless > 0 ? homeless + " homeless" : ""), NamedTextColor.YELLOW)));
-                List<String> waiting = new ArrayList<>(c.workOrders.stream().map(w -> w.hut().type.title + (w.remove() ? " (take down)" : " " + w.level())).toList());
+                List<String> waiting = new ArrayList<>(c.workOrders.stream().map(w -> w.hut().type.title + (w.remove() ? " (take down)" : w.repair() ? " (repair)" : " " + w.level())).toList());
                 c.decorations.forEach(d -> waiting.add(d.name()));
                 if (!waiting.isEmpty()) body.add(text(Component.text("Waiting for the builder: " + String.join(", ", waiting), NamedTextColor.GRAY)));
             }
@@ -149,10 +149,12 @@ public final class Menus {
         }
         if (h.type.isBuilding() && up == null && h.level < h.type.maxLevel())
             buttons.add(order(h.level == 0 ? "Build level 1" : "Upgrade to level " + (h.level + 1), p, c, h, () -> c.requestUpgrade(h, plugin.claims)));
+        if (h.type.isBuilding() && up == null && h.level > 0)
+            buttons.add(order("Repair building", p, c, h, () -> c.requestRepair(h)));
         if (h.type.removable() && up == null && h.level > 0)
             buttons.add(order("Remove building", p, c, h, () -> c.requestRemoval(h)));
         if (up != null)
-            buttons.add(button(up.remove() ? "Cancel removal" : "Cancel upgrade", p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(button(up.remove() ? "Cancel removal" : up.repair() ? "Cancel repair" : "Cancel upgrade", p, c, h, Action.MANAGE_HUTS, player -> {
                 c.cancelUpgrade(h);
                 plugin.save(c);
                 hut(player, c, h);

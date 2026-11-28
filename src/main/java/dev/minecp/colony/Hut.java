@@ -419,9 +419,14 @@ public final class Hut {
             this(hut, level, false);
         }
 
-        /** "Level 2" or "Taking it down", for the menus. */
+        /** A repair: its level now built again (the mod's REPAIR work order). */
+        public boolean repair() {
+            return !remove && level == hut.level;
+        }
+
+        /** "Level 2", "Repairing" or "Taking it down", for the menus. */
         public String what() {
-            return remove ? "Taking it down" : "Level " + level;
+            return remove ? "Taking it down" : repair() ? "Repairing" : "Level " + level;
         }
     }
 

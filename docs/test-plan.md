@@ -60,7 +60,7 @@ Do these first, because they are committed but have never been run in game.
 
 - [x] Build Tool: right-click to pick a hut or decoration, preview it, turn and mirror it, and place it. Construction tape marks the site.
 - [x] The builder asks for materials, using requests (section 6). It fetches them, builds in order (solid, then attached, then entities), uses its tools, and finishes. The Town Hall or hut menu shows its progress.
-- [ ] Upgrade a hut to its top level, check the repair option, and take it down. Its block comes back.
+- [ ] Upgrade a hut to its top level. Break a few of its blocks and use Repair building: the builder puts back only those, the level stays, and the colony is told it is repaired. Then take it down. Its block comes back.
 - [ ] Decoration controller sign: right-click it to upgrade, repair or cancel. Breaking it follows the BREAK_HUTS rule.
 - [ ] Waypoints are recorded for built huts.
 - [ ] A hut upgrade needs a Builder's Hut at that level (a Builder's Hut can always take its own next level); there's no Town Hall cap. Tools are capped by the hut level.

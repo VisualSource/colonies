@@ -727,6 +727,7 @@ public final class Colony {
                 onTakenDown.accept(done.hut(), b.hut.block); // the Builder's Hut that took it down
                 return;
             }
+            boolean repaired = done.repair(); // before the level changes: an upgrade's is its level once done
             done.hut().level = done.level();
             done.hut().builtStyle = order.structure.substring(0, order.structure.indexOf('/')); // the style it was built in, which may since have changed
             addJob(done.hut()); // a barracks tower takes another guard each level
@@ -735,8 +736,9 @@ public final class Colony {
             assignHomes();
             assignJobs(); // a hut finished at level 1 hires now
             claimsChanged(); // a higher level claims more
-            log.info(where() + ": " + done.hut().type.title + " is now level " + done.level() + ".");
-            tell("Your " + done.hut().type.title + " is now level " + done.level() + "." + nothingAssigned(b));
+            String what = repaired ? " is repaired." : " is now level " + done.level() + ".";
+            log.info(where() + ": " + done.hut().type.title + what);
+            tell("Your " + done.hut().type.title + what + nothingAssigned(b));
             milestones.built(done.hut().type, done.level());
         });
         b.protect = block -> isHutBlock(block) || DecorationController.is(block); // the mod's IBuilderUndestroyable
@@ -800,7 +802,7 @@ public final class Colony {
             if (up == null && (h.level > 0 || !h.type.isBuilding())) { removeTape(h); continue; }
             int level = up != null ? up.level() : 1;
             if (h.footprintLevel != level) { // the structure is loaded once per level, not every second
-                BuildOrder o = h.built(style, level);
+                BuildOrder o = h.built(up != null && (up.repair() || up.remove()) ? h.builtStyle : style, level); // a repair's is the building as it stands
                 if (o == null) continue;
                 h.footprint = o.footprint();
                 h.footprintLevel = level;
@@ -844,6 +846,24 @@ public final class Colony {
         }
         workOrders.add(new Hut.WorkOrder(hut, next));
         milestones.queued(hut.type, next);
+        return null;
+    }
+
+    /**
+     * Queues building the hut's level again as it stands (the mod's requestRepair: a REPAIR work order at its level,
+     * the builder placing only what is missing or wrong, in the style it was built in). As the mod's: a built hut with
+     * no other work queued, a builder that may build that level, within 100 blocks. @return why it can't, or null when queued.
+     */
+    public String requestRepair(Hut hut) {
+        List<Builder> builders = builders();
+        if (builders.isEmpty()) return "Place a Builder's Hut first: builders repair every hut.";
+        if (!hut.type.isBuilding() || hut.level == 0) return "Nothing is built there to repair.";
+        if (upgradeOf(hut) != null) return "Cancel its queued work first.";
+        if (builders.stream().noneMatch(b -> levelAllows(b, hut, hut.level)))
+            return "A builder builds only up to its own hut's level: upgrade a Builder's Hut to level " + hut.level + " first.";
+        if (builders.stream().noneMatch(b -> near(b, hut))) return "No Builder's Hut is within 100 blocks of the " + hut.type.title + ".";
+        if (!BuildOrder.exists(hut.structure(hut.builtStyle, hut.level))) return "Structure " + hut.structure(hut.builtStyle, hut.level) + " not found.";
+        workOrders.add(new Hut.WorkOrder(hut, hut.level));
         return null;
     }
 
@@ -1070,12 +1090,12 @@ public final class Colony {
 
     private void startWorkOrder(Builder b, Hut.WorkOrder w) {
         workOrders.remove(w);
-        String structure = w.hut().structure(style, w.level());
+        // An upgrade in the colony's style now; a repair or a removal is of the building as it stands, in its own style.
+        String structure = w.hut().structure(w.repair() || w.remove() ? w.hut().builtStyle : style, w.level());
         // A hut building is anchored on its hut block, turned as chosen with the build tool (by hand: the block's facing).
-        // shortcut: uses the colony's style now; if it changed since the hut was built, little matches and little is taken down
         BuildOrder o = BuildOrder.create(structure, w.hut().block.getLocation(), w.hut().rotation, w.hut().mirror, w.hut().block);
         if (o != null && w.remove()) o = o.removal(); // the building at that level, as it stands
-        if (o == null) tell("Structure " + structure + " not found; upgrade skipped.");
+        if (o == null) tell("Structure " + structure + " not found; the " + w.hut().type.title + "'s work was skipped.");
         else b.start(o, w);
     }
 
