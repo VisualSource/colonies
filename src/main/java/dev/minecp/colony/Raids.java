@@ -286,9 +286,9 @@ public final class Raids {
         if (spies) return;
         ItemStack gold = new ItemStack(Material.GOLD_INGOT);
         for (Hut b : colony.huts) {
-            if (b.type != Hut.Type.BARRACKS || !(b.block.getState(false) instanceof org.bukkit.block.Container c)
-                    || !c.getInventory().containsAtLeast(gold, SPIES_GOLD)) continue;
-            c.getInventory().removeItem(gold.asQuantity(SPIES_GOLD));
+            var inv = b.type == Hut.Type.BARRACKS ? colony.storage(b) : null; // its chest and racks, as the mod's building
+            if (inv == null || !inv.containsAtLeast(gold, SPIES_GOLD)) continue;
+            inv.removeItem(gold.asQuantity(SPIES_GOLD));
             spies = true;
             colony.tell("Spies paid from the Barracks mark every raider."); // ours: the mod says nothing
             return;

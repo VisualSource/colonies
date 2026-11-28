@@ -55,6 +55,7 @@ public final class ColonyStore {
             if (h.rotation != null) hs.set("rotation", h.rotation.name());
             hs.set("mirror", h.mirror);
             if (h.blueprint != null) hs.set("blueprint", h.blueprint);
+            if (h.builtStyle != null) hs.set("built_style", h.builtStyle);
             if (h.barracks != null) hs.set("barracks", colony.huts.indexOf(h.barracks));
             if (h.hiring != Settings.Hiring.DEFAULT) hs.set("hiring", h.hiring.name());
             h.settings.forEach((k, v) -> hs.set("settings." + k, v));
@@ -144,6 +145,7 @@ public final class ColonyStore {
             if (hs.contains("rotation")) h.rotation = StructureRotation.valueOf(hs.getString("rotation"));
             h.mirror = hs.getBoolean("mirror");
             h.blueprint = hs.getString("blueprint");
+            h.builtStyle = hs.getString("built_style");
             h.hiring = Settings.Hiring.valueOf(hs.getString("hiring", "DEFAULT"));
             var set = hs.getConfigurationSection("settings");
             if (set != null) for (String k : set.getKeys(false)) h.settings.put(k, set.getString(k));

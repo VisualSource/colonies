@@ -25,7 +25,9 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -234,25 +236,54 @@ public final class Colony {
     /** The box the hut's building covers as built (minX, maxX+1, minZ, maxZ+1), or null before level 1. */
     public int[] footprint(Hut h) {
         if (!h.type.isBuilding() || h.level == 0) return null;
-        if (h.builtBoxLevel != h.level) {
-            h.builtBox = BuildOrder.footprint(h.structure(style, h.level), h.block, h.rotation, h.mirror);
-            h.builtBoxLevel = h.level;
+        String at = h.builtStyle + "/" + h.level; // as it stands: its level, in the style it was built in
+        if (!at.equals(h.builtBoxOf)) {
+            h.builtBox = BuildOrder.footprint(h.structure(h.builtStyle, h.level), h.block, h.rotation, h.mirror);
+            h.builtBoxOf = at;
         }
         return h.builtBox;
     }
 
-    static final int BUILDING_BELOW = 5, BUILDING_ABOVE = 12; // ours: how far a building reaches around its hut block, to search for beds and for who is inside
+    /**
+     * A hut's storage: its hut chest, and the storage racks of its building as one inventory with it (the mod's
+     * building containers: its hut block's inventory spans them all; the hut chest fills first). The warehouse keeps
+     * its racks itself (Warehouse). Null without a hut chest.
+     */
+    public org.bukkit.inventory.Inventory storage(Hut h) {
+        if (!(h.block.getState(false) instanceof org.bukkit.block.Container c)) return null;
+        org.bukkit.inventory.Inventory main = c.getInventory();
+        if (h.type == Hut.Type.WAREHOUSE) return main;
+        List<Block> racks = racks(h);
+        if (racks.isEmpty()) return main;
+        Set<Block> joined = new HashSet<>(); // a rack joined to the hut chest is in its double inventory already
+        if (main instanceof org.bukkit.inventory.DoubleChestInventory d)
+            for (var half : List.of(d.getLeftSide(), d.getRightSide())) if (half.getLocation() != null) joined.add(half.getLocation().getBlock());
+        List<org.bukkit.inventory.Inventory> parts = new ArrayList<>();
+        parts.add(main);
+        // Each half of a double rack on its own, as the warehouse reads them.
+        for (Block b : racks) if (!joined.contains(b) && b.getState(false) instanceof org.bukkit.block.Chest r) parts.add(r.getBlockInventory());
+        return parts.size() == 1 ? main : new dev.minecp.logistics.HutStorage(parts);
+    }
 
-    /** The beds (their heads) standing inside a hut's building. */
+    /**
+     * The storage racks of a hut's building: where its blueprint has one at its level now (the mod registers each as
+     * its builder places it), that are still racks; one a player adds elsewhere doesn't count, as in the mod. So an
+     * upgrade's racks count once it is built. The warehouse's too.
+     */
+    public List<Block> racks(Hut h) {
+        List<Block> out = new ArrayList<>();
+        for (BuildOrder.Step s : h.placed()) if (s.rack() && Rack.is(s.block())) out.add(s.block());
+        return out;
+    }
+
+    static final int BUILDING_BELOW = 5, BUILDING_ABOVE = 12; // ours: how far a building reaches around its hut block, for who is inside
+
+    /** The beds (their heads) of a hut's building: where its blueprint has them (the mod's BedHandlingModule registers them as built), still beds. */
     List<Block> bedsIn(Hut h) {
         List<Block> found = new ArrayList<>();
-        int[] box = footprint(h); // minX, maxX+1, minZ, maxZ+1
-        if (box == null) return found;
-        for (int x = box[0]; x < box[1]; x++) for (int z = box[2]; z < box[3]; z++) for (int y = h.block.getY() - BUILDING_BELOW; y <= h.block.getY() + BUILDING_ABOVE; y++) {
-            Block b = h.block.getWorld().getBlockAt(x, y, z);
-            if (org.bukkit.Tag.BEDS.isTagged(b.getType()) // first: the data is a new object for every block
-                    && b.getBlockData() instanceof org.bukkit.block.data.type.Bed bed && bed.getPart() == org.bukkit.block.data.type.Bed.Part.HEAD) found.add(b);
-        }
+        for (BuildOrder.Step s : h.placed())
+            if (org.bukkit.Tag.BEDS.isTagged(s.data().getMaterial()) && s.block().getBlockData() instanceof org.bukkit.block.data.type.Bed bed
+                    && bed.getPart() == org.bukkit.block.data.type.Bed.Part.HEAD) found.add(s.block());
         return found;
     }
 
@@ -280,7 +311,7 @@ public final class Colony {
         List<Hut> gates = huts.stream().filter(h -> h.type == Hut.Type.GATE_HOUSE && h.level >= 1).toList();
         if (gates.isEmpty()) return null;
         Hut h = gates.get(ThreadLocalRandom.current().nextInt(gates.size()));
-        List<Block> spots = h.workSpots(style, "gate");
+        List<Block> spots = h.workSpots("gate");
         return spots.isEmpty() ? h.block : spots.get(ThreadLocalRandom.current().nextInt(spots.size()));
     }
 
@@ -355,16 +386,28 @@ public final class Colony {
         }
     }
 
+    private static final int CHILD_TRY_MIN = 20 * 60 * 5, CHILD_TRY_SPREAD = 20 * 60 * 10; // the mod's MIN_TIME_BEFORE_SPAWNTRY, CHILD_SPAWN_INTERVAL
+    // The mod's childCreationTimer: the first try 5 to 15 minutes after the colony loads (not saved, as the mod's).
+    private int childTimer = CHILD_TRY_MIN + ThreadLocalRandom.current().nextInt(CHILD_TRY_SPREAD);
+
     /**
-     * The mod's ReproductionManager: with room in the colony, at least 2 citizens, a man and a woman among citizens and
-     * visitors, and a house or tavern with a spare bed, a child is born there. Tried every colony tick (the mod's timer
-     * works out to that whenever there is room).
+     * The mod's ReproductionManager timer: after a try with room to spare the next is a colony tick later (its whole-number
+     * division by the housing makes the wait 0), but after a try in a full colony 5 to 15 minutes; so a new bed in a full
+     * colony gets its child when that wait runs out.
+     */
+    private void childTick(boolean moving) {
+        if ((childTimer -= COLONY_TICK) > 0) return;
+        childTimer = (CHILD_TRY_MIN + ThreadLocalRandom.current().nextInt(CHILD_TRY_SPREAD)) * (colonists.size() / Math.max(4, capacity()));
+        if (moving) birth();
+    }
+
+    /**
+     * The mod's trySpawnChild: with room in the colony, at least 2 citizens, a man and a woman among them (not visitors)
+     * and a house or tavern with a spare bed, a child is born there. No parents need live in that house.
      */
     private void birth() {
         if (!hasRoom() || colonists.size() < 2) return;
-        List<Colonist> all = new ArrayList<>(colonists);
-        visitors.list.forEach(v -> all.add(v.colonist));
-        if (all.stream().noneMatch(Colonist::female) || all.stream().allMatch(Colonist::female)) return;
+        if (colonists.stream().noneMatch(Colonist::female) || colonists.stream().allMatch(Colonist::female)) return;
         Hut house = spareBed();
         if (house == null) return;
         Colonist child = newCitizen(house.block.getLocation().toCenterLocation());
@@ -685,6 +728,7 @@ public final class Colony {
                 return;
             }
             done.hut().level = done.level();
+            done.hut().builtStyle = order.structure.substring(0, order.structure.indexOf('/')); // the style it was built in, which may since have changed
             addJob(done.hut()); // a barracks tower takes another guard each level
             if (done.hut().type == Hut.Type.BARRACKS) addTowers(done.hut(), order);
             if (done.hut().type == Hut.Type.GATE_HOUSE && done.level() == 1) connections.gateBuilt(done.hut().block);
@@ -836,7 +880,7 @@ public final class Colony {
                 moveIn = 60 * 20;
                 moveIn();
             }
-            if (moving) birth();
+            childTick(moving);
             growUp();
             visitors.colonyTick(COLONY_TICK);
             research.colonyTick();

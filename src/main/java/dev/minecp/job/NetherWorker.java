@@ -132,7 +132,7 @@ public final class NetherWorker extends Crafter {
     private Block portal() {
         if (portalsLevel != hut.level) {
             portalsLevel = hut.level;
-            portals = hut.workSpots(colony.style, "portal");
+            portals = hut.workSpots("portal");
         }
         return portals.isEmpty() ? null : portals.getFirst().getRelative(BlockFace.UP);
     }

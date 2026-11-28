@@ -69,7 +69,7 @@ public final class Teacher extends Job {
     private Block randomSeat() {
         if (seatsLevel != hut.level) {
             seatsLevel = hut.level;
-            BuildOrder o = hut.built(colony.style);
+            BuildOrder o = hut.built();
             seats = o == null ? List.of() : !o.seats.isEmpty() ? o.seats
                     : o.steps.stream().filter(s -> Tag.WOOL_CARPETS.isTagged(s.data().getMaterial())).map(BuildOrder.Step::block).toList();
         }

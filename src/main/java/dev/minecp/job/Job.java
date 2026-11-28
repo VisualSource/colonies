@@ -12,7 +12,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
-import org.bukkit.block.Container;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Entity;
 import org.bukkit.damage.DamageType;
@@ -374,8 +373,9 @@ public abstract class Job {
         return hut.level >= Hut.MAX_LEVEL;
     }
 
+    /** Its hut's storage: the hut chest and the racks in its building (Colony.storage). */
     Inventory chest() {
-        return hut.block.getState(false) instanceof Container c ? c.getInventory() : null;
+        return colony.storage(hut);
     }
 
     // ---- the worker's inventory (the mod's citizen inventory): its tools, what it carries, food and gifts ----------

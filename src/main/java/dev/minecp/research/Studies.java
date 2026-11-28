@@ -10,7 +10,6 @@ import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
-import org.bukkit.block.Container;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -398,8 +397,9 @@ public final class Studies {
         return inv == null ? n : n - Warehouse.take(inv, m, n, Integer.MAX_VALUE, new ArrayList<>());
     }
 
-    private static Inventory chestOf(Hut h) {
-        return h.block.getState(false) instanceof Container ct ? ct.getInventory() : null;
+    /** The University's chest and its racks, as the mod's building inventory. */
+    private Inventory chestOf(Hut h) {
+        return colony.storage(h);
     }
 
     public void save(ConfigurationSection s) {

@@ -1,6 +1,7 @@
 package dev.minecp.citizen;
 
 import dev.minecp.colony.Colony;
+import dev.minecp.colony.Hut;
 import dev.minecp.job.Cook;
 import dev.minecp.job.Job;
 import dev.minecp.research.Effects;
@@ -29,6 +30,7 @@ public final class Meal {
     public final Colonist colonist;
     private State state = State.FIND;
     private Block source;        // chest it takes food from
+    private Colony colony;       // as last ticked: a hut's storage spans its racks
     private Cook restaurant;     // cook it waits for
     private final List<ItemStack> food = new ArrayList<>();
     private int timer;
@@ -103,6 +105,7 @@ public final class Meal {
 
     /** @return true when the meal is over: eaten, or no food could be had ({@link #why} says why). */
     public boolean tick(Colony colony, Job job) {
+        this.colony = colony;
         Colonist c = colonist;
         switch (state) {
             case FIND -> {
@@ -200,7 +203,10 @@ public final class Meal {
         finish();
     }
 
-    private static Inventory inventory(Block b) {
+    /** A hut's storage (its chest and racks, as the mod's eat task reads the whole building); any other chest as it is. */
+    private Inventory inventory(Block b) {
+        Hut h = colony == null ? null : colony.hutAt(b);
+        if (h != null && h.block.equals(b)) return colony.storage(h);
         return b.getState(false) instanceof Container ct ? ct.getInventory() : null;
     }
 }

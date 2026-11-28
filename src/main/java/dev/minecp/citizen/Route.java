@@ -65,6 +65,11 @@ public final class Route {
             Material.MAGMA_BLOCK, Material.CAMPFIRE, Material.SOUL_CAMPFIRE, Material.SWEET_BERRY_BUSH,
             Material.POWDER_SNOW, Material.CACTUS, Material.WITHER_ROSE, Material.LAVA_CAULDRON);
 
+    /** Hurts what stands in or on it: no route goes there, and nothing is put there (Colonist.canStandIn). */
+    public static boolean dangerous(Material m) {
+        return DANGER.contains(m);
+    }
+
     /**
      * How a block state can be used, worked out once per state from its collision shape. {@code panel}: the side of
      * its block a door or open trapdoor's thin panel stands on (a door as it is when open: wooden ones are opened on

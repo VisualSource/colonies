@@ -19,9 +19,7 @@ import java.util.function.Supplier;
 
 /** The furnaces in a hut's building, tended by its worker: the cook's furnaces and smokers, the smelters' furnaces. */
 final class Furnaces {
-    // Ours, not the mod's (its workers use the furnaces their building registers):
-    private static final int HEIGHT = 4;  // blocks above and below the hut block
-    private static final int LOAD = 16;   // input or fuel put in a furnace at a time
+    private static final int LOAD = 16;   // ours: input or fuel put in a furnace at a time
 
     private Furnaces() {}
 
@@ -33,27 +31,15 @@ final class Furnaces {
     }
 
     /**
-     * The blocks of these types inside the hut's own building (its furnaces and smokers): only its outline, so huts next
-     * to each other don't share furnaces, and players' furnaces outside it are left alone. None before level 1.
+     * The hut building's blocks of these types (its furnaces and smokers): where its blueprint has them, still there
+     * (the mod's FurnaceUserModule registers its furnaces as they are built; a player's furnace doesn't count). None
+     * before level 1.
      */
     static List<Block> in(Colony colony, Hut hut, Material... types) {
         var wanted = EnumSet.noneOf(Material.class);
         wanted.addAll(List.of(types));
-        return in(colony, hut, HEIGHT, HEIGHT, b -> wanted.contains(b.getType()));
-    }
-
-    /** The blocks inside the hut's own building, from {@code below} to {@code above} the hut block, that pass {@code test}. */
-    static List<Block> in(Colony colony, Hut hut, int below, int above, Predicate<Block> test) {
         List<Block> found = new ArrayList<>();
-        int[] box = colony.footprint(hut); // minX, maxX+1, minZ, maxZ+1
-        if (box == null) return found;
-        var w = hut.block.getWorld();
-        int y0 = hut.block.getY();
-        for (int x = box[0]; x < box[1]; x++) for (int z = box[2]; z < box[3]; z++)
-            for (int y = y0 - below; y <= y0 + above; y++) {
-                Block b = w.getBlockAt(x, y, z);
-                if (test.test(b)) found.add(b);
-            }
+        for (var s : hut.placed()) if (wanted.contains(s.data().getMaterial()) && s.block().getType() == s.data().getMaterial()) found.add(s.block());
         return found;
     }
 

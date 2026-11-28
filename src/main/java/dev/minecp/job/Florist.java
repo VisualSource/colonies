@@ -81,7 +81,7 @@ public final class Florist extends Job {
     private List<Block> spots() {
         if (spotsLevel != hut.level) {
             spotsLevel = hut.level;
-            spots = hut.workSpots(colony.style, "compost");
+            spots = hut.workSpots("compost");
         }
         return spots;
     }

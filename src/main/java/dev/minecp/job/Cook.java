@@ -29,7 +29,6 @@ public final class Cook extends Job {
     public final Deque<Meal> waiting = new ArrayDeque<>(); // citizens at the restaurant, first come first served
     private final List<ItemStack> serving = new ArrayList<>(); // food it carries to the next customer
     private List<Block> furnaces = List.of();
-    private int scan = 0;
 
     public Cook(Hut hut, Colony colony) {
         super(hut, colony);
@@ -104,7 +103,7 @@ public final class Cook extends Job {
             }
         }
 
-        if (scan-- <= 0) { furnaces = Furnaces.in(colony, hut, Material.FURNACE, Material.SMOKER); scan = 200; }
+        furnaces = Furnaces.in(colony, hut, Material.FURNACE, Material.SMOKER);
         if (furnaces.isEmpty()) { idle(w, "No furnace or smoker near the hut to cook with.", 40, hut.block); return; }
         if (Furnaces.tend(this, w, furnaces, chest, () -> Furnaces.first(chest, i -> Food.cooked().containsKey(i.getType())), Furnaces::isFuel, Integer.MAX_VALUE)) return;
         idle(w, Furnaces.stuck(furnaces, chest) ? "The hut chest is full." : waiting.isEmpty() ? null : note, 40, hut.block);

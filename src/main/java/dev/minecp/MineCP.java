@@ -130,6 +130,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(border, this);
         getServer().getPluginManager().registerEvents(mapBorders, this);
         getServer().getScheduler().runTaskTimer(this, border::tick, 10L, 10L);
+        getServer().getScheduler().runTaskTimer(this, scepters::tick, 10L, 10L);
         getServer().getScheduler().runTaskTimer(this, chunkLoading::tick, ChunkLoading.PERIOD, ChunkLoading.PERIOD);
         Objects.requireNonNull(getCommand("colonies")).setExecutor(new Commands(this)); // a TabExecutor: Bukkit uses it for suggestions too
         getServer().getScheduler().runTaskTimer(this, () -> colonies.values().forEach(c -> {
@@ -272,8 +273,8 @@ public final class MineCP extends JavaPlugin implements Listener {
             c.removeHut(hut);
             var wh = c.warehouse(); // the hut just removed is no longer the colony's warehouse
             if (wh != null) left = wh.store(left);
-            if (builderHut.getState(false) instanceof Container ct)
-                left = new ArrayList<>(ct.getInventory().addItem(left.toArray(ItemStack[]::new)).values());
+            var into = c.hutAt(builderHut) instanceof Hut bh ? c.storage(bh) : null; // its chest, then its racks
+            if (into != null) left = new ArrayList<>(into.addItem(left.toArray(ItemStack[]::new)).values());
             var at = builderHut.getLocation().toCenterLocation();
             left.forEach(i -> at.getWorld().dropItemNaturally(at, i));
             save(c);

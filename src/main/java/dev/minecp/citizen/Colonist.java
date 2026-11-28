@@ -975,8 +975,10 @@ public final class Colonist {
     /** Room to stand in {@code b}, on solid ground that isn't a fence, wall or gate (1.5 tall: no mob walks there). */
     public static boolean canStandIn(Block b) {
         Material below = b.getRelative(BlockFace.DOWN).getType();
-        return b.isPassable() && b.getRelative(BlockFace.UP).isPassable() && below.isSolid()
-                && !Tag.FENCES.isTagged(below) && !Tag.WALLS.isTagged(below) && !Tag.FENCE_GATES.isTagged(below);
+        Block head = b.getRelative(BlockFace.UP);
+        return b.isPassable() && head.isPassable() && below.isSolid()
+                && !Tag.FENCES.isTagged(below) && !Tag.WALLS.isTagged(below) && !Tag.FENCE_GATES.isTagged(below)
+                && !Route.dangerous(below) && !Route.dangerous(b.getType()) && !Route.dangerous(head.getType()); // a campfire is solid, fire passable: never set down on or in them
     }
 
     /** Walks to exactly {@code to}. @return false if no full path leads there. */

@@ -496,6 +496,13 @@ public final class Miner extends Job {
         return false;
     }
 
+    /** Off to the hut: no block to stop near (tick stops a walk once in reach of the target, which left it re-planning every tick). */
+    @Override
+    void goToHut(Colonist w) {
+        target = null;
+        super.goToHut(w);
+    }
+
     /** Digs {@code b} out with the right tool, keeping the drops. */
     private void mine(Colonist w, Block b) {
         Tool tool = toolFor(b.getType());

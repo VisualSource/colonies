@@ -123,7 +123,7 @@ public final class Sickness {
      * it has nothing to do as a patient and gets on with its day.
      */
     boolean careFor(Colonist c, Job job) {
-        if (job != null && !job.interruptible()) return false;
+        if (job instanceof dev.minecp.job.Guard && !job.interruptible()) return false; // the mod's: only a guard finishes what it's doing; others stop work at once
         Hut hospital = hospital(c);
         if (c.disease == null) { // hurt: to a hospital, if there is one, where its healer heals it
             if (hospital == null || !hurt(c, job)) return false;

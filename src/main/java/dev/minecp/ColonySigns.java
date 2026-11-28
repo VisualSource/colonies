@@ -18,7 +18,6 @@ import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
-import org.bukkit.block.Container;
 import org.bukkit.block.data.Waterlogged;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -186,15 +185,15 @@ public final class ColonySigns implements Listener {
         int fare = fare(p, c, gate, to);
         ItemStack nuggets = new ItemStack(Material.GOLD_NUGGET);
         if (fare > 0 && !p.getInventory().containsAtLeast(nuggets, fare)) return "That costs " + fare + " gold nuggets."; // ours: the mod also wants one more than that
-        List<Block> spots = there.workSpots(other.style, "gate");
+        List<Block> spots = there.workSpots("gate");
         Block spot = spots.isEmpty() ? null : Scrolls.spotAround(spots.get(ThreadLocalRandom.current().nextInt(spots.size())));
         if (spot == null) spot = Scrolls.spotAround(to);
         if (spot == null) return "There's no room at " + other.name + "'s gatehouse.";
         p.leaveVehicle();
         if (!p.teleport(spot.getLocation().add(0.5, 0, 0.5))) return "Something kept you from travelling.";
         if (fare > 0) p.getInventory().removeItem(nuggets.asQuantity(fare));
-        if (fare / 2 > 0 && to.getState(false) instanceof Container chest) // half of it; what doesn't fit is lost, as in the mod
-            for (int left = fare / 2; left > 0; left -= 64) chest.getInventory().addItem(nuggets.asQuantity(Math.min(left, 64)));
+        if (fare / 2 > 0 && other.storage(there) instanceof org.bukkit.inventory.Inventory chest) // half of it, into its chest and racks; what doesn't fit is lost, as in the mod
+            for (int left = fare / 2; left > 0; left -= 64) chest.addItem(nuggets.asQuantity(Math.min(left, 64)));
         p.playSound(p, Sound.ENTITY_PLAYER_TELEPORT, SoundCategory.PLAYERS, 0.6f, 1);
         tell(p, "Travelled to " + other.name + ".", true);
         return null;

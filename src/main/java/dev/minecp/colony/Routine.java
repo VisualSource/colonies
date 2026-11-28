@@ -7,10 +7,8 @@ import dev.minecp.job.Job;
 import dev.minecp.job.Miner;
 import dev.minecp.research.Effects;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.type.Bed;
 
 import java.util.Comparator;
 import java.util.List;
@@ -21,7 +19,6 @@ final class Routine {
     static final int FOOD_RETRY_TICKS = 20 * 60 * 5; // after finding no food, look again in 5 minutes (the mod's wait)
     private static final double TICKS_PER_BLOCK = 6; // the mod's estimate of walking time home
     private static final double Y_WEIGHT = 1.5;      // climbing counts for more
-    private static final int BED_RESCAN_TICKS = 200;
     private static final int HUNGER_TICKS = 20 * 60; // saturation drops once a minute (as in the mod)
 
     private final Colony colony;
@@ -99,17 +96,10 @@ final class Routine {
     private Block bedOf(Colonist c) {
         if (c.home == null) return null;
         Hut house = c.home;
-        int now = Bukkit.getCurrentTick();
-        if (house.beds == null || now - house.bedsAt >= BED_RESCAN_TICKS) { // thousands of blocks: not every tick all night
-            Block hut = house.block;
-            List<Block> beds = colony.bedsIn(house);
-            beds.sort(Comparator.comparingDouble(b -> b.getLocation().distanceSquared(hut.getLocation())));
-            house.beds = beds;
-            house.bedsAt = now;
-        }
+        List<Block> beds = colony.bedsIn(house); // its blueprint's, still beds
+        beds.sort(Comparator.comparingDouble(b -> b.getLocation().distanceSquared(house.block.getLocation())));
         int index = colony.residents(house).indexOf(c);
-        Block bed = index < house.beds.size() ? house.beds.get(index) : null;
-        return bed != null && bed.getBlockData() instanceof Bed ? bed : null; // broken since the scan
+        return index < beds.size() ? beds.get(index) : null;
     }
 
     /**

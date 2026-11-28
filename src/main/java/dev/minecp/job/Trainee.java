@@ -78,7 +78,7 @@ abstract class Trainee extends Job {
         if (!ready(w)) { training = false; return; }
         if (spotsLevel != hut.level) {
             spotsLevel = hut.level;
-            findSpots(hut.built(colony.style));
+            findSpots(hut.built());
         }
         note = lacks();
         if (!training) {

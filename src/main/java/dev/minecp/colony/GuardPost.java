@@ -128,7 +128,7 @@ public final class GuardPost {
         if (to.isEmpty()) return null;
         var rnd = ThreadLocalRandom.current();
         Hut h = to.get(rnd.nextInt(to.size()));
-        List<Block> points = h.workSpots(colony.style, "patrol_point");
+        List<Block> points = h.workSpots("patrol_point");
         if (!points.isEmpty()) return points.get(rnd.nextInt(points.size()));
         int[] f = colony.footprint(h);
         if (f == null) return h.block;

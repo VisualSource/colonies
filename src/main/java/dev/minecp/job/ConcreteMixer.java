@@ -28,13 +28,6 @@ import java.util.Map;
 public final class ConcreteMixer extends Crafter {
     private static final int WATER_DEPTH = 5;   // the mod's WATER_DEPTH_SUPPORT: flowing water of this amount or less (levels 3 to 7)
     private static final int ACTION_TICKS = 20; // the mod's: a placing or a mining step each second
-    private static final int BELOW = 4, ABOVE = 12; // ours: heights around the hut block searched for its water (the footprint has none)
-
-    private static final int RESCAN_TICKS = 200;    // ours: how often it looks again while it has found no water
-
-    private final List<Block> spots = new ArrayList<>(); // its water, as found once the hut was built (saved, as the mod's)
-    private int spotsAt = -1;                              // the hut level they were found at (saved)
-    private long rescanAt;
 
     public ConcreteMixer(Hut hut, Colony colony) {
         super(hut, colony, r -> false, "concrete powder, and concrete set in the water of its building", Kind.OWN);
@@ -77,19 +70,18 @@ public final class ConcreteMixer extends Crafter {
         return n;
     }
 
-    /** Its water: shallow flowing water (the mod's flowing water of amount 5 or less) in its building, found once per hut level. */
+    /**
+     * Its water: where its blueprint has shallow flowing water (the mod's registerBlockPosition: flowing water of amount
+     * 5 or less, levels 3 to 7), kept as its spots whatever stands there now (water, concrete it set; the mod never
+     * forgets a spot). Shallowest first, as the mod goes through them by amount.
+     */
     private List<Block> spots() {
-        long now = hut.block.getWorld().getGameTime();
-        if (spotsAt != hut.level || spots.isEmpty() && now >= rescanAt) {
-            rescanAt = now + RESCAN_TICKS;
-            List<Block> setNow = spots.stream().filter(b -> concrete(b.getType())).toList(); // still to be mined: the mod never forgets a spot
-            spots.clear();
-            spots.addAll(Furnaces.in(colony, hut, BELOW, ABOVE,
-                    b -> b.getType() == Material.WATER && b.getBlockData() instanceof Levelled l && l.getLevel() >= 8 - WATER_DEPTH && l.getLevel() < 8));
-            for (Block b : setNow) if (!spots.contains(b)) spots.add(b);
-            spotsAt = hut.level;
-        }
-        return spots;
+        List<Block> out = new ArrayList<>();
+        hut.placed().stream()
+                .filter(s -> s.data() instanceof Levelled l && s.data().getMaterial() == Material.WATER && l.getLevel() >= 8 - WATER_DEPTH && l.getLevel() < 8)
+                .sorted(java.util.Comparator.comparingInt(s -> -((Levelled) s.data()).getLevel())) // level 7 is amount 1, the shallowest
+                .forEach(s -> out.add(s.block()));
+        return out;
     }
 
     /** A task still waiting for concrete it has powder for (in the chest or carried), or null. */
@@ -159,20 +151,4 @@ public final class ConcreteMixer extends Crafter {
         return fits(Tool.PICKAXE, item, null) ? Math.max(1, super.keep(item)) : super.keep(item);
     }
 
-    @Override
-    public void save(org.bukkit.configuration.ConfigurationSection s, Colony c) {
-        super.save(s, c);
-        s.set("water_level", spotsAt);
-        s.set("water", spots.stream().map(b -> b.getX() + "," + b.getY() + "," + b.getZ()).toList());
-    }
-
-    @Override
-    public void load(org.bukkit.configuration.ConfigurationSection s, Colony c) {
-        super.load(s, c);
-        spotsAt = s.getInt("water_level", -1);
-        for (String at : s.getStringList("water")) {
-            String[] xyz = at.split(",");
-            spots.add(hut.block.getWorld().getBlockAt(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2])));
-        }
-    }
 }

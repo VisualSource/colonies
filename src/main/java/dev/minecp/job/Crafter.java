@@ -71,8 +71,7 @@ public class Crafter extends Job {
     /** Requests Requests gave it to craft, refreshed each second. */
     public final List<Requests.Request> tasks = new ArrayList<>();
     private int hits;
-    private List<Block> furnaces = List.of();
-    private int scan;
+    private List<Block> furnaces = List.of(); // its building's, as last tended (Furnaces.in)
 
     public Crafter(Hut hut, Colony colony, Predicate<Recipe> accepts, String makes) {
         this(hut, colony, accepts, makes, Kind.TABLE);
@@ -478,7 +477,7 @@ public class Crafter extends Job {
      * @return true if it did something with them this time.
      */
     private boolean smelt(Colonist w, Inventory chest) {
-        if (scan-- <= 0) { furnaces = Furnaces.in(colony, hut, Material.FURNACE); scan = 200; }
+        furnaces = Furnaces.in(colony, hut, Material.FURNACE);
         // the request smelters use at most their main skill / 10 + 1 furnaces at once; the Smeltery's ore smelter (the mod's AbstractEntityAIUsesFurnace) all
         int most = oreSmelter ? Integer.MAX_VALUE : skill(0) / 10 + 1;
         return !furnaces.isEmpty() && Furnaces.tend(this, w, furnaces, chest, () -> nextInput(chest), this::isFuel, most);

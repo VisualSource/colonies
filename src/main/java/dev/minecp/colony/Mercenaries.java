@@ -11,7 +11,6 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
-import org.bukkit.block.Container;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
@@ -72,7 +71,7 @@ public final class Mercenaries {
         if (hall.level < 1) return "The Town Hall must be built first.";
         hiredAt = now;
         int n = colony.colonists.size() / 10 + 3;
-        int[] box = dev.minecp.build.BuildOrder.footprint(hall.structure(colony.style, hall.level), hall.block, hall.rotation, hall.mirror);
+        int[] box = colony.footprint(hall);
         int x = box == null ? hall.block.getX() : (box[0] + box[1]) / 2, z = box == null ? hall.block.getZ() - 3 : box[2] - 1; // the middle of its north edge
         for (int i = 0; i <= n; i++) { // the last is the leader, behind the line
             int bx = i < n ? x + i : x, bz = i < n ? z : z - 1; // the leader behind the line, away from the hall
@@ -165,7 +164,7 @@ public final class Mercenaries {
             if (!v.getPathfinder().hasPath()) v.getPathfinder().moveTo(goal.getLocation().toCenterLocation());
             return;
         }
-        if (arrived && colony.hutAt(goal) instanceof Hut h && h.block.getState(false) instanceof Container c) steal(c.getInventory(), "the " + h.type.title);
+        if (arrived && colony.hutAt(goal) instanceof Hut h && colony.storage(h) instanceof org.bukkit.inventory.Inventory inv) steal(inv, "the " + h.type.title);
         List<Hut> built = colony.huts.stream().filter(h -> h.level >= 1).toList();
         if (rnd.nextInt(4) == 0 && !built.isEmpty()) goal = built.get(rnd.nextInt(built.size())).block;
         else {

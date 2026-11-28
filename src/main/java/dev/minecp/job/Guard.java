@@ -200,7 +200,7 @@ public final class Guard extends Job {
         if (gateSpotsLevel != hut.level || gateSpotsRanger != ranged()) { // read once a level, or when its type changes
             gateSpotsLevel = hut.level;
             gateSpotsRanger = ranged();
-            gateSpots = hut.workSpots(colony.style, ranged() ? "archer" : "knight");
+            gateSpots = hut.workSpots(ranged() ? "archer" : "knight");
         }
         int index = 0;
         for (Job j : colony.jobsAt(hut)) { if (j == this) break; if (j instanceof Guard g && g.ranged() == ranged()) index++; }

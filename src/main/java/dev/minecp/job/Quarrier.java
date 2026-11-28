@@ -97,7 +97,7 @@ public final class Quarrier extends Job {
     private Map<Integer, List<BuildOrder.Step>> layers() {
         if (layers != null) return layers;
         Hut q = quarry;
-        String name = q.structure(colony.style, 1);
+        String name = q.structure(q.builtStyle, 1); // the quarry as it was built
         BuildOrder built = BuildOrder.create(name, q.block.getLocation(), q.rotation, q.mirror, q.block);
         BuildOrder shaft = built == null ? null : BuildOrder.create(name.replaceFirst("1$", "shaft1"), q.block.getLocation(),
                 built.rotation, q.mirror, q.block.getRelative(0, -2, 0));
@@ -164,7 +164,7 @@ public final class Quarrier extends Job {
     }
 
     private org.bukkit.inventory.Inventory quarryChest() {
-        return quarry != null && quarry.block.getState(false) instanceof org.bukkit.block.Container c ? c.getInventory() : null;
+        return quarry == null ? null : colony.storage(quarry); // its chest and racks
     }
 
     @Override
@@ -244,7 +244,7 @@ public final class Quarrier extends Job {
 
     /** Hands what it carries (but what it keeps on hand) into the quarry's chest; the rest stays with it. @return true if all fit. */
     private boolean dump() {
-        var chest = quarry.block.getState(false) instanceof org.bukkit.block.Container c ? c.getInventory() : null;
+        var chest = quarryChest();
         var bag = bag();
         if (chest == null || bag == null) return false;
         var left = chest.addItem(unload().toArray(ItemStack[]::new)).values();

@@ -436,10 +436,8 @@ public final class Hut {
     int[] footprint;          // minX, maxX+1, minZ, maxZ+1 of the building at footprintLevel, for the particle tape
     int footprintLevel = -1;
     final java.util.List<org.bukkit.entity.BlockDisplay> tape = new java.util.ArrayList<>(); // shown while waiting for the builder
-    int[] builtBox;           // the box its building covers at builtBoxLevel, for claims (Colony.footprint)
-    int builtBoxLevel = -1;
-    java.util.List<Block> beds; // houses only: bed heads nearest first, from the last scan (Colony.bedOf)
-    int bedsAt;
+    int[] builtBox;           // the box its building covers as it stands, for claims (Colony.footprint)
+    String builtBoxOf;        // the builtStyle and level builtBox was read for
     // Fields only, set in the field's menu: the seed to plant (null: none chosen) and how far the soil reaches.
     public Material seed;
     public final int[] extent = {4, 4, 4, 4}; // north, east, south, west; 0..Farmer.MAX_EXTENT
@@ -460,6 +458,12 @@ public final class Hut {
      * "fundamentals/altbuilder"; null: the usual one. Saved.
      */
     public String blueprint;
+
+    /**
+     * The style its building stands in: the style of the build or upgrade that last finished (a colony's style change
+     * leaves standing buildings as they are), null before level 1. Saved. Its blocks, spots and outline come from it.
+     */
+    public String builtStyle;
 
     /** Its hiring mode (Settings.hires): who works or lives here, chosen by the colony or by players. Saved. */
     public Settings.Hiring hiring = Settings.Hiring.DEFAULT;
@@ -494,19 +498,44 @@ public final class Hut {
         return level < 1 ? null : dev.minecp.build.BuildOrder.create(structure(style, level), block.getLocation(), rotation, mirror, block);
     }
 
-    /** The same at its level now. Each call reads the whole structure: callers keep what they need of it, by level. */
-    public dev.minecp.build.BuildOrder built(String style) {
-        return built(style, level);
+    /** Its building as it stands: its level now, in the style it was built in. Each call reads the whole structure: callers keep what they need of it, by level. */
+    public dev.minecp.build.BuildOrder built() {
+        return built(builtStyle, level);
+    }
+
+    private String placedOf; // the style and level placed() was read for (its builtStyle and level)
+    private java.util.List<dev.minecp.build.BuildOrder.Step> placed = java.util.List.of();
+
+    /**
+     * Its building's blocks of the kinds the mod registers as its builder places them (registerBlockPosition): storage
+     * racks, bed heads, furnaces and smokers, bookshelves and water, from its blueprint at its level now (the same
+     * spots the builder filled), read once per level; none before level 1. Callers check each is still there: like
+     * the mod's, one a player adds counts only where the blueprint has one.
+     */
+    public java.util.List<dev.minecp.build.BuildOrder.Step> placed() {
+        String key = builtStyle + "/" + level;
+        if (!key.equals(placedOf)) {
+            var o = built();
+            placed = o == null ? java.util.List.of() : o.steps.stream().filter(s -> s.rack() || registered(s.data())).toList();
+            placedOf = key;
+        }
+        return placed;
+    }
+
+    private static boolean registered(org.bukkit.block.data.BlockData d) {
+        Material m = d.getMaterial();
+        return m == Material.FURNACE || m == Material.SMOKER || m == Material.BOOKSHELF || m == Material.WATER
+                || Tag.BEDS.isTagged(m) && d instanceof org.bukkit.block.data.type.Bed b && b.getPart() == org.bukkit.block.data.type.Bed.Part.HEAD;
     }
 
     private String spotsOf; // the style and level workSpots was read for
     private java.util.Map<Block, String> spots = java.util.Map.of();
 
-    /** Its building's spots with this blueprint tag (the converter's work spots) at its level now; none before level 1. */
-    public java.util.List<Block> workSpots(String style, String tag) {
-        String key = style + "/" + level;
+    /** Its building's spots with this blueprint tag (the converter's work spots) as it stands; none before level 1. */
+    public java.util.List<Block> workSpots(String tag) {
+        String key = builtStyle + "/" + level;
         if (!key.equals(spotsOf)) {
-            var o = built(style);
+            var o = built();
             spots = o == null ? java.util.Map.of() : java.util.Map.copyOf(o.workSpots);
             spotsOf = key;
         }

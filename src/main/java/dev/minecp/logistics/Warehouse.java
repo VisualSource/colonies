@@ -17,33 +17,20 @@ import java.util.function.Predicate;
  * barrels don't count).
  */
 public final class Warehouse {
-    // Ours, not the mod's (it registers the building's racks from the blueprint):
-    private static final int RANGE = 12;              // the buildings are ~25 wide, the hut chest near the middle
-    private static final int BELOW = 2, ABOVE = 12;
-    private static final int RESCAN_TICKS = 200;
-
     public final Hut hut;
     private final Colony colony;
-    private List<Block> containers = List.of();
-    private long scannedAt = -RESCAN_TICKS; // game time starts at 0, so the first call scans
 
     public Warehouse(Hut hut, Colony colony) {
         this.hut = hut;
         this.colony = colony;
     }
 
-    /** The storage blocks, the hut chest first; rescanned now and then as the building grows. */
+    /** The storage blocks, the hut chest first, then the racks inside its building (Colony.racks, as every hut's). */
     public List<Block> containers() {
-        long now = hut.block.getWorld().getGameTime();
-        if (now - scannedAt < RESCAN_TICKS) return containers;
-        scannedAt = now;
         List<Block> found = new ArrayList<>();
         found.add(hut.block);
-        for (int dx = -RANGE; dx <= RANGE; dx++) for (int dz = -RANGE; dz <= RANGE; dz++) for (int dy = -BELOW; dy <= ABOVE; dy++) {
-            Block b = hut.block.getRelative(dx, dy, dz);
-            if (Rack.is(b) && !b.equals(hut.block) && colony.hutAt(b) == null) found.add(b); // other huts' chests aren't storage
-        }
-        return containers = found;
+        found.addAll(colony.racks(hut));
+        return found;
     }
 
 

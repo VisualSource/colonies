@@ -6,10 +6,10 @@ Tick the boxes as you go. When something fails, note the step and what happened,
 
 ## 0. Setup
 
-- [ ] `./gradlew installDatapacks`, then start the server. The log shows the startup report with all five style packs loaded and no errors.
-- [ ] Join with two accounts: **A** (the owner, an operator) and **B** (a second player, not an operator). Some steps need a third, **C**, for neutral and hostile tests.
-- [ ] Clear the weather and set the time to day. Turn on `/gamerule keepInventory` so a death doesn't lose the test kit.
-- [ ] Without the resource pack: items show vanilla looks with our names and lore. With the pack: they show the mod-like models (Optional resource pack).
+- [x] `./gradlew installDatapacks`, then start the server. The log shows the startup report with all five style packs loaded and no errors.
+- [x] Join with two accounts: **A** (the owner, an operator) and **B** (a second player, not an operator). Some steps need a third, **C**, for neutral and hostile tests.
+- [x] Clear the weather and set the time to day. Turn on `/gamerule keepInventory` so a death doesn't lose the test kit.
+- [x] Without the resource pack: items show vanilla looks with our names and lore. With the pack: they show the mod-like models (Optional resource pack).
 
 ## 1. Regression: the last review's fixes
 
@@ -27,20 +27,20 @@ Do these first, because they are committed but have never been run in game.
 
 ## 2. Founding a colony
 
-- [ ] Craft a Supply Camp and a Supply Ship from their recipes. Place each on land and on water. The preview, the turning, and the refusal when there's no room all work as the Supply camp entry says.
-- [ ] The camp's racks hold the start kit, which includes the Town Hall and the Build Tool.
-- [ ] Place the Town Hall: the colony is founded, named, and its chunks are claimed. Build goggles show the border.
+- [x] Craft a Supply Camp and a Supply Ship from their recipes. Place each on land and on water. The preview, the turning, and the refusal when there's no room all work as the Supply camp entry says.
+- [x] The camp's racks hold the start kit, which includes the Town Hall and the Build Tool.
+- [x] Place the Town Hall: the colony is founded, named, and its chunks are claimed. Build goggles show the border.
 - [ ] Try founding a second colony too close to the first, and one as B inside A's border. Both are refused.
 - [ ] `/colonies colony info` shows the colony. `/colonies colony claiminfo` on a border chunk names A's colony.
 - [ ] `/colonies resetsupplies B` lets B take a camp again.
 
 ## 3. Citizens and growth
 
-- [ ] The first 4 citizens move in one at a time at the Town Hall, on the timer. The Town Hall menu's citizen list shows them.
-- [ ] Citizens have names and skins, and wander about. `/colonies citizens list` and `citizens info <n>` match what you see.
-- [ ] Build a House. Citizens take beds there and go home at night. They sleep and come out in the morning (Day/night routine).
-- [ ] Hunger: saturation drops through the day. Citizens eat from the restaurant or their hut, and complain when there's no food. Try `/colonies citizens modify <n> saturation = 0`.
-- [ ] Leisure: in free time, citizens visit the tavern or library and sit or read.
+- [x] The first 4 citizens move in one at a time at the Town Hall, on the timer. The Town Hall menu's citizen list shows them.
+- [x] Citizens have names and skins, and wander about. `/colonies citizens list` and `citizens info <n>` match what you see.
+- [x] Build a House. Citizens take beds there and go home at night. They sleep and come out in the morning (Day/night routine).
+- [x] Hunger: saturation drops through the day. Citizens eat from the restaurant or their hut, and complain when there's no food. Try `/colonies citizens modify <n> saturation = 0`.
+- [x] Leisure: in free time, citizens visit the tavern or library and sit or read.
 - [ ] Happiness: the factors in the citizen menu change with housing, food, tools, security and the rest. Happiness has an effect, such as the cap on intelligence.
 - [ ] Children: with a man and a woman and room, a child is born, grows up over the days, and takes a job.
 - [ ] Mourning: kill a citizen with `citizens kill`. Its housemates mourn the next day.
@@ -51,15 +51,15 @@ Do these first, because they are committed but have never been run in game.
 ## 4. Permissions and claims
 
 - [ ] `/colonies member add B`, then move B through the ranks: officer, friend, neutral, hostile. At each rank, check that B can or can't break, place, open huts, open containers and use the hut menus. The rank table in the colony's permissions menu matches.
-- [ ] Change one action for a rank in the permissions menu. The change applies at once and is still there after a restart.
+- [x] Change one action for a rank in the permissions menu. The change applies at once and is still there after a restart.
 - [ ] A hostile player in the colony is attacked by the guards. A neutral player isn't.
 - [ ] Claims grow as huts are built and upgraded, by each building's claim radius. `reclaimchunks` and `chunkstatus` work, and `claim <owner> <range> true|false` adds or removes chunks.
 - [ ] Explosions inside the border follow `protection.explosions` in `config.yml` (Permissions entry). Hut blocks, graves and decoration controllers survive them.
 
 ## 5. Builder and construction
 
-- [ ] Build Tool: right-click to pick a hut or decoration, preview it, turn and mirror it, and place it. Construction tape marks the site.
-- [ ] The builder asks for materials, using requests (section 6). It fetches them, builds in order (solid, then attached, then entities), uses its tools, and finishes. The Town Hall or hut menu shows its progress.
+- [x] Build Tool: right-click to pick a hut or decoration, preview it, turn and mirror it, and place it. Construction tape marks the site.
+- [x] The builder asks for materials, using requests (section 6). It fetches them, builds in order (solid, then attached, then entities), uses its tools, and finishes. The Town Hall or hut menu shows its progress.
 - [ ] Upgrade a hut to its top level, check the repair option, and take it down. Its block comes back.
 - [ ] Decoration controller sign: right-click it to upgrade, repair or cancel. Breaking it follows the BREAK_HUTS rule.
 - [ ] Waypoints are recorded for built huts.
@@ -69,7 +69,7 @@ Do these first, because they are committed but have never been run in game.
 
 ## 6. Logistics
 
-- [ ] Build a Warehouse with racks and assign a courier. Couriers carry items between huts and the warehouse.
+- [x] Build a Warehouse with racks and assign a courier. Couriers carry items between huts and the warehouse.
 - [ ] Requests: a hut's needs show in its menu. The warehouse delivers once it holds the item, and the Town Hall's request list shows what nobody can supply.
 - [ ] Postbox: order an item and the courier brings it. Minimum stock settings keep the item topped up.
 - [ ] Stash: items put in it are carried to the warehouse.
@@ -137,7 +137,7 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 ## 14. Advancements and commands
 
 - [ ] Advancements: the MineColonies, production and military tabs appear. Founding, building and the rest unlock their advancements.
-- [ ] Every `/colonies` subcommand runs with tab completion. As B, operator-only commands are refused.
+- [x] Every `/colonies` subcommand runs with tab completion. As B, operator-only commands are refused.
 
 ## 15. Saving
 

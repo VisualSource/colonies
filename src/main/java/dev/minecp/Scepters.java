@@ -165,7 +165,6 @@ public final class Scepters implements Listener {
         }
         lj.zone(a, b);
         plugin.save(c);
-        outline(p, a, b);
         tell(p, "Lumberjack's zone set (x " + Math.min(a.getX(), b.getX()) + " to " + Math.max(a.getX(), b.getX()) + ", y " + Math.min(a.getY(), b.getY())
                 + " to " + Math.max(a.getY(), b.getY()) + ", z " + Math.min(a.getZ(), b.getZ()) + " to " + Math.max(a.getZ(), b.getZ()) + ", "
                 + volume + " blocks; at most " + Lumberjack.MAX_ZONE + ").", true);
@@ -179,13 +178,40 @@ public final class Scepters implements Listener {
         return false;
     }
 
-    /** The zone's edges in particles, for the player (ours: the mod draws its box all the while the tool is held). */
-    private static void outline(Player p, Block a, Block b) {
-        int x0 = Math.min(a.getX(), b.getX()), x1 = Math.max(a.getX(), b.getX()) + 1, y0 = Math.min(a.getY(), b.getY()), y1 = Math.max(a.getY(), b.getY()) + 1,
-                z0 = Math.min(a.getZ(), b.getZ()), z1 = Math.max(a.getZ(), b.getZ()) + 1;
-        for (int x = x0; x <= x1; x++) for (int y : new int[]{y0, y1}) for (int z : new int[]{z0, z1}) p.spawnParticle(Particle.HAPPY_VILLAGER, x, y, z, 1);
-        for (int z = z0; z <= z1; z++) for (int y : new int[]{y0, y1}) for (int x : new int[]{x0, x1}) p.spawnParticle(Particle.HAPPY_VILLAGER, x, y, z, 1);
-        for (int y = y0; y <= y1; y++) for (int x : new int[]{x0, x1}) for (int z : new int[]{z0, z1}) p.spawnParticle(Particle.HAPPY_VILLAGER, x, y, z, 1);
+    private static final Particle.DustOptions RED = new Particle.DustOptions(org.bukkit.Color.RED, 1), GREEN = new Particle.DustOptions(org.bukkit.Color.LIME, 1);
+
+    /**
+     * While a player holds a Forest Tool, the mod's overlay (getOverlayBoxes): its hut block in red, and once both corners
+     * are known (the tool's, each one not set yet taken from the lumberjack's zone now) the zone in green, a block bigger
+     * all round, as the lumberjack counts it (inZone). Twice a second (MineCP schedules it).
+     */
+    void tick() {
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            ItemStack held = p.getInventory().getItemInMainHand();
+            if (kind(held) != Kind.FOREST) continue;
+            Block hut = spotAt(get(held, TARGET));
+            Colony c = hut == null || hut.getWorld() != p.getWorld() ? null : plugin.colonyAt(hut);
+            Hut h = c == null ? null : c.hutAt(hut);
+            if (h == null || !(c.jobAt(h) instanceof Lumberjack lj)) continue;
+            outline(p, hut, hut, 0, RED);
+            Block a = spotAt(get(held, CORNER_A)), b = spotAt(get(held, CORNER_B));
+            if (a == null) a = lj.zoneA();
+            if (b == null) b = lj.zoneB();
+            if (a != null && b != null && a.getWorld() == p.getWorld() && b.getWorld() == p.getWorld()) outline(p, a, b, 1, GREEN);
+        }
+    }
+
+    /** The box's edges, {@code grow} blocks bigger all round, in dust for the player, seen from afar too (forced: a zone may be 100 blocks across). */
+    private static void outline(Player p, Block a, Block b, int grow, Particle.DustOptions colour) {
+        int x0 = Math.min(a.getX(), b.getX()) - grow, x1 = Math.max(a.getX(), b.getX()) + 1 + grow, y0 = Math.min(a.getY(), b.getY()) - grow,
+                y1 = Math.max(a.getY(), b.getY()) + 1 + grow, z0 = Math.min(a.getZ(), b.getZ()) - grow, z1 = Math.max(a.getZ(), b.getZ()) + 1 + grow;
+        for (int x = x0; x <= x1; x++) for (int y : new int[]{y0, y1}) for (int z : new int[]{z0, z1}) dot(p, x, y, z, colour);
+        for (int z = z0; z <= z1; z++) for (int y : new int[]{y0, y1}) for (int x : new int[]{x0, x1}) dot(p, x, y, z, colour);
+        for (int y = y0; y <= y1; y++) for (int x : new int[]{x0, x1}) for (int z : new int[]{z0, z1}) dot(p, x, y, z, colour);
+    }
+
+    private static void dot(Player p, int x, int y, int z, Particle.DustOptions colour) {
+        p.spawnParticle(Particle.DUST, x, y, z, 1, 0, 0, 0, 0, colour, true);
     }
 
     /** The mod's Hive Tool: a hive is linked or unlinked (up to 2^(level - 1)); any other block puts the tool away. */

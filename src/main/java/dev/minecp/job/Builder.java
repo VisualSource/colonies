@@ -70,6 +70,7 @@ public final class Builder extends Job {
 
     public void cancel() {
         waiting = false;
+        full = false;
         order = null;
         work = null;
         decoration = null;
@@ -217,6 +218,7 @@ public final class Builder extends Job {
         if (w.isMoving() || --cooldown > 0) return;
         Inventory chest = chest();
         if (chest == null) return; // hut chest gone; the plugin removes the hut on break
+        if (full) { emptyInventory(w); return; } // on its way to hand in: there before building on
 
         BuildOrder.Step step = order.next(protect);
         if (step == null) {
@@ -274,6 +276,7 @@ public final class Builder extends Job {
         }
 
         note = null; // has what it needs
+        w.setStatus("Builder: building"); // also when it works in place: no stale "needs tool" or "fetching"
         neededTool = null;
         waiting = false;
         double d = distance(w, step.block());
@@ -281,7 +284,6 @@ public final class Builder extends Job {
         // to the nearest spot a path reaches within 4 of it, inside the build or out; where none gets that close, work
         // from as close as it got, if that is within long reach. Far off: a spot on the ground outside the build first.
         if (across(w, step.block()) > REACH && !standsAt(w, workFrom, step.block())) {
-            w.setStatus("Builder: building");
             workFrom = null;
             if (w.approach(step.block().getLocation().toCenterLocation(), CLOSE)) return;
             // None gets within 4: as close as a path gets (false once it stands there, then it works from here).
@@ -297,13 +299,15 @@ public final class Builder extends Job {
 
     /**
      * Its inventory has no room for what it would dig up: to the hut to hand it in, keeping what the build still needs
-     * (the mod's INVENTORY_FULL dump); if those alone fill it, they go in too and come back with the next restock. With
+     * (the mod's INVENTORY_FULL dump); if those alone leave under 5 slots free (the restock leaves 5), they go in too and come back with the next restock. With
      * the hut chest full as well it waits there for couriers to clear it (the mod asks for a pickup and says so).
      */
     private void emptyInventory(Colonist w) {
+        full = true;
         if (!atHut(w)) { w.setStatus("Builder: emptying its inventory"); goToHut(w); return; }
         boolean all = deliver();
-        if (all && bagFull()) { emptying = true; all = deliver(); emptying = false; }
+        if (all && freeSlots() < MIN_OPEN_SLOTS) { emptying = true; all = deliver(); emptying = false; } // the build's own materials fill it: they go in too
+        full = !all; // the hut chest full too: it waits there
         if (!all) {
             w.setStatus("Builder: chest full");
             note = "Its inventory and the hut chest are full: make room in the hut chest for what it digs up.";
@@ -311,6 +315,7 @@ public final class Builder extends Job {
         }
     }
 
+    private boolean full; // its inventory had no room for what it digs up: to the hut to hand in first (not saved: it finds out again)
     private boolean emptying; // handing in the build's materials too, to make room
 
     /** When it hands things in, it keeps the materials the build still needs (the mod keeps what its building needs). */
@@ -390,7 +395,9 @@ public final class Builder extends Job {
             b.setType(Material.AIR, false);
         }
         if (!step.isClear()) {
-            if (convert == null && step.data().getMaterial().isSolid() && w.overlaps(b)) w.hopAside(b);
+            Material m = step.data().getMaterial();
+            boolean under = w.location().getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).equals(b);
+            if (convert == null && (m.isSolid() && w.overlaps(b) || dev.minecp.citizen.Route.dangerous(m) && (under || w.overlaps(b)))) w.hopAside(b); // not left standing on a campfire it lays
             b.setBlockData(step.data(), false); // no physics: blocks are placed out of support order
             if (step.flag()) Flag.tag(b, colony);
             if (step.rack()) Rack.tag(b); // the builder places the block, not the structure's chest data

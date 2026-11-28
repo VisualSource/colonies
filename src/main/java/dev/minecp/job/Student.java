@@ -56,7 +56,7 @@ public final class Student extends Job {
     private Block randomShelf() {
         if (shelvesLevel != hut.level) {
             shelvesLevel = hut.level;
-            BuildOrder o = hut.built(colony.style);
+            BuildOrder o = hut.built();
             shelves = o == null ? List.of() : o.steps.stream().filter(s -> s.data().getMaterial() == Material.BOOKSHELF).map(BuildOrder.Step::block).toList();
         }
         if (shelves.isEmpty()) return hut.block;

@@ -228,7 +228,7 @@ public final class Visitors {
     private List<Block> seatsOf(Hut tavern) {
         var known = seats.get(tavern);
         if (known == null || known.getKey() != tavern.level) {
-            var o = tavern.built(colony.style);
+            var o = tavern.built();
             known = Map.entry(tavern.level, o == null ? List.of() : List.copyOf(o.seats));
             seats.put(tavern, known);
         }

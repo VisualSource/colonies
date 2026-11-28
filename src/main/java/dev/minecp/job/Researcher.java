@@ -21,10 +21,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Researcher extends Job {
     static final int STUDY_DELAY = 1200;
-    private static final int SHELF_BELOW = 4, SHELF_ABOVE = 12; // ours: heights around the hut block searched (the footprint has none)
 
-    private final List<Block> shelves = new ArrayList<>();
-    private int shelvesAt = -1; // hut level they were found at
     private Block shelf;
     private int studying;
 
@@ -65,20 +62,10 @@ public final class Researcher extends Job {
         cooldown = STUDY_DELAY;
     }
 
-    /** A bookshelf inside its building, or the hut block if it has none (the mod's getRandomBookShelf). */
+    /** A bookshelf of its building (its blueprint's, still there; the mod registers them as built), or the hut block if it has none (the mod's getRandomBookShelf). */
     private Block randomShelf() {
-        if (shelvesAt != hut.level) {
-            shelves.clear();
-            int[] box = colony.footprint(hut); // minX, maxX+1, minZ, maxZ+1
-            if (box != null) for (int x = box[0]; x < box[1]; x++)
-                for (int y = hut.block.getY() - SHELF_BELOW; y <= hut.block.getY() + SHELF_ABOVE; y++)
-                    for (int z = box[2]; z < box[3]; z++) {
-                        Block b = hut.block.getWorld().getBlockAt(x, y, z);
-                        if (b.getType() == Material.BOOKSHELF) shelves.add(b);
-                    }
-            shelvesAt = hut.level;
-        }
-        shelves.removeIf(b -> b.getType() != Material.BOOKSHELF);
+        List<Block> shelves = new ArrayList<>();
+        for (var s : hut.placed()) if (s.data().getMaterial() == Material.BOOKSHELF && s.block().getType() == Material.BOOKSHELF) shelves.add(s.block());
         return shelves.isEmpty() ? hut.block : shelves.get(ThreadLocalRandom.current().nextInt(shelves.size()));
     }
 }

@@ -97,7 +97,7 @@ public final class Stablemaster extends Job {
 
     /** Its stalls (the blueprint's "stall" tags), else its hut. */
     private Block nextStall() {
-        List<Block> stalls = hut.workSpots(colony.style, "stall");
+        List<Block> stalls = hut.workSpots("stall");
         return stalls.isEmpty() ? hut.block : stalls.get(nextStall++ % stalls.size());
     }
 
