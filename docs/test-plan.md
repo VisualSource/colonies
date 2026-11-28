@@ -30,9 +30,9 @@ Do these first, because they are committed but have never been run in game.
 - [x] Craft a Supply Camp and a Supply Ship from their recipes. Place each on land and on water. The preview, the turning, and the refusal when there's no room all work as the Supply camp entry says.
 - [x] The camp's racks hold the start kit, which includes the Town Hall and the Build Tool.
 - [x] Place the Town Hall: the colony is founded, named, and its chunks are claimed. Build goggles show the border.
-- [ ] Try founding a second colony too close to the first, and one as B inside A's border. Both are refused.
+- [x] Try founding a second colony too close to the first, and one as B inside A's border. Both are refused.
 - [ ] `/colonies colony info` shows the colony. `/colonies colony claiminfo` on a border chunk names A's colony.
-- [ ] `/colonies resetsupplies B` lets B take a camp again.
+- [x] `/colonies resetsupplies B` lets B take a camp again.
 
 ## 3. Citizens and growth
 
@@ -42,19 +42,19 @@ Do these first, because they are committed but have never been run in game.
 - [x] Hunger: saturation drops through the day. Citizens eat from the restaurant or their hut, and complain when there's no food. Try `/colonies citizens modify <n> saturation = 0`.
 - [x] Leisure: in free time, citizens visit the tavern or library and sit or read.
 - [ ] Happiness: the factors in the citizen menu change with housing, food, tools, security and the rest. Happiness has an effect, such as the cap on intelligence.
-- [ ] Children: with a man and a woman and room, a child is born, grows up over the days, and takes a job.
+- [x] Children: with a man and a woman and room, a child is born, grows up over the days, and takes a job.
 - [ ] Mourning: kill a citizen with `citizens kill`. Its housemates mourn the next day.
 - [ ] Health: a citizen loses at most 4 health per hit, heals over time, and is moved out when stuck in a wall.
-- [ ] Death: a grave appears. Its inventory can be opened. It turns mossy, then goes away.
+- [x] Death: a grave appears. Its inventory can be opened. It turns mossy, then goes away.
 - [ ] `citizens walk`, `teleport`, `reload` and `trackPath` each do what they say.
 
 ## 4. Permissions and claims
 
-- [ ] `/colonies member add B`, then move B through the ranks: officer, friend, neutral, hostile. At each rank, check that B can or can't break, place, open huts, open containers and use the hut menus. The rank table in the colony's permissions menu matches.
+- [x] `/colonies member add B`, then move B through the ranks: officer, friend, neutral, hostile. At each rank, check that B can or can't break, place, open huts, open containers and use the hut menus. The rank table in the colony's permissions menu matches.
 - [x] Change one action for a rank in the permissions menu. The change applies at once and is still there after a restart.
-- [ ] A hostile player in the colony is attacked by the guards. A neutral player isn't.
-- [ ] Claims grow as huts are built and upgraded, by each building's claim radius. `reclaimchunks` and `chunkstatus` work, and `claim <owner> <range> true|false` adds or removes chunks.
-- [ ] Explosions inside the border follow `protection.explosions` in `config.yml` (Permissions entry). Hut blocks, graves and decoration controllers survive them.
+- [x] A hostile player in the colony is attacked by the guards. A neutral player isn't.
+- [x] Claims grow as huts are built and upgraded, by each building's claim radius. `reclaimchunks` and `chunkstatus` work, and `claim <owner> <range> true|false` adds or removes chunks.
+- [x] Explosions inside the border follow `protection.explosions` in `config.yml` (Permissions entry). Hut blocks, graves and decoration controllers survive them.
 
 ## 5. Builder and construction
 
@@ -63,24 +63,24 @@ Do these first, because they are committed but have never been run in game.
 - [ ] Upgrade a hut to its top level. Break a few of its blocks and use Repair building: the builder puts back only those, the level stays, and the colony is told it is repaired. Then take it down. Its block comes back.
 - [ ] Decoration controller sign: right-click it to upgrade, repair or cancel. Breaking it follows the BREAK_HUTS rule.
 - [ ] Waypoints are recorded for built huts.
-- [ ] A hut upgrade needs a Builder's Hut at that level (a Builder's Hut can always take its own next level); there's no Town Hall cap. Tools are capped by the hut level.
+- [x] A hut upgrade needs a Builder's Hut at that level (a Builder's Hut can always take its own next level); there's no Town Hall cap. Tools are capped by the hut level.
 - [ ] Repeat one build in each style. Blocks look right, with no missing or odd states. See the reports in `docs/structures/`.
 - [ ] Every hut recipe in the Hut recipes entry crafts the right hut item.
 
 ## 6. Logistics
 
 - [x] Build a Warehouse with racks and assign a courier. Couriers carry items between huts and the warehouse.
-- [ ] Requests: a hut's needs show in its menu. The warehouse delivers once it holds the item, and the Town Hall's request list shows what nobody can supply.
+- [x] Requests: a hut's needs show in its menu. The warehouse delivers once it holds the item, and the Town Hall's request list shows what nobody can supply.
 - [ ] Postbox: order an item and the courier brings it. Minimum stock settings keep the item topped up.
 - [ ] Stash: items put in it are carried to the warehouse.
-- [ ] Hut settings: change each setting and check that the worker follows it, the setting survives a restart, and changes need MANAGE_HUTS.
+- [x] Hut settings: change each setting and check that the worker follows it, the setting survives a restart, and changes need MANAGE_HUTS.
 - [ ] Clipboard, resource scroll and colony map each show the right information.
 
 ## 7. Resource jobs
 
 For each job: hire a worker, give it tools, and check that it works, asks for what it needs, and stores its output.
 
-- [ ] Lumberjack, with the scepter's area and replanting.
+- [x] Lumberjack, with the scepter's area and replanting.
 - [ ] Farmer and fields, with the scarecrow and each crop.
 - [ ] Miner, through levels and shafts.
 - [ ] Quarrier, with the simple and medium quarry.
@@ -114,8 +114,8 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 
 ## 11. Health, sickness and the graveyard
 
-- [ ] Sickness: a citizen falls ill and goes to the Hospital, and the healer cures it with the right item.
-- [ ] Before a Hospital exists, give a sick citizen the cure item yourself through its inventory.
+- [x] Sickness: a citizen falls ill and goes to the Hospital, and the healer cures it with the right item.
+- [x] Before a Hospital exists, give a sick citizen the cure item yourself through its inventory.
 - [ ] Graveyard: the undertaker digs graves and can bring a citizen back. The Mystical Site raises the undertaker's cap.
 
 ## 12. Colony connections
@@ -136,10 +136,10 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 
 ## 14. Advancements and commands
 
-- [ ] Advancements: the MineColonies, production and military tabs appear. Founding, building and the rest unlock their advancements.
+- [x] Advancements: the MineColonies, production and military tabs appear. Founding, building and the rest unlock their advancements.
 - [x] Every `/colonies` subcommand runs with tab completion. As B, operator-only commands are refused.
 
 ## 15. Saving
 
-- [ ] Restart the server mid-game, with builds, trips, research and raids in progress. Everything comes back as it was, except what the parity notes say isn't kept, such as the tavern's visitor timer.
+- [x] Restart the server mid-game, with builds, trips, research and raids in progress. Everything comes back as it was, except what the parity notes say isn't kept, such as the tavern's visitor timer.
 - [ ] `/colonies forceunloadchunks`, then return to the colony. Citizens and huts come back and carry on working.

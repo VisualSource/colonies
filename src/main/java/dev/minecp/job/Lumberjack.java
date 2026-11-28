@@ -302,7 +302,7 @@ public final class Lumberjack extends Job {
         var sounds = data.getSoundGroup();
         block.getWorld().playSound(block.getLocation(), sounds.getBreakSound(), SoundCategory.BLOCKS, sounds.getVolume(), sounds.getPitch());
         block.getWorld().spawnParticle(Particle.BLOCK, block.getLocation().toCenterLocation(), 10, 0.3, 0.3, 0.3, data);
-        block.setType(Material.AIR, false);
+        block.setType(Material.AIR); // with physics: the leaves around learn the log is gone and decay, as when a player cuts it
     }
 
     /**

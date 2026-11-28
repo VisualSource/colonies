@@ -56,6 +56,7 @@ public final class ColonyStore {
             hs.set("mirror", h.mirror);
             if (h.blueprint != null) hs.set("blueprint", h.blueprint);
             if (h.builtStyle != null) hs.set("built_style", h.builtStyle);
+            hs.set("style", h.style);
             if (h.barracks != null) hs.set("barracks", colony.huts.indexOf(h.barracks));
             if (h.hiring != Settings.Hiring.DEFAULT) hs.set("hiring", h.hiring.name());
             h.settings.forEach((k, v) -> hs.set("settings." + k, v));
@@ -146,6 +147,7 @@ public final class ColonyStore {
             h.mirror = hs.getBoolean("mirror");
             h.blueprint = hs.getString("blueprint");
             h.builtStyle = hs.getString("built_style");
+            h.style = hs.getString("style");
             h.hiring = Settings.Hiring.valueOf(hs.getString("hiring", "DEFAULT"));
             var set = hs.getConfigurationSection("settings");
             if (set != null) for (String k : set.getKeys(false)) h.settings.put(k, set.getString(k));
@@ -167,7 +169,10 @@ public final class ColonyStore {
             if (b >= 0 && tower != null) tower.barracks = colony.hutByIndex(b);
         }
         colony.style = s.getString("style", colony.style);
-        for (Hut h : colony.huts) if (h.level >= 1 && h.builtStyle == null) h.builtStyle = colony.style; // saved before huts kept their style: the colony's
+        for (Hut h : colony.huts) {
+            if (h.style == null) h.style = h.builtStyle != null ? h.builtStyle : colony.style; // saved before huts kept the style they were placed in
+            if (h.level >= 1 && h.builtStyle == null) h.builtStyle = colony.style; // saved before huts kept their style: the colony's
+        }
         List<Integer> maps = s.getIntegerList("maps");
         for (int i = 0; i < Math.min(maps.size(), colony.mapIds.length); i++) colony.mapIds[i] = maps.get(i);
         if (s.isConfigurationSection("flag")) colony.flag.load(s.getConfigurationSection("flag"));

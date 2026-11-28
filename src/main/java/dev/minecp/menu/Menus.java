@@ -64,8 +64,8 @@ public final class Menus {
     public void hut(Player p, Colony c, Hut h) {
         List<DialogBody> body = new ArrayList<>();
         if (h.type == Hut.Type.TOWN_HALL) body.add(text(Component.text(c.name, NamedTextColor.GOLD)));
-        if (h.type.isBuilding()) body.add(text(Component.text(h.level == 0 ? "Not built yet (level 0)" : "Level " + h.level + " of " + h.type.maxLevel(),
-                NamedTextColor.GOLD)));
+        if (h.type.isBuilding()) body.add(text(Component.text((h.level == 0 ? "Not built yet (level 0)" : "Level " + h.level + " of " + h.type.maxLevel())
+                + ", " + h.style + " style", NamedTextColor.GOLD)));
         Hut.WorkOrder up = c.upgradeOf(h);
         Builder b = up == null ? null : c.builders().stream().filter(x -> x.work == up).findFirst().orElse(null);
         if (b != null) {
@@ -541,7 +541,7 @@ public final class Menus {
         Dialogs.show(p, "Work orders", body, List.of(), buttons, 1);
     }
 
-    /** The colony's building style (the mod's town hall setting): every installed style, one button each. */
+    /** The colony's default style (the mod's town hall setting): every installed style, one button each. */
     void styles(Player p, Colony c, Hut townHall) {
         List<ActionButton> buttons = new ArrayList<>();
         for (String style : Colony.styles())
@@ -551,7 +551,7 @@ public final class Menus {
                 hut(player, c, townHall);
             }));
         buttons.add(button("Back", p, c, townHall, player -> hut(player, c, townHall)));
-        Dialogs.show(p, "Style", List.of(text(Component.text("New buildings and upgrades are built in this style; what stands now stays as it is.",
+        Dialogs.show(p, "Style", List.of(text(Component.text("The default style: the build tool opens in it, and huts placed by hand are built in it. Each hut keeps the style it was placed in.",
                 NamedTextColor.GRAY))), List.of(), buttons, 1);
     }
 

@@ -48,6 +48,7 @@ public final class Colonist {
     private static final int WANDER_RADIUS = 12;
     private static final int CLIMB_TICKS = 100;     // a ladder climb taking longer than this, plus 10 a block, has failed
     private static final double CLIMB_SPEED = 0.4;  // MoveControl speed on and off ladders
+    private static final int ASHORE_TICKS = 40, ASHORE_RANGE = 16; // ours: 2 s in deep water, then set on dry land within 16 blocks
     private static final int STUCK_TICKS = 60; // ours (not checked against the mod): 3 seconds without moving half a block while walking
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
     /** Vanilla default skins, shipped with every client, so no resource pack or skin lookups are needed. */
@@ -168,7 +169,7 @@ public final class Colonist {
     private int[] routeTo;
     private Route.Goal routeGoal;
     private Location routeFrom;
-    private int routeIdle, replans;
+    private int routeIdle, replans, deepTicks;
     public final Stats stats = new Stats(); // movement counters for /colonies movement; not saved
     public Location sentTo; // the walk command's target, until it gets there or sentUntil (game time) passes; not saved
     public long sentUntil;
@@ -225,6 +226,10 @@ public final class Colonist {
             return true;
         }
         Location to = legs.getLocation();
+        if (deepWater(to)) { // ours: it can't swim (the mod's citizens do), so it floats up as vanilla's mobs do and is set ashore
+            Nms.jump(legs);
+            if (++deepTicks >= ASHORE_TICKS) { deepTicks = 0; ashore(to.getBlock()); }
+        } else if (legs.isOnGround()) deepTicks = 0; // not while bobbing at the surface
         Location from = body.getLocation();
         body.teleport(to);
         last = to;
@@ -253,7 +258,7 @@ public final class Colonist {
             routeAt++;
             replans = 0; // getting somewhere
         }
-        if (routeAt >= route.size()) { route = null; Nms.halt(legs); return; }
+        if (routeAt >= route.size()) { route = null; Nms.halt(legs); makeRoom(at); return; }
         Route.Step s = route.get(routeAt);
         if (s.ladder()) { // the whole run up or down this ladder, then the step off it
             int j = routeAt;
@@ -309,6 +314,29 @@ public final class Colonist {
         routeFrom = null;
         routeIdle = 0;
     }
+
+    /**
+     * Arrived where another citizen stands: walks on to the nearest free spot its goal also takes, if there is one
+     * (ours: the legs don't collide, so vanilla's push that keeps the mod's citizens apart never comes).
+     */
+    private void makeRoom(Location at) {
+        if (routeGoal == null || !crowded(at.getBlock(), true)) return;
+        Route.Goal goal = routeGoal, free = (x, y, z) -> goal.accepts(x, y, z) && !crowded(at.getWorld().getBlockAt(x, y, z), false);
+        Route.Result r = plan(routeTo[0], routeTo[1], routeTo[2], free);
+        if (r != null && r.reached() && !r.steps().isEmpty()) follow(r, routeTo[0], routeTo[1], routeTo[2], goal);
+    }
+
+    /**
+     * Another citizen's legs stand in {@code b}; {@code yields}: only one it gives way to, one that has finished its walk
+     * (it was there first, or arrived earlier this tick), so of two arriving together only the second moves.
+     */
+    private boolean crowded(Block b, boolean yields) {
+        return !b.getWorld().getNearbyEntities(b.getLocation().add(0.5, 0.5, 0.5), 0.5, 1, 0.5,
+                e -> e != legs && e.getScoreboardTags().contains(LEGS_TAG) && e.getLocation().getBlock().equals(b)
+                        && (!yields || BY_LEGS.get(e.getUniqueId()) instanceof Colonist o && o.route == null)).isEmpty();
+    }
+
+    private static final java.util.Map<UUID, Colonist> BY_LEGS = new java.util.HashMap<>(); // spawned citizens by their legs
 
     private void replan() {
         Route.Result r = plan(routeTo[0], routeTo[1], routeTo[2], routeGoal);
@@ -749,6 +777,28 @@ public final class Colonist {
         warp(best.getLocation().add(0.5, 0, 0.5));
     }
 
+    /** Over its head in water, or swimming with no floor under it. */
+    private boolean deepWater(Location at) {
+        Block feet = at.getBlock();
+        return body.getEyeLocation().getBlock().getType() == Material.WATER
+                || feet.getType() == Material.WATER && feet.getRelative(BlockFace.DOWN).getType() == Material.WATER;
+    }
+
+    /** Onto the nearest dry spot within {@link #ASHORE_RANGE} blocks across (4 up, 2 down); stays afloat if none. */
+    private void ashore(Block from) {
+        Block best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dx = -ASHORE_RANGE; dx <= ASHORE_RANGE; dx++) for (int dz = -ASHORE_RANGE; dz <= ASHORE_RANGE; dz++) for (int dy = -2; dy <= 4; dy++) {
+            Block b = from.getRelative(dx, dy, dz);
+            if (b.getType() == Material.WATER || !canStandIn(b)) continue;
+            double d = dx * dx + dy * dy + dz * dz;
+            if (d < bestD) { bestD = d; best = b; }
+        }
+        if (best == null) return;
+        stopWalking();
+        warp(best.getLocation().add(0.5, 0, 0.5));
+    }
+
     /** Moves straight up onto the first free spot in this column. */
     void climbOut() {
         Block b = legs.getLocation().getBlock();
@@ -798,8 +848,9 @@ public final class Colonist {
         var data = seat.getBlockData();
         boolean half = data instanceof org.bukkit.block.data.type.Stairs
                 || data instanceof org.bukkit.block.data.type.Slab sl && sl.getType() == org.bukkit.block.data.type.Slab.Type.BOTTOM;
-        // A stair or slab seat is half a block up; a tagged open spot (air, a carpet) is the floor; anything else, on top.
-        Location at = seat.getLocation().add(0.5, half ? 0.5 : seat.isPassable() ? 0 : 1, 0.5);
+        // A stair or slab seat is half a block up; an open spot (air, a carpet) is the floor; anything else, on its top (a dirt path's is just under a block).
+        double top = half ? 0.5 : seat.isPassable() ? 0 : seat.getBoundingBox().getMaxY() - seat.getY();
+        Location at = seat.getLocation().add(0.5, top, 0.5);
         if (seat.getBlockData() instanceof org.bukkit.block.data.type.Stairs s) at.setDirection(s.getFacing().getOppositeFace().getDirection());
         legs.teleport(at);
         Nms.halt(legs);
@@ -976,7 +1027,7 @@ public final class Colonist {
     public static boolean canStandIn(Block b) {
         Material below = b.getRelative(BlockFace.DOWN).getType();
         Block head = b.getRelative(BlockFace.UP);
-        return b.isPassable() && head.isPassable() && below.isSolid()
+        return b.isPassable() && head.isPassable() && !head.isLiquid() && below.isSolid() // wading, never under water
                 && !Tag.FENCES.isTagged(below) && !Tag.WALLS.isTagged(below) && !Tag.FENCE_GATES.isTagged(below)
                 && !Route.dangerous(below) && !Route.dangerous(b.getType()) && !Route.dangerous(head.getType()); // a campfire is solid, fire passable: never set down on or in them
     }
@@ -1060,6 +1111,7 @@ public final class Colonist {
             var scale = l.getAttribute(org.bukkit.attribute.Attribute.SCALE);
             if (scale != null) scale.setBaseValue(Route.HEIGHT / TRADER_HEIGHT);
         });
+        BY_LEGS.put(legs.getUniqueId(), this);
         Bukkit.getMobGoals().removeAllGoals(legs);
         // Paper only fully ticks mobs within ~32 blocks of a player ("entity activation range"); farther
         // away the legs would freeze mid-walk. Any potion effect makes Paper keep an entity active.
@@ -1096,7 +1148,7 @@ public final class Colonist {
         if (chair != null) chair.remove();
         chair = null;
         if (body != null) { noPush().removeEntity(body); body.remove(); }
-        if (legs != null) legs.remove();
+        if (legs != null) { BY_LEGS.remove(legs.getUniqueId()); legs.remove(); }
         body = null;
         legs = null;
     }

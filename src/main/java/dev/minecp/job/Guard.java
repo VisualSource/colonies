@@ -1035,10 +1035,12 @@ public final class Guard extends Job {
 
     /** 1 in 20, and less with the Coffee research (1 / (1 + strength) of that): it sits down where it is. */
     private boolean startNap(Colonist w) {
+        Block at = w.location().getBlock();
+        if (org.bukkit.Tag.DOORS.isTagged(at.getType()) || org.bukkit.Tag.FENCE_GATES.isTagged(at.getType()) || org.bukkit.Tag.TRAPDOORS.isTagged(at.getType())) return false; // ours: not in a doorway
         var rnd = ThreadLocalRandom.current();
         if (rnd.nextInt(level(ADAPTABILITY) / 2 + NAP_ODDS) != 1 || rnd.nextDouble() >= 1 / (1 + colony.research.effect(Effects.SLEEP_LESS))) return false;
         napTicks = NAP_MIN + rnd.nextInt(NAP_SPREAD);
-        w.sitOn(w.location().getBlock());
+        w.sitOn(at);
         w.setStatus(title() + ": napping");
         return true;
     }

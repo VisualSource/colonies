@@ -73,15 +73,26 @@ public final class Grave implements InventoryHolder {
     }
 
     /**
-     * A spot for a grave near where it died, as the mod looks: the nearest air block on solid ground within 10.
-     * Null in lava (the mod makes no grave there).
+     * A spot for a grave near where it died, as the mod looks: the nearest air block on solid ground, within 10. In
+     * water, with air within 10 above, within 16 around and 1 up or down (ours: from the surface, not the bottom where
+     * it sank, so a drowned citizen gets a grave on the nearest shore). Null in lava or deeper water (the mod makes no
+     * grave there).
      */
     static Block spot(Block died) {
         if (died.getType() == Material.LAVA) return null;
+        if (died.getType() != Material.WATER) return nearest(died, 10, 10);
+        for (int up = 1; up <= 10; up++) {
+            Block above = died.getRelative(0, up, 0);
+            if (above.getType().isAir()) return nearest(above, 16, 1);
+        }
+        return null;
+    }
+
+    private static Block nearest(Block from, int across, int upDown) {
         Block best = null;
         double bestD = Double.MAX_VALUE;
-        for (int dx = -10; dx <= 10; dx++) for (int dz = -10; dz <= 10; dz++) for (int dy = -10; dy <= 10; dy++) {
-            Block b = died.getRelative(dx, dy, dz);
+        for (int dx = -across; dx <= across; dx++) for (int dz = -across; dz <= across; dz++) for (int dy = -upDown; dy <= upDown; dy++) {
+            Block b = from.getRelative(dx, dy, dz);
             if (!b.getType().isAir() || !b.getRelative(0, -1, 0).getType().isSolid()) continue;
             double d = dx * dx + dy * dy + dz * dz;
             if (d < bestD) { bestD = d; best = b; }

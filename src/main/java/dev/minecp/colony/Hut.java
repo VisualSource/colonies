@@ -470,6 +470,12 @@ public final class Hut {
      */
     public String builtStyle;
 
+    /**
+     * The style its building comes from: the one it was placed in with the build tool (by hand: the colony's, a barracks
+     * tower its barracks'), as the mod's building keeps its structure pack. Its upgrades are built in it. Saved.
+     */
+    public String style = Colony.DEFAULT_STYLE;
+
     /** Its hiring mode (Settings.hires): who works or lives here, chosen by the colony or by players. Saved. */
     public Settings.Hiring hiring = Settings.Hiring.DEFAULT;
     final java.util.Map<String, String> settings = new java.util.HashMap<>(); // changed settings only (Settings.of); saved

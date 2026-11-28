@@ -387,7 +387,7 @@ public final class Miner extends Job {
     private BuildOrder centered(String file, Block center, int half, StructureRotation r) {
         BlockVector off = BuildOrder.rotate(new BlockVector(half, 0, half), r);
         Block origin = center.getRelative(-off.getBlockX(), 0, -off.getBlockZ());
-        String style = BuildOrder.exists(colony.style + SHAFTS + file) ? colony.style : Colony.DEFAULT_STYLE; // the cavern style has no shafts
+        String style = BuildOrder.exists(hut.style + SHAFTS + file) ? hut.style : Colony.DEFAULT_STYLE; // its hut's style (the cavern style has no shafts)
         return BuildOrder.create(style + SHAFTS + file, origin.getLocation(), r, null);
     }
 

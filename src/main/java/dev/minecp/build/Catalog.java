@@ -103,7 +103,8 @@ public final class Catalog {
     public static List<String> structures() {
         List<String> out = new ArrayList<>();
         for (String style : dev.minecp.colony.Colony.styles()) for (String f : own(style)) out.add(style + "/" + f);
-        for (String f : own(Hut.Type.FALLBACK_STYLE)) out.add(Hut.Type.FALLBACK_STYLE + "/" + f); // the borrowed ones, once, under their own name
+        if (!dev.minecp.colony.Colony.styles().contains(Hut.Type.FALLBACK_STYLE))
+            for (String f : own(Hut.Type.FALLBACK_STYLE)) out.add(Hut.Type.FALLBACK_STYLE + "/" + f); // the borrowed ones, once, under their own name
         return out;
     }
 

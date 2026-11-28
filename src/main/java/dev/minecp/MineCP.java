@@ -335,11 +335,15 @@ public final class MineCP extends JavaPlugin implements Listener {
      * rotation null: from the block's facing). Check {@link #placeProblem} first.
      */
     public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror) {
-        placed(p, type, at, rotation, mirror, null);
+        placed(p, type, at, rotation, mirror, null, null);
     }
 
-    /** {@code blueprint}: the version placed with the build tool (Hut.blueprint), null for the usual one. */
-    public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror, String blueprint) {
+    /**
+     * {@code blueprint}: the version placed with the build tool (Hut.blueprint), null for the usual one. {@code style}:
+     * the style it was placed in with the build tool (Hut.style), null by hand: the colony's. A town hall's becomes
+     * its colony's default style, as the mod's.
+     */
+    public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror, String blueprint, String style) {
         Colony c;
         Hut hut;
         if (type == Hut.Type.TOWN_HALL) {
@@ -367,6 +371,10 @@ public final class MineCP extends JavaPlugin implements Listener {
         hut.rotation = rotation;
         hut.mirror = mirror;
         hut.blueprint = blueprint;
+        if (style != null) { // by hand it has the colony's already (addHut; a new town hall's is the default)
+            hut.style = style;
+            if (type == Hut.Type.TOWN_HALL) c.style = style;
+        }
         save(c);
     }
 

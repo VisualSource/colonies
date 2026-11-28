@@ -123,6 +123,8 @@ public final class Placement implements Listener {
     private void browse(Player p, Block anchor, String style, String folder) {
         boolean creative = p.getGameMode() == GameMode.CREATIVE;
         List<ActionButton> buttons = new ArrayList<>();
+        if (folder.isEmpty() && Colony.styles().size() > 1) // the mod's build tool: any installed style, the colony's to start with
+            buttons.add(button("Style: " + style + " ›", p, null, player -> pickStyle(player, anchor, style)));
         for (String sub : Catalog.folders(style, folder))
             buttons.add(button(Catalog.title(sub) + " ›", p, null, player -> browse(player, anchor, style, sub)));
         for (Catalog.Entry e : Catalog.entries(style, folder)) {
@@ -140,6 +142,15 @@ public final class Placement implements Listener {
         }
         show(p, folder.isEmpty() ? "Build tool: " + style : Catalog.title(folder),
                 List.of(text(folder.isEmpty() ? "Pick a category. A hut needs its hut item; anything else is built by your builder." : "What goes here?")), buttons);
+    }
+
+    /** Which style to browse: every installed one. */
+    private void pickStyle(Player p, Block anchor, String now) {
+        List<ActionButton> buttons = new ArrayList<>();
+        for (String style : Colony.styles())
+            buttons.add(button((style.equals(now) ? "▶ " : "") + style, p, null, player -> browse(player, anchor, style, "")));
+        buttons.add(button("‹ Back", p, null, player -> browse(player, anchor, now, "")));
+        show(p, "Style", List.of(text("Huts placed in a style keep it: their upgrades are built in it.")), buttons);
     }
 
     /** A supply item: which style's camp or ship (the mod uses the pack the player picked), then its placement. */
@@ -484,7 +495,7 @@ public final class Placement implements Listener {
         }
         end(p);
         // The version placed: its upgrades follow it (the mod's blueprint path); the usual one needs no note.
-        plugin.placed(p, type, s.anchor, TURNS[s.turn], s.mirror, s.entry.path().equals(type.path) ? null : s.entry.path());
+        plugin.placed(p, type, s.anchor, TURNS[s.turn], s.mirror, s.entry.path().equals(type.path) ? null : s.entry.path(), s.style);
     }
 
     /** A build without a hut: queued for the colony's builder, which builds it like any work order. */

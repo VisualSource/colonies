@@ -131,9 +131,9 @@ public final class Colony {
     public static final String DEFAULT_STYLE = "medievaloak";
     public final Flag flag = new Flag();
     public final int[] mapIds = {-1, -1}; // its near and far Colony Map's numbers (MapBorders), -1 until made
-    public String style = DEFAULT_STYLE; // structure pack hut buildings come from
+    public String style = DEFAULT_STYLE; // the default style (the mod's colony structure pack): the build tool opens in it, and huts placed by hand take it
     /** The style packs MineCP knows of (tools/convert_blueprints.py makes their data packs). */
-    private static final String[] STYLES = {"medievaloak", "medievalspruce", "medievalbirch", "medievaldarkoak", "cavern"};
+    private static final String[] STYLES = {"medievaloak", "medievalspruce", "medievalbirch", "medievaldarkoak", "cavern", Hut.Type.FALLBACK_STYLE};
 
     /** The styles whose data pack is installed (it has a town hall). */
     /** The plugin's log (set when it starts), for what admins may need to look back on: founding, deaths, raids, builds. */
@@ -558,6 +558,7 @@ public final class Colony {
 
     public Hut addHut(Hut.Type type, Block block) {
         Hut hut = new Hut(type, block, 0);
+        hut.style = style;
         huts.add(hut);
         addJob(hut);
         assignJobs();
@@ -770,6 +771,7 @@ public final class Colony {
             if (!e.getValue().equals(Hut.Type.BARRACKS_TOWER.modId()) || hutAt(b) != null || b.getType() != Hut.Type.BARRACKS_TOWER.block) continue;
             Hut tower = addHut(Hut.Type.BARRACKS_TOWER, b);
             tower.barracks = barracks;
+            tower.style = barracks.style; // the mod's: a child building takes its parent's pack
             tower.rotation = order.rotation;
             tower.mirror = order.mirror;
             tower.blueprint = barracks.blueprint == null ? null : barracks.blueprint + "tower"; // altbarracks: altbarrackstower
@@ -818,7 +820,7 @@ public final class Colony {
             if (up == null && (h.level > 0 || !h.type.isBuilding())) { removeTape(h); continue; }
             int level = up != null ? up.level() : 1;
             if (h.footprintLevel != level) { // the structure is loaded once per level, not every second
-                BuildOrder o = h.built(up != null && (up.repair() || up.remove()) ? h.builtStyle : style, level); // a repair's is the building as it stands
+                BuildOrder o = h.built(up != null && (up.repair() || up.remove()) ? h.builtStyle : h.style, level); // a repair's is the building as it stands
                 if (o == null) continue;
                 h.footprint = o.footprint();
                 h.footprintLevel = level;
@@ -854,8 +856,8 @@ public final class Colony {
             return "No Builder's Hut is within 100 blocks of the " + hut.type.title + ".";
         if (hut.type == Hut.Type.BARRACKS_TOWER && (hut.barracks == null || next > hut.barracks.level)) // the mod's
             return "Upgrade the Barracks first: its towers go no higher than it.";
-        if (!BuildOrder.exists(hut.structure(style, next))) return "Structure " + hut.structure(style, next) + " not found.";
-        int[] box = hut.type.isBuilding() ? BuildOrder.footprint(hut.structure(style, next), hut.block, hut.rotation, hut.mirror) : null;
+        if (!BuildOrder.exists(hut.structure(hut.style, next))) return "Structure " + hut.structure(hut.style, next) + " not found.";
+        int[] box = hut.type.isBuilding() ? BuildOrder.footprint(hut.structure(hut.style, next), hut.block, hut.rotation, hut.mirror) : null;
         if (box != null) for (long k : Claims.chunks(box)) { // unclaimed land is fine: the building claims it, as in the mod
             Colony owner = claims.colonyAt(hut.block.getWorld(), Claims.x(k), Claims.z(k));
             if (owner != null && owner != this) return "Level " + next + " of the " + hut.type.title + " would reach into " + owner.name + ".";
@@ -1106,8 +1108,8 @@ public final class Colony {
 
     private void startWorkOrder(Builder b, Hut.WorkOrder w) {
         workOrders.remove(w);
-        // An upgrade in the colony's style now; a repair or a removal is of the building as it stands, in its own style.
-        String structure = w.hut().structure(w.repair() || w.remove() ? w.hut().builtStyle : style, w.level());
+        // An upgrade in the style the hut was placed in; a repair or a removal is of the building as it stands, in the style it was built in.
+        String structure = w.hut().structure(w.repair() || w.remove() ? w.hut().builtStyle : w.hut().style, w.level());
         // A hut building is anchored on its hut block, turned as chosen with the build tool (by hand: the block's facing).
         BuildOrder o = BuildOrder.create(structure, w.hut().block.getLocation(), w.hut().rotation, w.hut().mirror, w.hut().block);
         if (o != null && w.remove()) o = o.removal(); // the building at that level, as it stands

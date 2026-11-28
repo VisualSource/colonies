@@ -46,8 +46,8 @@ tasks.runServer {
 // description naming the plugin version, and refreshes docs/structures/<style>.md; `./gradlew installDatapacks` also
 // puts them in run/world/datapacks for the dev server (restart it or /reload to load them). Neither touches the jar.
 val packStyles = listOf("medievaloak", "medievalspruce", "medievalbirch", "medievaldarkoak", "cavern")
-// Each pack and the blueprint folder it is made from. The original style isn't one to choose: every style borrows the
-// huts it lacks from it (the mod falls back to another pack too), the quarries and the stable among them.
+// Each pack and the blueprint folder it is made from. The original style is also the one every style borrows the huts
+// it lacks from (the mod falls back to another pack too), the quarries and the stable among them.
 val packSources = (packStyles + "original").associateWith { it }
 val blueprints = layout.projectDirectory.dir("minecolonies/src/main/resources/blueprints/minecolonies")
 
