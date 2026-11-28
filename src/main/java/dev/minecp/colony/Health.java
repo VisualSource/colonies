@@ -120,6 +120,7 @@ public final class Health {
         List<ItemStack> items = new java.util.ArrayList<>(job != null ? job.takeCarried() : List.of());
         items.addAll(c.takeInventory()); // its own inventory too
         colony.sickness.forget(c);
+        if (job != null) colony.releaseWork(job); // a builder's build, for another builder
         Location at = c.location();
         // the mod's dropExperience: killed with a player's hit in the last 5 s (its recentlyHit), with mob loot on
         if ((source instanceof Player || at.getWorld().getGameTime() - c.lastPlayerHit <= RECENTLY_HIT)

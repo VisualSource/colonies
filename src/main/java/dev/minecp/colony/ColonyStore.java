@@ -159,6 +159,7 @@ public final class ColonyStore {
             huts.add(h);
         }
         Colony colony = new Colony(owner, s.getString("name"), huts.getFirst().block, huts.getFirst().level);
+        colony.huts.set(0, huts.getFirst()); // the loaded town hall itself: its rotation, mirror, version, style and settings
         colony.huts.addAll(huts.subList(1, huts.size()));
         for (String i : hutSections.getKeys(false)) { // a barracks tower's barracks, by its index
             int b = hutSections.getInt(i + ".barracks", -1);
@@ -166,6 +167,7 @@ public final class ColonyStore {
             if (b >= 0 && tower != null) tower.barracks = colony.hutByIndex(b);
         }
         colony.style = s.getString("style", colony.style);
+        for (Hut h : colony.huts) if (h.level >= 1 && h.builtStyle == null) h.builtStyle = colony.style; // saved before huts kept their style: the colony's
         List<Integer> maps = s.getIntegerList("maps");
         for (int i = 0; i < Math.min(maps.size(), colony.mapIds.length); i++) colony.mapIds[i] = maps.get(i);
         if (s.isConfigurationSection("flag")) colony.flag.load(s.getConfigurationSection("flag"));

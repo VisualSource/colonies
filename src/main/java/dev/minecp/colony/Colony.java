@@ -507,6 +507,22 @@ public final class Colony {
         assignJobs();
     }
 
+    /**
+     * A builder died (the mod's clearWorkForCitizen, on a citizen's removal): its build goes back to the front of the
+     * queue for any builder that may take it, and the work assigned to its hut is free again. The next builder passes
+     * over what is already built, so it carries on where this one stopped. (Fired, it keeps its work, as in the mod:
+     * whoever is hired there next carries on.)
+     */
+    void releaseWork(Job j) {
+        if (!(j instanceof Builder b)) return;
+        claimed.values().removeIf(h -> h == b.hut);
+        Hut.WorkOrder w = b.work;
+        Decoration d = b.decoration;
+        if (w != null) workOrders.addFirst(w);
+        else if (d != null) decorations.addFirst(d);
+        b.cancel();
+    }
+
     /** A player fires the hut's worker: jobless, and free for huts that hire on their own. */
     public void fire(Job j) {
         j.worker = null;
