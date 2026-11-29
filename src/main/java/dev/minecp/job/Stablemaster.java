@@ -162,7 +162,7 @@ public final class Stablemaster extends Job {
         if (trainIn <= 0 && rnd.nextDouble() < TRAIN_CHANCE) {
             trainIn = TRAIN_COOLDOWN;
             Horse raw = mounts.size() >= max ? null : inStable().stream()
-                    .filter(h -> !CavalryHorse.is(h) && h.isAdult() && h.getPassengers().isEmpty() && h.getOwner() == null).findFirst().orElse(null);
+                    .filter(h -> !CavalryHorse.is(h) && h.isAdult() && h.getPassengers().isEmpty()).findFirst().orElse(null); // the mod's: any grown horse in the stable, a player's too
             if (raw != null) { start(Act.TRAIN, raw); return; }
         } else if (rnd.nextDouble() < READY_CHANCE) {
             AbstractHorse needs = mounts.stream().filter(h -> h.getPassengers().isEmpty() && needsReadying(h)).findFirst().orElse(null);

@@ -51,6 +51,7 @@ public final class CavalryHorse {
         set(h, Attribute.STEP_HEIGHT, STEP);
         h.setHealth(h.getAttribute(Attribute.MAX_HEALTH).getValue());
         h.setTamed(true); // ours: a tame horse doesn't buck its rider (the mod's never does)
+        h.setOwner(null); // the colony's now: the mod makes a new cavalry horse of it, nobody's
         h.setPersistent(true);
         h.setRemoveWhenFarAway(false);
         PersistentDataContainer d = h.getPersistentDataContainer();

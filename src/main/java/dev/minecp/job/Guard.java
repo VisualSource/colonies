@@ -584,7 +584,17 @@ public final class Guard extends Job {
             return;
         }
         if (cavalry()) {
-            if (w.mount() == null && napTicks == 0 && !mountUp(w)) return; // the mod's FIND_MOUNT: no fight, patrol, guard or follow without a horse
+            if (w.mount() == null && napTicks == 0) {
+                // its gear first, from the stable's chest: without a horse it would never get to it below
+                if (!gearing && mountIn <= 1 && gearWaiting()) gearing = true; // looked at as often as it looks for a horse
+                if (gearing) {
+                    if (w.isMoving()) return;
+                    if (!atHut(w)) { w.setStatus(title() + ": getting gear"); goToHut(w); return; }
+                    gearUp();
+                    gearing = false;
+                }
+                if (!mountUp(w)) return; // the mod's FIND_MOUNT: no fight, patrol, guard or follow without a horse
+            }
             if (napTicks == 0) w.keepRiding(); // a nap, a meal, bed or a healer has it get off
         }
         if (attackIn > 0) attackIn--;
@@ -1231,6 +1241,9 @@ public final class Guard extends Job {
         w.setStatus(title() + ": no horse");
         w.walkRandom(NO_HORSE_WANDER);
         mountIn = 200;
+        // the mod's findMount: it forgets its horse and goes back to the stable before it wanders again, so it never strays
+        stableChecked = false;
+        mountId = null;
         return false;
     }
 
