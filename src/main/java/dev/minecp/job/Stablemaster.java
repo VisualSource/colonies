@@ -147,6 +147,11 @@ public final class Stablemaster extends Job {
         }
         for (var kinds : List.of(FEED, LEATHER)) // what readying uses, when it has none on it
             if (has(kinds) == 0 && inChest(i -> kinds.contains(i.getType())) > 0) { if (!atHut(w)) { goToHut(w); return; } fetch(i -> kinds.contains(i.getType()), SUPPLY_WANTED); }
+        if (has(Material.LEATHER_HORSE_ARMOR) == 0 && inChest(i -> i.getType() == Material.LEATHER_HORSE_ARMOR) > 0
+                && mounts().stream().anyMatch(h -> CavalryHorse.cooldown(h) > 0)) { // it readies a horse at once: one on hand too
+            if (!atHut(w)) { goToHut(w); return; }
+            fetch(Material.LEATHER_HORSE_ARMOR, 1);
+        }
         note = null;
         decide(w);
     }
@@ -225,7 +230,8 @@ public final class Stablemaster extends Job {
             done();
             return;
         }
-        if (w.location().distance(target.getLocation()) > REACH) { w.goBeside(target.getLocation().getBlock()); return; }
+        // reach counts from its side, not its middle: beside a horse in a stall can be nearly 3 blocks from its middle
+        if (w.location().distance(target.getLocation()) > REACH + target.getWidth() / 2) { w.goBeside(target.getLocation().getBlock()); return; }
         tries = 0;
         w.swing();
         switch (act) {
@@ -268,7 +274,7 @@ public final class Stablemaster extends Job {
         if (CavalryHorse.healthResearch(h, colony)) { experience(w, 0.5); return; }
         double max = CavalryHorse.maxHealth(h);
         if (h.getHealth() < max) {
-            if (use(FEED::contains, 1) == 1) {
+            if (use(FEED, 1) == 1) {
                 h.setHealth(Math.min(max, h.getHealth() + max * FEED_HEAL));
                 h.setDomestication(Math.min(h.getMaxDomestication(), h.getDomestication() + FEED_TEMPER));
                 experience(w, 0.5);
@@ -277,7 +283,7 @@ public final class Stablemaster extends Job {
         }
         if (CavalryHorse.cooldown(h) <= 0) return;
         if (use(i -> i.getType() == Material.LEATHER_HORSE_ARMOR, 1) == 1) CavalryHorse.cooldown(h, 0);
-        else if (use(LEATHER::contains, 1) == 1) CavalryHorse.cooldown(h, CavalryHorse.cooldown(h) - recovery(skill(0)));
+        else if (use(LEATHER, 1) == 1) CavalryHorse.cooldown(h, CavalryHorse.cooldown(h) - recovery(skill(0)));
         else return;
         experience(w, 0.5);
     }

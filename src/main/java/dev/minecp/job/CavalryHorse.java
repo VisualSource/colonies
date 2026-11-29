@@ -64,7 +64,8 @@ public final class CavalryHorse {
     static void quiet(AbstractHorse h) {
         for (var goal : Bukkit.getMobGoals().getAllGoals(h)) {
             String k = goal.getKey().getNamespacedKey().getKey();
-            if (k.contains("stroll") || k.contains("crazy")) Bukkit.getMobGoals().removeGoal(h, goal);
+            // the mod's cavalry horse has none of these: no bucking, no bolting when hit, no following a player's wheat
+            if (k.contains("stroll") || k.contains("crazy") || k.contains("panic") || k.contains("tempt")) Bukkit.getMobGoals().removeGoal(h, goal);
         }
     }
 

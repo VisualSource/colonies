@@ -906,12 +906,38 @@ public final class Colonist {
 
     /** Teleports onto a free spot near {@code block}, for when nothing walkable leads there. */
     public void teleportNear(Block block) {
+        if (mount != null) { // a horse needs open ground: a spot beside a hut block can be a stall it can't path out of
+            Location open = horseSpotNear(block);
+            if (open != null) { stopWalking(); warp(open); }
+            return; // none: it stays where it is rather than end up shut in
+        }
         List<Block> spots = spotsBeside(block);
         for (int dy = 2; spots.isEmpty() && dy <= 16; dy++) // nothing at reach height: look further up
             for (BlockFace f : SIDES) if (canStandIn(block.getRelative(f).getRelative(0, dy, 0))) spots.add(block.getRelative(f).getRelative(0, dy, 0));
         if (spots.isEmpty()) return;
         stopWalking();
         warp(spots.getFirst().getLocation().add(0.5, 0, 0.5));
+    }
+
+    /**
+     * Ground near {@code target} with room for a horse (3 wide, 2 high, solid under the middle) and open sky above, so
+     * outside any building: 2 to 12 blocks out, within 3 of its height, nearest first. Null if there is none.
+     */
+    private static Location horseSpotNear(Block target) {
+        var world = target.getWorld();
+        for (int r = 2; r <= 12; r++)
+            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue; // this ring only
+                Block feet = world.getHighestBlockAt(target.getX() + dx, target.getZ() + dz).getRelative(BlockFace.UP);
+                if (Math.abs(feet.getY() - target.getY()) > 3 || !feet.getRelative(BlockFace.DOWN).getType().isSolid()) continue;
+                boolean room = true;
+                for (int x = -1; x <= 1 && room; x++) for (int z = -1; z <= 1 && room; z++) for (int y = 0; y <= 1; y++) {
+                    Block b = feet.getRelative(x, y, z);
+                    if (!b.isPassable() || b.isLiquid()) { room = false; break; }
+                }
+                if (room) return feet.getLocation().add(0.5, 0, 0.5);
+            }
+        return null;
     }
 
     /** Whether it stands on a spot {@link #walkBeside} would walk to for {@code block} (up to 2 out, 2 below to 1 above). */
@@ -1069,7 +1095,15 @@ public final class Colonist {
     /** Teleports the legs while walking (not into bed): counted, it's what better movement should make rare. */
     private void warp(Location to) {
         if (legs == null) { last = to; return; } // despawned (its chunk unloaded): it spawns there
-        dismount(); // the horse stays behind
+        if (mount != null && mount.isValid()) { // on horseback the horse goes too: getting off there would leave it to run back for it
+            stats.teleports++;
+            mount.getPathfinder().stopPathfinding();
+            mount.teleport(to, io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
+            legs.teleport(to);
+            last = to;
+            return;
+        }
+        dismount();
         standUp();
         stats.teleports++;
         legs.teleport(to);
