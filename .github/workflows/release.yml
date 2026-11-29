@@ -8,19 +8,21 @@ on:
   push:
     tags: ["v*.*.*"]
 
+# Build code (Gradle plugins, dependencies, the converter) runs with a read-only token; only the release job, which runs
+# no build code, can write or sign.
 permissions:
-  contents: write      # create the release
-  id-token: write      # sign the build provenance
-  attestations: write
+  contents: read
 
 env:
   MINECOLONIES_REF: 3914291256afe0f9b59b1c40ab11a12bc1449547
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Check the tag matches the build's version and has notes
         run: |
@@ -54,6 +56,30 @@ jobs:
           cp build/libs/Colonies-*.jar build/datapacks/minecp-*.zip dist/
           (cd dist && sha256sum * > SHA256SUMS)
           ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # create the release
+      id-token: write      # sign the build provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/releases
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
 
       - uses: actions/attest-build-provenance@v2
         with:
