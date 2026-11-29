@@ -34,7 +34,7 @@ public final class Leisure {
 
     private final Colony colony;
     /** Decoration controllers whose build is a leisure site (the mod's "leisure" tag), as their builder finished them, and plantation field blocks. Saved. */
-    public final Set<Block> sites = new LinkedHashSet<>();
+    final Set<Block> sites = new LinkedHashSet<>();
     private final Map<Colonist, Visit> visits = new HashMap<>(); // not saved: a visit starts over
     private final Map<Block, Map.Entry<Object, java.util.Optional<BuildOrder>>> builds = new HashMap<>(); // each site's build as it stands, by level or structure
 

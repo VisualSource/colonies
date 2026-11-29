@@ -78,6 +78,13 @@ public final class Sickness {
             if (c.interactCooldown > 0) c.interactCooldown--;
         }
         if (++ticks % CHECK_TICKS != 0) return;
+        // the hurt who are above 6 again get up and go (the mod's checkForCure: back to IDLE)
+        beds.entrySet().removeIf(e -> {
+            Colonist c = e.getKey();
+            if (c.disease != null || hurt(c, colony.jobOf(c))) return false;
+            if (e.getValue().equals(c.bed())) c.wake(); // not from its own bed at home
+            return true;
+        });
         var rnd = ThreadLocalRandom.current();
         for (Colonist c : colony.colonists)
             if (canFallSick(c) && rnd.nextInt(SICK_ODDS) < modifier(c) * 10) fallSick(c, Disease.random());
@@ -123,12 +130,13 @@ public final class Sickness {
      * it has nothing to do as a patient and gets on with its day.
      */
     boolean careFor(Colonist c, Job job) {
-        if (job instanceof dev.minecp.job.Guard && !job.interruptible()) return false; // the mod's: only a guard finishes what it's doing; others stop work at once
+        // the mod's: a guard eats first and finishes what it's doing; others stop work at once
+        if (job instanceof dev.minecp.job.Guard && (!job.interruptible() || c.meal != null)) return false;
         Hut hospital = hospital(c);
-        if (c.disease == null) { // hurt: to a hospital, if there is one, where its healer heals it
+        if (c.disease == null) { // hurt: to a hospital bed, if there is a hospital, until it is above 6 (the mod's FIND_EMPTY_BED)
             if (hospital == null || !hurt(c, job)) return false;
             c.setStatus("Hurt: at the hospital");
-            if (!c.isMoving() && !near(c, hospital)) c.goBeside(hospital.block);
+            rest(c, hospital);
             return true;
         }
         c.setStatus("Sick: " + c.disease.label);
@@ -138,21 +146,31 @@ public final class Sickness {
             c.wander(near.block.getLocation().toCenterLocation());
             return true;
         }
+        if (rest(c, hospital)) selfCure(c); // waiting for the healer
+        return true;
+    }
+
+    /**
+     * To a free bed of the hospital and into it (the mod's FIND_EMPTY_BED). @return true while it waits there: in bed,
+     * or about the hospital with no bed free.
+     */
+    private boolean rest(Colonist c, Hut hospital) {
         Block bed = beds.get(c);
-        if (bed != null && c.bed() != null) { selfCure(c); return true; } // lying in a hospital bed, waiting for the healer
-        if (c.isMoving()) return true;
-        if (!near(c, hospital)) { c.goBeside(hospital.block); return true; }
+        if (bed != null && c.bed() != null) return true;
+        if (c.isMoving()) return false;
+        if (!near(c, hospital)) { c.goBeside(hospital.block); return false; }
         if (bed == null) bed = freeBed(hospital);
-        if (bed == null) { selfCure(c); c.wander(hospital.block.getLocation().toCenterLocation()); return true; } // no bed free: waits about
+        if (bed == null) { c.wander(hospital.block.getLocation().toCenterLocation()); return true; } // no bed free: waits about
         beds.put(c, bed);
         if (c.isBeside(bed)) c.sleepIn(bed);
         else c.goBeside(bed);
-        return true;
+        return false;
     }
 
     /** Waiting at a hospital: 1 in 7200 each second it gets well by itself, at full health (the mod's waitForCure). */
     private void selfCure(Colonist c) {
-        if (c.cureTicks++ % STEP_TICKS != 0 || ThreadLocalRandom.current().nextInt(SELF_CURE) != 0) return;
+        // its own count of seconds, not cureTicks: a long wait mustn't count towards the minute of applying a cure
+        if (ticks % STEP_TICKS != 0 || ThreadLocalRandom.current().nextInt(SELF_CURE) != 0) return;
         cure(c);
         c.health = colony.health.max(c);
     }

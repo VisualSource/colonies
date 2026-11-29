@@ -28,8 +28,15 @@ import java.util.concurrent.ThreadLocalRandom;
  * Hospital, and walks out to citizens badly hurt nearby. It never falls sick.
  */
 public final class Healer extends Job {
+
+    /** The mod's healer works in the rain (its worker module's canWorkingDuringRain). */
+    @Override
+    public boolean worksInRain() {
+        return true;
+    }
     private static final int DECIDE_TICKS = 20;    // the mod's: it decides once a second
     private static final int REQUEST_COUNT = 16;   // the cure items it asks for at a time (minimum 1)
+    private static final int KEEP = 10;            // BuildingHospital: cure items its chest keeps back from couriers
     private static final int FREE_CURE_ODDS = 60 * 60; // each second, a patient is cured outright on nextInt(this) <= max(1, knowledge / 20)
     private static final int FREE_CURE_STEPS = 30; // MAX_PROGRESS_TICKS, a step a second
     private static final double REMOTE_HEALTH = 10; // a citizen this hurt...
@@ -121,8 +128,7 @@ public final class Healer extends Job {
     /** It keeps cure items with it for the next patient. */
     @Override
     boolean keepsOnHand(ItemStack i) {
-        for (Disease d : Disease.values()) if (d.cures.contains(i.getType())) return true;
-        return false;
+        return cure(i);
     }
 
     /** Hearts for 30 s beside the patient, then it is well (the mod's freeCure). */
@@ -192,11 +198,21 @@ public final class Healer extends Job {
         return wants;
     }
 
-    /** It keeps a stack of each cure item for later patients (ours). */
+    /** It keeps 10 of each cure item for later patients (the mod's 10, of all its cure items together). */
     @Override
     int keep(ItemStack item) {
-        for (Disease d : Disease.values()) if (d.cures.contains(item.getType())) return REQUEST_COUNT;
-        return 0;
+        return cure(item) ? KEEP : 0;
+    }
+
+    /** It doesn't eat its patients' cures, carrots and potatoes included (the mod's BuildingHospital.canEat). */
+    @Override
+    public boolean canEat(ItemStack item) {
+        return !cure(item);
+    }
+
+    private static boolean cure(ItemStack item) {
+        for (Disease d : Disease.values()) if (d.cures.contains(item.getType())) return true;
+        return false;
     }
 
     @Override

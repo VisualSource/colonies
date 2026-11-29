@@ -102,6 +102,19 @@ final class Protection implements Listener {
         return e instanceof Mannequin || e.getScoreboardTags().contains(Colonist.LEGS_TAG);
     }
 
+    /**
+     * No hostile mob spawns naturally inside a colony's built buildings (the mod's MobSpawnEvent.PositionCheck: any
+     * building of level 1 or more). Spawners, raids and commands still spawn there. Not tied to colony protection, as the mod's.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onPreSpawn(com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent e) {
+        if (e.getReason() != org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL) return;
+        Class<?> type = e.getType().getEntityClass();
+        if (type == null || !org.bukkit.entity.Enemy.class.isAssignableFrom(type)) return;
+        Colony c = plugin.claims.colonyAt(e.getSpawnLocation());
+        if (c != null && c.inBuilding(e.getSpawnLocation())) e.setCancelled(true);
+    }
+
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onPlace(BlockPlaceEvent e) {
         if (plugin.items.hutType(e.getItemInHand()) != null) return; // PLACE_HUTS: MineCP.placeProblem

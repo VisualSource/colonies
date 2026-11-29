@@ -232,6 +232,7 @@ public final class Quarrier extends Job {
         }
         if (need != null && use(need::isSimilar, 1) == 1) {
             b.setBlockData(step.fill() || step.isClear() ? fill().createBlockData() : step.data(), false);
+            if (!step.fill()) step.decorate();
             var sounds = b.getBlockData().getSoundGroup();
             b.getWorld().playSound(b.getLocation(), sounds.getPlaceSound(), SoundCategory.BLOCKS, sounds.getVolume(), sounds.getPitch());
             ticks += placeTicks(skill(1)); // its stamina

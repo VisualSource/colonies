@@ -150,8 +150,11 @@ public final class Visitors {
         Material item = items[rnd.nextInt(items.length)];
         int count = Math.min(5 * (10 - rarity) + rnd.nextInt(3), item.getMaxStackSize());
         boolean female = rnd.nextBoolean();
-        Block gate = colony.gate(); // the mod's: a random gatehouse's gate spot, else the tavern
-        var at = (gate != null ? gate : tavern.block).getLocation().toCenterLocation();
+        // the mod's: a random gatehouse's gate spot, else the tavern; standing room near it (its spawnOrCreateCivilian), not in the tagged block
+        Block gate = colony.gate();
+        Block spot = gate == null ? null : dev.minecp.Scrolls.spotAround(gate);
+        if (spot == null) spot = dev.minecp.Scrolls.spotAround(tavern.block);
+        var at = spot != null ? spot.getLocation().add(0.5, 0, 0.5) : tavern.block.getLocation().toCenterLocation();
         Colonist c = new Colonist(UUID.randomUUID(), colony.uniqueName(female), Colonist.randomSkin(female), at);
         c.skills.roll(15 + rarity * rarity / 2); // the mod's recruit level: BASE_RECRUIT_LEVEL + rarity² / 2
         list.add(new Visitor(c, tavern, item, count, STAY_TICKS));
@@ -339,8 +342,7 @@ public final class Visitors {
      */
     private static boolean pay(Player p, Material item, int count) {
         var inv = p.getInventory();
-        java.util.function.Predicate<ItemStack> fits = i -> i != null && i.getType() == item
-                && i.getPersistentDataContainer().getKeys().stream().noneMatch(k -> k.getNamespace().equals(dev.minecp.MineCP.NAMESPACE));
+        java.util.function.Predicate<ItemStack> fits = i -> i != null && i.getType() == item && !dev.minecp.Items.ours(i);
         int have = 0;
         for (int s = 0; s < 36; s++) { // the main inventory and hotbar, not armour or off hand
             ItemStack i = inv.getItem(s);

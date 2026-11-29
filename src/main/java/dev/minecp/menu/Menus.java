@@ -173,6 +173,12 @@ public final class Menus {
                     "It asks for these and composts them. How much one fills a barrel of 64: rich foods 8, most plants and foods 4, "
                             + "seeds, saplings and poor foods 2.", cp.list, i -> dev.minecp.job.Compost.strength(i) > 0,
                     dev.minecp.job.Compost::label, "doesn't compost.")));
+        java.util.Set<Material> fuel = job instanceof dev.minecp.job.Cook ck ? ck.fuel
+                : job instanceof dev.minecp.job.Crafter cr && cr.smelts ? cr.fuel : null;
+        if (fuel != null && h.level > 0) // the mod's fuel list (ITEMLIST_FUEL): coal and charcoal to start
+            buttons.add(button("Fuel list (" + fuel.size() + ")", p, c, h, player -> itemList(player, c, h, "fuel list",
+                    "What it burns in its furnaces, and asks couriers for. Other fuel in its chest goes to the warehouse.",
+                    fuel, dev.minecp.job.Furnaces::burns, Job::name, "doesn't burn in a furnace.")));
         if (job instanceof dev.minecp.job.Beekeeper bk && h.level > 0)
             buttons.add(button("Flower list (" + bk.flowers.size() + ")", p, c, h, player -> itemList(player, c, h, "flower list",
                     "It asks for these and feeds them to its bees to breed them.", bk.flowers, i -> dev.minecp.job.Beekeeper.flower(i.getType()), Job::name,
@@ -213,6 +219,8 @@ public final class Menus {
                 hut(player, c, h);
             }));
         }
+        if (h.post != null && h.level > 0) // the mod's hostile list, on every guard hut
+            buttons.add(button("Monsters to ignore (" + h.post.ignored.size() + ")", p, c, h, player -> hostileList(player, c, h)));
         if (h.type == Hut.Type.MINER && h.level > 0) buttons.add(button("Guards", p, c, h, player -> mineGuards(player, c, h)));
         if (h.type == Hut.Type.LUMBERJACK && h.level > 0) // the mod's "forester zone" button
             buttons.add(button("Forest Tool", p, c, h, Action.MANAGE_HUTS, player -> plugin.scepters.give(player, dev.minecp.Scepters.Kind.FOREST, c, h)));
@@ -958,6 +966,34 @@ public final class Menus {
                 DialogInput.text("item", Component.text("Item, like torch (blank: the one in your hand)")).width(250).build(),
                 DialogInput.text("stacks", Component.text("Stacks to keep (1 to 27)")).initial("1").width(250).build());
         Dialogs.show(p, h.type.title + ": minimum stock", body, inputs, buttons, 1);
+    }
+
+    /** A guard hut's hostile list (the mod's EntityListModule HOSTILE_LIST): monsters its guards leave alone. MANAGE_HUTS to change. */
+    private void hostileList(Player p, Colony c, Hut h) {
+        List<DialogBody> body = new ArrayList<>();
+        body.add(text(Component.text("Its guards fight every monster except these. Raiders are always fought.", NamedTextColor.GRAY)));
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button("Add", p, c, h, (player, view) -> {
+            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+            String typed = view.getText("mob").trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+            org.bukkit.NamespacedKey key = typed.isEmpty() ? null : org.bukkit.NamespacedKey.fromString(typed);
+            org.bukkit.entity.EntityType t = key == null ? null : org.bukkit.Registry.ENTITY_TYPE.get(key);
+            if (t == null || !GuardPost.monster(t)) player.sendMessage(Component.text("\"" + typed + "\" isn't a monster.", NamedTextColor.RED));
+            else if (h.post.ignored.add(t)) plugin.save(c);
+            hostileList(player, c, h);
+        }));
+        for (org.bukkit.entity.EntityType t : List.copyOf(h.post.ignored)) {
+            String name = t.getKey().getKey().replace('_', ' ');
+            body.add(text(Component.text(name)));
+            buttons.add(button("Fight " + name + " again", p, c, h, Action.MANAGE_HUTS, player -> {
+                h.post.ignored.remove(t);
+                plugin.save(c);
+                hostileList(player, c, h);
+            }));
+        }
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        List<DialogInput> inputs = List.of(DialogInput.text("mob", Component.text("Monster, like creeper")).width(250).build());
+        Dialogs.show(p, h.type.title + ": monsters to ignore", body, inputs, buttons, 1);
     }
 
     /**

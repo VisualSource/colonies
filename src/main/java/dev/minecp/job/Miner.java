@@ -410,6 +410,7 @@ public final class Miner extends Job {
         if (cost != null && !supplyFor(w, cost)) { placing = false; return; } // materials first: fetching them means a trip up to the hut
         if (!near(w, b)) return;
         place(w, b, step.data(), cost);
+        if (b.getType() == step.data().getMaterial()) step.decorate();
     }
 
     private void finishOrder() {

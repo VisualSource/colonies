@@ -61,10 +61,11 @@ public class Crafter extends Job {
     public final boolean crafts;
     /** It learns furnace recipes and smelts in its building's furnaces. */
     public final boolean smelts;
+    public final java.util.Set<Material> fuel = Furnaces.startingFuel(); // what a smelter burns (the mod's fuel list); saved
     /** It learns brewing recipes (the Alchemist). */
     public final boolean brews;
     /** The Smeltery: knows every ore recipe without being taught, and asks for and smelts any ore. */
-    public final boolean oreSmelter;
+    final boolean oreSmelter;
     /** Players teach it recipes (not the Smeltery, Crusher or Concrete Mixer). */
     public final boolean taught;
     public final List<NamespacedKey> recipes = new ArrayList<>(); // taught; saved
@@ -94,7 +95,7 @@ public class Crafter extends Job {
         List<Recipe> out = new ArrayList<>();
         for (var it = Bukkit.recipeIterator(); it.hasNext(); ) {
             Recipe r = it.next();
-            if (r instanceof Keyed k && !k.getKey().getNamespace().equals("minecp") && !recipes.contains(k.getKey()) && learns(r) && accepts.test(r)) out.add(r);
+            if (r instanceof Keyed k && !k.getKey().getNamespace().equals(dev.minecp.MineCP.NAMESPACE) && !recipes.contains(k.getKey()) && learns(r) && accepts.test(r)) out.add(r);
         }
         return out;
     }
@@ -118,7 +119,7 @@ public class Crafter extends Job {
         if (!learns(r) || !(r instanceof Keyed k))
             return brews ? "Only brewing recipes can be taught." : !crafts ? "Only furnace recipes can be taught." : !smelts ? "Only crafting table recipes can be taught."
                     : "Only crafting table and furnace recipes can be taught.";
-        if (k.getKey().getNamespace().equals("minecp")) return "Huts, racks and goggles can't be taught: they need the Build Tool."; // the mod's blocks aren't crafter recipes either
+        if (k.getKey().getNamespace().equals(dev.minecp.MineCP.NAMESPACE)) return "Huts, racks and goggles can't be taught: they need the Build Tool."; // the mod's blocks aren't crafter recipes either
         if (recipes.contains(k.getKey())) return "It already knows that recipe.";
         if (!accepts.test(r)) return "The " + hut.type.worker + " can't make that: " + makes + ".";
         if (recipes.size() >= maxRecipes()) return "It knows " + maxRecipes() + " recipes, the most at this hut level. Upgrade the hut or forget one.";
@@ -155,7 +156,7 @@ public class Crafter extends Job {
 
     /** The same, making {@code result} (one of Colonies' own items, like a sifter mesh). */
     public static Recipe own(String id, ItemStack result, Map<Material, Integer> ingredients) {
-        var r = new OwnRecipe(new NamespacedKey("minecp", id), result);
+        var r = new OwnRecipe(new NamespacedKey(dev.minecp.MineCP.NAMESPACE, id), result);
         ingredients.forEach((m, n) -> { for (int i = 0; i < n; i++) r.addIngredient(new RecipeChoice.MaterialChoice(m)); });
         return r;
     }
@@ -333,7 +334,7 @@ public class Crafter extends Job {
         });
         if (oreSmelter && hut.level >= 1 && inChest(Crafter::isOre) < ORES / 2) // the mod's smelter asks for any ore, minimum 1
             wants.add(new Want("ores to smelt", Crafter::isOre, ORES - inChest(Crafter::isOre), Math.max(1, hut.number(Settings.MIN_ORE))));
-        if (smelts && !furnaces.isEmpty() && (toSmelt(true) || oreSmelter) && inChest(this::isFuel) < FUEL / 2)
+        if (smelts && !furnaces.isEmpty() && !fuel.isEmpty() && (toSmelt(true) || oreSmelter) && inChest(this::isFuel) < FUEL / 2)
             wants.add(new Want("fuel", this::isFuel, FUEL - inChest(this::isFuel), 1)); // as the mod's fuel request: minimum 1
         return wants;
     }
@@ -496,6 +497,7 @@ public class Crafter extends Job {
     private String smeltNote() {
         if (!smelts) return null;
         if (furnaces.isEmpty()) return toSmelt(true) || oreSmelter ? "No furnace in the building to smelt in." : null;
+        if (fuel.isEmpty()) return Furnaces.NO_FUEL;
         if (Furnaces.stuck(furnaces, chest()) || oreSmelter && inChest(i -> CraftRules.breakable(i.getType())) > 0) return "The hut chest is full."; // an ore still there had no room
         return toSmelt(false) ? "Waiting for something to smelt, or fuel, in the hut chest." : null;
     }
@@ -505,7 +507,7 @@ public class Crafter extends Job {
      * become charcoal: burning them, or the charcoal, would undo its work).
      */
     private boolean isFuel(ItemStack i) {
-        if (!Furnaces.isFuel(i)) return false;
+        if (!fuel.contains(i.getType()) || !Furnaces.burns(i)) return false;
         for (NamespacedKey key : recipes)
             if (recipe(key) instanceof CookingRecipe<?> r && (r.getInputChoice().test(i) || r.getResult().getType() == i.getType())) return false;
         return true;
@@ -586,11 +588,13 @@ public class Crafter extends Job {
     public void save(ConfigurationSection s, Colony c) {
         super.save(s, c);
         if (!oreSmelter) s.set("recipes", recipes.stream().map(NamespacedKey::toString).toList());
+        if (smelts) Furnaces.saveFuel(s, fuel);
     }
 
     @Override
     public void load(ConfigurationSection s, Colony c) {
         super.load(s, c);
+        if (smelts) Furnaces.loadFuel(s, fuel);
         for (String k : s.getStringList("recipes")) {
             NamespacedKey key = NamespacedKey.fromString(k);
             if (key != null && recipe(key) != null && !recipes.contains(key)) recipes.add(key);

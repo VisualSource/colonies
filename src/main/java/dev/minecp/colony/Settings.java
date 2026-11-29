@@ -54,7 +54,8 @@ public final class Settings {
 
     // The Town Hall's (the colony's), all on by default as in the mod.
     // Keys are also the menu's input names, which allow only letters, digits and underscores.
-    public static final String MOVE_IN = "move_in", AUTO_HIRING = "auto_hiring", AUTO_HOUSING = "auto_housing",
+    static final String MOVE_IN = "move_in";
+    public static final String AUTO_HIRING = "auto_hiring", AUTO_HOUSING = "auto_housing",
             TAPE = "construction_tape", ENTER_LEAVE = "enter_leave_messages";
     public static final String FILL_BLOCK = "fill_block", MAX_DEPTH = "max_depth", REPLANT = "replant", MIN_ORE = "min_ore",
             RESTRICT = "restrict", BREEDING = "breeding", SHEARING = "shearing", DYEING = "dyeing", PATROL_INTERVAL = "patrol_interval",

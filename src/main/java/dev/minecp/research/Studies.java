@@ -262,7 +262,7 @@ public final class Studies {
 
     /** Not one of Colonies' items (a hut is a chest, a supply item is paper): costs never take those by mistake. */
     private static boolean plain(ItemStack i) {
-        return i.getPersistentDataContainer().getKeys().stream().noneMatch(k -> k.getNamespace().equals(dev.minecp.MineCP.NAMESPACE));
+        return !dev.minecp.Items.ours(i);
     }
 
     /** "8 × hay block", or the mod's item's name if Colonies hasn't got it. */

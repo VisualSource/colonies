@@ -40,6 +40,9 @@ Do these first, because they are committed but have never been run in game.
 - [x] Citizens have names and skins, and wander about. `/colonies citizens list` and `citizens info <n>` match what you see.
 - [x] Build a House. Citizens take beds there and go home at night. They sleep and come out in the morning (Day/night routine).
 - [x] Hunger: saturation drops through the day. Citizens eat from the restaurant or their hut, and complain when there's no food. Try `/colonies citizens modify <n> saturation = 0`.
+- [ ] Restaurant without its cook (sick, or no cook hired): hungry citizens wait 2 minutes, then take food from the Cook's Hut chest themselves.
+- [ ] Rain: farmers and other outdoor workers go in; the cook, healer, teacher, students, researcher, swineherd, guards and quarriers keep working; children still go to school.
+- [ ] Citizen menu: the Happiness and Requests buttons open their own pages, and Back returns to the citizen.
 - [x] Leisure: in free time, citizens visit the tavern or library and sit or read.
 - [ ] Happiness: the factors in the citizen menu change with housing, food, tools, security and the rest. Happiness has an effect, such as the cap on intelligence.
 - [x] Children: with a man and a woman and room, a child is born, grows up over the days, and takes a job.
@@ -55,12 +58,15 @@ Do these first, because they are committed but have never been run in game.
 - [x] A hostile player in the colony is attacked by the guards. A neutral player isn't.
 - [x] Claims grow as huts are built and upgraded, by each building's claim radius. `reclaimchunks` and `chunkstatus` work, and `claim <owner> <range> true|false` adds or removes chunks.
 - [x] Explosions inside the border follow `protection.explosions` in `config.yml` (Permissions entry). Hut blocks, graves and decoration controllers survive them.
+- [ ] No zombies or other hostile mobs spawn inside a built hut's building at night (dark corners, roofs); a spawner inside one still works, and raiders still come.
 
 ## 5. Builder and construction
 
 - [x] Build Tool: right-click to pick a hut or decoration, preview it, turn and mirror it, and place it. Construction tape marks the site.
 - [x] The builder asks for materials, using requests (section 6). It fetches them, builds in order (solid, then attached, then entities), uses its tools, and finishes. The Town Hall or hut menu shows its progress.
 - [x] Upgrade a hut to its top level. Break a few of its blocks and use Repair building: the builder puts back only those, the level stays, and the colony is told it is repaired. Then use Remove building: the building goes but the hut block stays, and its menu says "taken down". Build level N puts it back at that level. Remove it again, use Pick up building, and place the item (it shows "Level N") somewhere else, by hand and with the build tool: the new hut is that level, taken down, and Build level N builds it there.
+- [ ] Banners and signs from blueprints keep their look: the medieval oak Hospital at level 2 has a cross on its two banners, and signs in buildings keep their text.
+- [ ] Built fences, panes, bars and walls connect only to what is really beside them (the Miner's Hut at level 2 has fences on its edges), and grass the builder clears snow from loses its snowy look.
 - [x] Decoration controller sign: right-click it to upgrade, repair or cancel. Breaking it follows the BREAK_HUTS rule.
 - [ ] Waypoints are recorded for built huts.
 - [x] A hut upgrade needs a Builder's Hut at that level (a Builder's Hut can always take its own next level); there's no Town Hall cap. Tools are capped by the hut level.
@@ -107,6 +113,10 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 ## 10. Military and raids
 
 - [ ] Guard Tower: knight, ranger and druid each fight with their own attacks. The guard scepter sets patrol points and the rally banner gathers guards.
+- [ ] Fuel list: a new Cook or smelter asks for and burns only coal and charcoal. Add oak logs under Fuel list and it burns them too; empty the list and its menu says it has no fuel.
+- [ ] Monsters to ignore: add "creeper" at a guard tower; its guards leave creepers alone but still fight zombies. Raiders are fought whatever is listed.
+- [ ] Fleeing: hit a citizen with a zombie near. It runs, then keeps running from any monster within 5 blocks for 10 s, and walks back once safe.
+- [ ] Full warehouse: fill its racks and put items in a stash. The colony is told the warehouse is full (once every 5 minutes), and couriers carry on once there is room.
 - [ ] Barracks and its towers, the archery, and the combat academy all train their workers.
 - [ ] Gatehouse and gates: iron and wooden gates open for citizens. Raiders break wooden gates, as the Gates entry says.
 - [ ] Raids: `/colonies colony raid A now` with each raid type, both land and ship. Raiders come, guards fight, buildings may be damaged, and `raidhistory` records it. Try `tonight` too.
@@ -116,6 +126,9 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 
 - [x] Sickness: a citizen falls ill and goes to the Hospital, and the healer cures it with the right item.
 - [x] Before a Hospital exists, give a sick citizen the cure item yourself through its inventory.
+- [ ] Hurt citizen: hit one with a weapon until its menu shows under 6 health (it needs to be fed, above 6 food). With a Hospital, it lies in a free bed there and gets up once above 6.
+- [ ] Healer's food: put carrots and potatoes in the Hospital chest and let the healer get hungry. It eats something else, not them.
+- [ ] Cure timing: a sick citizen that has waited a while in a hospital bed holds its cure items for a full minute after the healer brings them, not at once.
 - [ ] Graveyard: the undertaker digs graves and can bring a citizen back. The Mystical Site raises the undertaker's cap.
 
 ## 12. Colony connections

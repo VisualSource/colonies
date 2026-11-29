@@ -383,6 +383,39 @@ public final class Builder extends Job {
         return copy.addItem(items.stream().map(ItemStack::clone).toArray(ItemStack[]::new)).isEmpty();
     }
 
+    private static final org.bukkit.block.BlockFace[] SIDES = {org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockFace.DOWN,
+            org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST};
+
+    /**
+     * Blocks are placed and cleared without physics, so connections stay as in the blueprint or as before: fences, panes,
+     * bars, walls, gates, stairs and snowy grass at and around {@code b} take the shape their neighbours give them now.
+     * Only those: vanilla's shape update would also drop a torch or door half placed before what holds it up.
+     */
+    private static void reshapeAround(Block b) {
+        reshape(b);
+        for (var side : SIDES) reshape(b.getRelative(side));
+    }
+
+    private static void reshape(Block b) {
+        var d = b.getBlockData();
+        if (d instanceof org.bukkit.block.data.type.Fence || d instanceof org.bukkit.block.data.type.Wall || d instanceof org.bukkit.block.data.type.Gate
+                || d instanceof org.bukkit.block.data.type.Stairs || d instanceof org.bukkit.block.data.Snowable) dev.minecp.citizen.Nms.reshape(b);
+    }
+
+    /**
+     * A door's or tall plant's other half, a bed's other end: cleared with it, or half of it is left standing (blocks
+     * are cleared without physics). Null for anything else. Stairs and trapdoors have halves too, but in one block.
+     */
+    private static Block otherPart(Block b) {
+        var d = b.getBlockData();
+        Block o = null;
+        if (d instanceof org.bukkit.block.data.Bisected half && !(d instanceof org.bukkit.block.data.type.Stairs) && !(d instanceof org.bukkit.block.data.type.TrapDoor))
+            o = b.getRelative(half.getHalf() == org.bukkit.block.data.Bisected.Half.TOP ? org.bukkit.block.BlockFace.DOWN : org.bukkit.block.BlockFace.UP);
+        else if (d instanceof org.bukkit.block.data.type.Bed bed)
+            o = b.getRelative(bed.getPart() == org.bukkit.block.data.type.Bed.Part.HEAD ? bed.getFacing().getOppositeFace() : bed.getFacing());
+        return o != null && o.getType() == b.getType() ? o : null;
+    }
+
     private void place(Colonist w, BuildOrder.Step step, Inventory chest) {
         Block b = step.block();
         ItemStack cost = step.item(); // before the block changes: converting dirt is free, laying it is not
@@ -391,14 +424,22 @@ public final class Builder extends Job {
         else if (!b.isEmpty()) { // clear whatever is in the way, into its inventory
             breaking += breakTicks(b, toolFor(b.getType()), skill(1)); // the mod's mining time, with its athletics
             gather(takeContents(b), w); // emptied first, or its contents would be lost
+            Block other = otherPart(b); // read before b goes
             gather(breakWith(toolFor(b.getType()), b, w), w);
             b.setType(Material.AIR, false);
+            if (other != null) { // the whole door or bed goes, its item from whichever half drops it
+                gather(breakWith(toolFor(other.getType()), other, w), w);
+                other.setType(Material.AIR, false);
+            }
         }
+        if (step.isClear()) reshapeAround(b);
         if (!step.isClear()) {
             Material m = step.data().getMaterial();
             boolean under = w.location().getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).equals(b);
             if (convert == null && (m.isSolid() && w.overlaps(b) || dev.minecp.citizen.Route.dangerous(m) && (under || w.overlaps(b)))) w.hopAside(b); // not left standing on a campfire it lays
             b.setBlockData(step.data(), false); // no physics: blocks are placed out of support order
+            step.decorate();
+            reshapeAround(b);
             if (step.flag()) Flag.tag(b, colony);
             if (step.rack()) Rack.tag(b); // the builder places the block, not the structure's chest data
             if (cost != null) { // used up

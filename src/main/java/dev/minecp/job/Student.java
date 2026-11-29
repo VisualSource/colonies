@@ -23,6 +23,12 @@ import java.util.concurrent.ThreadLocalRandom;
  * intelligence and may be used up; without either it studies anyway and asks for some.
  */
 public final class Student extends Job {
+
+    /** The mod's student works in the rain (its worker module's canWorkingDuringRain). */
+    @Override
+    public boolean worksInRain() {
+        return true;
+    }
     private static final int STUDY_TICKS = 20 * 60;   // STUDY_DELAY; also how long it tries to reach a shelf
     private static final int TRY_ODDS = 8;            // ONE_IN_X_CHANCE
     private static final int INTELLIGENCE_XP = 10;    // tryLevelUpIntelligence's experience

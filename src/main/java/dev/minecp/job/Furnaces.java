@@ -18,13 +18,30 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** The furnaces in a hut's building, tended by its worker: the cook's furnaces and smokers, the smelters' furnaces. */
-final class Furnaces {
+public final class Furnaces {
     private static final int LOAD = 16;   // ours: input or fuel put in a furnace at a time
 
     private Furnaces() {}
 
-    /** Burns in a furnace and isn't food (lava buckets would leave an empty bucket in the furnace). */
-    static boolean isFuel(ItemStack i) {
+    /** A furnace user's fuel list as it starts: coal and charcoal (the mod's ITEMLIST_FUEL); players add or take off the rest. */
+    static java.util.Set<Material> startingFuel() {
+        return EnumSet.of(Material.COAL, Material.CHARCOAL);
+    }
+
+    static void saveFuel(org.bukkit.configuration.ConfigurationSection s, java.util.Set<Material> fuel) {
+        s.set("fuel", fuel.stream().map(Enum::name).toList());
+    }
+
+    static void loadFuel(org.bukkit.configuration.ConfigurationSection s, java.util.Set<Material> fuel) {
+        if (!s.isList("fuel")) return; // never saved: the starting list
+        fuel.clear();
+        for (String m : s.getStringList("fuel")) { Material mat = Material.matchMaterial(m); if (mat != null) fuel.add(mat); }
+    }
+
+    static final String NO_FUEL = "Its fuel list is empty: add a fuel under Fuel list in the hut menu."; // the mod's FURNACE_USER_NO_FUEL
+
+    /** Anything that burns in a furnace and isn't food (lava buckets would leave an empty bucket in the furnace): what a fuel list may hold. */
+    public static boolean burns(ItemStack i) {
         Material m = i.getType();
         return m.isFuel() && !m.isEdible() && m != Material.LAVA_BUCKET
                 && !dev.minecp.Items.ours(i); // not our sticks (Build Tool, scepters)

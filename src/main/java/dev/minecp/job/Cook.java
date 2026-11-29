@@ -29,6 +29,7 @@ public final class Cook extends Job {
     public final Deque<Meal> waiting = new ArrayDeque<>(); // citizens at the restaurant, first come first served
     private final List<ItemStack> serving = new ArrayList<>(); // food it carries to the next customer
     private List<Block> furnaces = List.of();
+    public final java.util.Set<Material> fuel = Furnaces.startingFuel(); // what it burns (the mod's fuel list); saved
 
     public Cook(Hut hut, Colony colony) {
         super(hut, colony);
@@ -50,14 +51,14 @@ public final class Cook extends Job {
         int meals = inChest(Food::isMeal), raw = inChest(i -> Food.cooked().containsKey(i.getType()));
         if (meals < STOCK / 2) wants.add(new Want("food", Food::isMeal, STOCK - meals, 1)); // the mod's Food request: minimum 1
         if (raw < STOCK / 2) wants.add(new Want("raw food to cook", i -> Food.cooked().containsKey(i.getType()), STOCK - raw, 1)); // ours
-        if (!furnaces.isEmpty() && inChest(Furnaces::isFuel) < STOCK / 2) wants.add(new Want("fuel", Furnaces::isFuel, STOCK / 2, 1)); // the mod's fuel request: minimum 1
+        if (!furnaces.isEmpty() && !fuel.isEmpty() && inChest(this::isFuel) < STOCK / 2) wants.add(new Want("fuel", this::isFuel, STOCK / 2, 1)); // the mod's fuel request: minimum 1
         return wants;
     }
 
     /** Food, raw food and fuel stay; anything else goes to the warehouse. */
     @Override
     int keep(ItemStack item) {
-        return Food.isMeal(item) || Food.cooked().containsKey(item.getType()) || Furnaces.isFuel(item) ? Integer.MAX_VALUE : 0;
+        return Food.isMeal(item) || Food.cooked().containsKey(item.getType()) || isFuel(item) ? Integer.MAX_VALUE : 0;
     }
 
     @Override
@@ -105,14 +106,32 @@ public final class Cook extends Job {
 
         furnaces = Furnaces.in(colony, hut, Material.FURNACE, Material.SMOKER);
         if (furnaces.isEmpty()) { idle(w, "No furnace or smoker near the hut to cook with.", 40, hut.block); return; }
-        if (Furnaces.tend(this, w, furnaces, chest, () -> Furnaces.first(chest, i -> Food.cooked().containsKey(i.getType())), Furnaces::isFuel, Integer.MAX_VALUE)) return;
-        idle(w, Furnaces.stuck(furnaces, chest) ? "The hut chest is full." : waiting.isEmpty() ? null : note, 40, hut.block);
+        if (Furnaces.tend(this, w, furnaces, chest, () -> Furnaces.first(chest, i -> Food.cooked().containsKey(i.getType())), this::isFuel, Integer.MAX_VALUE)) return;
+        // an empty fuel list: tend above still takes out what is done, it just adds no fuel
+        idle(w, fuel.isEmpty() ? Furnaces.NO_FUEL : Furnaces.stuck(furnaces, chest) ? "The hut chest is full." : waiting.isEmpty() ? null : note, 40, hut.block);
     }
 
     /** Its worker speeds its furnaces up: its adaptability (main skill) / 10 x 2 ticks a second (the mod's AbstractEntityAIUsesFurnace). */
     @Override
     public void everySecond() {
         if (colony.worker(this) != null) Furnaces.speedUp(furnaces, skill(0) / 10 * Furnaces.SPEED_UP_PER_10);
+    }
+
+    /** What it burns: anything that burns, if its fuel list has it. */
+    private boolean isFuel(ItemStack i) {
+        return fuel.contains(i.getType()) && Furnaces.burns(i);
+    }
+
+    @Override
+    public void save(org.bukkit.configuration.ConfigurationSection s, Colony c) {
+        super.save(s, c);
+        Furnaces.saveFuel(s, fuel);
+    }
+
+    @Override
+    public void load(org.bukkit.configuration.ConfigurationSection s, Colony c) {
+        super.load(s, c);
+        Furnaces.loadFuel(s, fuel);
     }
 
     /** Food it was carrying goes back to the chest when the job ends. */

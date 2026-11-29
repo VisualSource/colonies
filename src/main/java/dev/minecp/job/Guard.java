@@ -931,7 +931,7 @@ public final class Guard extends Job {
 
     /** Tag on a guard's arrows: they pass through citizens, players and tame animals (MineCP). */
     public static final String GUARD_ARROW = "minecp_guard_arrow";
-    private static final NamespacedKey DAMAGE = new NamespacedKey("minecp", "arrow_damage"), PIERCE = new NamespacedKey("minecp", "arrow_pierce");
+    private static final NamespacedKey DAMAGE = new NamespacedKey(dev.minecp.MineCP.NAMESPACE, "arrow_damage"), PIERCE = new NamespacedKey(dev.minecp.MineCP.NAMESPACE, "arrow_pierce");
 
     /**
      * A guard's arrow is about to hit a monster: its damage doesn't grow with its speed, as the mod's CustomArrowEntity,
@@ -1144,6 +1144,7 @@ public final class Guard extends Job {
 
     /** Whom the colony's guards fight; a citizen of another colony by its body, not its legs. */
     private boolean foe(Entity e) {
+        if (e instanceof Enemy && hut.post != null && hut.post.ignores(e)) return false; // its hut's hostile list
         return !e.getScoreboardTags().contains(Colonist.LEGS_TAG) && colony.attackers.foe(e);
     }
 

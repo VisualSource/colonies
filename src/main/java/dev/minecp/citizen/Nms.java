@@ -17,7 +17,7 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Server internals (Mojang names via paperweight-userdev), for what the API can't do. The only other use is
- * {@code dev.minecp.ChestNames#send} (a block entity update with just a chest's name). Raids use keepActive, the Alchemist brewsFrom, the Smeltery drops. Re-check all against each new
+ * {@code dev.minecp.ChestNames#send} (a block entity update with just a chest's name). Raids use keepActive, the Alchemist brewsFrom, the Smeltery drops, the Builder reshape. Re-check all against each new
  * Minecraft/Paper release.
  */
 public final class Nms {
@@ -29,6 +29,19 @@ public final class Nms {
      */
     public static void keepActive(Mob m, int ticks) {
         ((CraftMob) m).getHandle().activatedTick = Math.max(((CraftMob) m).getHandle().activatedTick, Bukkit.getCurrentTick() + ticks);
+    }
+
+    /**
+     * Vanilla's shape of a block from its neighbours as they are now (fence, pane and bar connections, wall heights,
+     * stair corners, snowy grass), set without updating anything else. Builders place with physics off, so this is how
+     * what they place, and what stands next to it, look right.
+     */
+    public static void reshape(Block b) {
+        var level = ((org.bukkit.craftbukkit.CraftWorld) b.getWorld()).getHandle();
+        BlockPos pos = new BlockPos(b.getX(), b.getY(), b.getZ());
+        var state = level.getBlockState(pos);
+        var shaped = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state, level, pos);
+        if (shaped != state) level.setBlock(pos, shaped, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
     }
 
     /** Vanilla sleep: the client lays the body out along the bed only if it knows the bed. Marks the bed occupied. */

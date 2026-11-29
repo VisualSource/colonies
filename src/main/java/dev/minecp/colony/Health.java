@@ -95,8 +95,40 @@ public final class Health {
         }
         if (source instanceof LivingEntity) {
             c.hurtTicks = HEAL_TICKS;
+            if (c.afraidChecks < 0) c.afraidFrom = c.location(); // the mod's FLEE state: it keeps watching for monsters
+            c.afraidChecks = 0;
             c.flee(source.getLocation(), 15);
         } else if (cause != DamageCause.FALL && c.fleeTicks == 0) c.flee(c.location(), 5);
+    }
+
+    private static final int AFRAID_CHECKS = 20 * 10 / 5;   // EntityAICitizenAvoidEntity.CHECKS_BEFORE_SAFE: 10 s of checks every 5 ticks
+    private static final int AVOID_RANGE = 5, AVOID_HEIGHT = 3; // DISTANCE_OF_ENTITY_AVOID; its search box is 3 up and down
+
+    /**
+     * Every 5 ticks after a hit (the mod's EntityAICitizenAvoidEntity): a monster it can see within 5 blocks sends it
+     * running again, 5 blocks and 7, 15 or 20 more the more hurt it is; 10 s without one and it walks back to where it
+     * started. @return whether it is still afraid (no work meanwhile, as the mod's FLEE state).
+     */
+    boolean afraid(Colonist c) {
+        if (c.afraidChecks < 0) return false;
+        if (++c.afraidChecks > AFRAID_CHECKS) {
+            c.afraidChecks = -1;
+            if (c.afraidFrom != null) c.walk(c.afraidFrom);
+            c.afraidFrom = null;
+            return false;
+        }
+        for (Entity e : c.living().getNearbyEntities(AVOID_RANGE, AVOID_HEIGHT, AVOID_RANGE)) {
+            if (!(e instanceof org.bukkit.entity.Monster m) || m.isDead() || !c.living().hasLineOfSight(m)) continue;
+            c.afraidChecks = 0;
+            if (!c.isMoving()) c.flee(m.getLocation(), AVOID_RANGE + runFurther(c));
+            break;
+        }
+        return true;
+    }
+
+    /** The mod's getMoveAwayDist: 7 near full health (within 4), 15 from half, else 20. */
+    private int runFurther(Colonist c) {
+        return c.health >= max(c) - 4 ? 7 : c.health >= max(c) / 2 ? 15 : 20;
     }
 
     /** Killed on a trip to the Nether (the mod's): what it carried is gone, and there is no grave. */

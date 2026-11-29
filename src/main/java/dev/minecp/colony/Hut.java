@@ -333,7 +333,7 @@ public final class Hut {
         }
 
         /** Its workers live there instead of in a house (the mod's WorkAtHomeBuildingModule). */
-        public boolean housesWorkers() {
+        boolean housesWorkers() {
             return guards() || this == ARCHERY || this == COMBAT_ACADEMY;
         }
 

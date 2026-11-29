@@ -30,6 +30,12 @@ import java.util.concurrent.ThreadLocalRandom;
  * using one up for 50 experience in intelligence. Its teacher hands them paper and teaches them, for more.
  */
 public final class Teacher extends Job {
+
+    /** The mod's teacher works in the rain (its worker module's canWorkingDuringRain). */
+    @Override
+    public boolean worksInRain() {
+        return true;
+    }
     private static final int PUPILS_PER_LEVEL = 2;      // ChildrenBuildingModule: 2 a level
     private static final int RECESS_ODDS = 10;          // STUDY_TO_RECESS_RATIO
     private static final int SIT_MIN = 60, SIT_SPREAD = 60; // seconds a pupil sits: 60 + rand(60)

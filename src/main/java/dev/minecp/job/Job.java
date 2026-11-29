@@ -368,9 +368,9 @@ public abstract class Job {
         return 1;
     }
 
-    /** The mod lets only the cook and fully upgraded huts' workers work in the rain. */
+    /** Workers of a hut at its top level work in the rain (the mod's canWorkDuringTheRain); some jobs always do. */
     public boolean worksInRain() {
-        return hut.level >= Hut.MAX_LEVEL;
+        return hut.level >= hut.type.maxLevel();
     }
 
     /** Its hut's storage: the hut chest and the racks in its building (Colony.storage). */

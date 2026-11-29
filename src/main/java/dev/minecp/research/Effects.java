@@ -43,7 +43,7 @@ public final class Effects {
     public static final String LOOTING = "looting";
     public static final String MINER_FIRE_RESISTANCE = "minerfireresunlock";
     public static final String WORK_IN_RAIN = "workinginrainunlock";
-    public static final String SOFT_SHOES = "softshoesunlock";
+    static final String SOFT_SHOES = "softshoesunlock";
     public static final String MORE_ORES = "moreoresmultiplier";
     public static final String MASKS = "masks", VACCINES = "vaccines";
     public static final String SIFTER_STRING = "sifterstringunlock", SIFTER_FLINT = "sifterflintunlock",

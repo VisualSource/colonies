@@ -41,6 +41,12 @@ import java.util.concurrent.ThreadLocalRandom;
  * Butchering hits as hard as the mod's with its skills. Feeding the young (which needs skill to help) is left out.
  */
 public final class Herder extends Job {
+
+    /** Of the herders only the mod's swineherd works in the rain (canWorkingDuringRain). */
+    @Override
+    public boolean worksInRain() {
+        return kind == Kind.PIG || super.worksInRain();
+    }
     /** The five herders: their animals and breeding item; their butchering is {@link #butcherDamage} and {@link #lands}. */
     public enum Kind {
         CHICKEN("chickens", Set.of(EntityType.CHICKEN), Material.WHEAT_SEEDS),

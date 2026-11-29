@@ -134,6 +134,8 @@ public final class Colonist {
     public int leisureTime;                          // ticks of free time left (the mod's leisureTime, Leisure); saved
     public int hurtTicks;   // ticks since a mob or player last hurt it are still counted down: no healing meanwhile
     public int fleeTicks;   // running away: no work until it runs out
+    public int afraidChecks = -1;  // after a hit: checks since it last saw a monster near (the mod's FLEE state); -1: not afraid
+    public Location afraidFrom;    // where it was when it started fleeing: it walks back there once safe
     public int healTicks;
     public Meal meal;              // while it is getting something to eat
     public String hungerNote;      // why its last meal failed, for the menus

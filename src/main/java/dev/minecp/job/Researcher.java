@@ -20,6 +20,12 @@ import java.util.concurrent.ThreadLocalRandom;
  * University has its researcher ({@link dev.minecp.research.Studies#colonyTick}), as in the mod.
  */
 public final class Researcher extends Job {
+
+    /** The mod's researcher works in the rain (its worker module's canWorkingDuringRain). */
+    @Override
+    public boolean worksInRain() {
+        return true;
+    }
     static final int STUDY_DELAY = 1200;
 
     private Block shelf;

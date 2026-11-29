@@ -44,8 +44,31 @@ public final class BuildOrder {
      * {@code fill}: a filler spot (barrier in the structure) that is only filled with dirt when not already solid.
      * {@code rack}: a chest standing in for the mod's storage rack, tagged with {@link #RACK_MARKER} when placed.
      * {@code flag}: a colony banner, tagged with {@link Flag#KEY} when placed.
+     * {@code look}: the structure's banner or sign, whose patterns or text {@link #decorate} copies; else null.
      */
-    public record Step(Block block, BlockData data, boolean fill, boolean rack, boolean flag) {
+    public record Step(Block block, BlockData data, boolean fill, boolean rack, boolean flag, org.bukkit.block.BlockState look) {
+        public Step(Block block, BlockData data, boolean fill, boolean rack, boolean flag) {
+            this(block, data, fill, rack, flag, null);
+        }
+
+        /** Once placed: the banner's patterns or the sign's text from the structure, which its block data doesn't carry. */
+        public void decorate() {
+            if (look instanceof org.bukkit.block.Banner from && block.getState(false) instanceof org.bukkit.block.Banner to) {
+                to.setPatterns(from.getPatterns());
+                to.update(true, false);
+            } else if (look instanceof org.bukkit.block.Sign from && block.getState(false) instanceof org.bukkit.block.Sign to) {
+                for (var side : org.bukkit.block.sign.Side.values()) {
+                    var a = from.getSide(side);
+                    var b = to.getSide(side);
+                    for (int i = 0; i < 4; i++) b.line(i, a.line(i));
+                    b.setColor(a.getColor());
+                    b.setGlowingText(a.isGlowingText());
+                }
+                to.setWaxed(from.isWaxed());
+                to.update(true, false);
+            }
+        }
+
         public boolean isClear() { return data.getMaterial().isAir(); }
         public boolean done() {
             if (fill) return block.getType().isSolid();
@@ -201,7 +224,8 @@ public final class BuildOrder {
             boolean flag = state instanceof TileState ts && ts.getPersistentDataContainer().has(Flag.KEY);
             if (state instanceof TileState ts && ts.getPersistentDataContainer().has(SUBHUT_MARKER, PersistentDataType.STRING))
                 subHuts.put(block, ts.getPersistentDataContainer().get(SUBHUT_MARKER, PersistentDataType.STRING));
-            Step step = new Step(block, fill ? Material.DIRT.createBlockData() : data, fill, rack, flag);
+            var look = state instanceof org.bukkit.block.Banner && !flag || state instanceof org.bukkit.block.Sign ? state : null;
+            Step step = new Step(block, fill ? Material.DIRT.createBlockData() : data, fill, rack, flag, look);
             (step.isClear() ? clears : places).add(step);
         }
         GraveSpot controls = null;

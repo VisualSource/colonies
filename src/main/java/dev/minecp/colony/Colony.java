@@ -104,7 +104,7 @@ public final class Colony {
      * Whether a builder may take this work order (the mod's canBuild): a hut's work up to its own hut's level, unless
      * its hut is at the top level or it is its own hut, within 100 blocks of its hut; any build once its hut is built.
      */
-    public static boolean canTake(Builder b, Object order) {
+    static boolean canTake(Builder b, Object order) {
         if (order instanceof Decoration) return b.hut.level > 0; // the mod's WorkOrderDecoration: no distance
         Hut.WorkOrder w = (Hut.WorkOrder) order;
         return levelAllows(b, w.hut(), w.level()) && near(b, w.hut());
@@ -290,6 +290,17 @@ public final class Colony {
         return huts.getFirst();
     }
 
+    /** Whether {@code at} is inside one of its built buildings (the mod's isInBuilding: level 1 or more). */
+    public boolean inBuilding(Location at) {
+        for (Hut h : huts) {
+            int[] box = footprint(h); // null below level 1; kept, so this reads no blocks
+            if (box == null || !Sickness.inside(at, h, box)) continue;
+            int up = at.getBlockY() - h.block.getY();
+            if (up >= -BUILDING_BELOW && up <= BUILDING_ABOVE) return true;
+        }
+        return false;
+    }
+
     public Hut hutAt(Block block) {
         for (Hut h : huts) if (h.block.equals(block)) return h;
         return null;
@@ -424,6 +435,8 @@ public final class Colony {
         return null;
     }
 
+    private static final int GROW_UP_NOTIFY_LIMIT = 10; // EntityAICitizenChild.GROW_UP_NOTIFY_LIMIT
+
     /** Children take their share of growing-up time, and some grow up. */
     private void growUp() {
         var rnd = ThreadLocalRandom.current();
@@ -436,7 +449,7 @@ public final class Colony {
             if (c.childTime >= CHILD_MIN && (rnd.nextInt((int) (GROW_CHANCE / growth) + 1) == 0 || c.childTime > CHILD_MAX / growth)) {
                 c.setChild(false);
                 c.childTime = 0;
-                tell(c.name + " has grown up.");
+                if (colonists.size() <= GROW_UP_NOTIFY_LIMIT) tell(c.name + " has grown up."); // the mod tells only small colonies
                 assignJobs();
             }
         }
@@ -985,7 +998,9 @@ public final class Colony {
             routine.hunger(c, job);
             if (colonyTick % Leisure.UPDATE == 0) leisure.update(c);
             health.heal(c);
-            if (c.fleeTicks > 0) { c.fleeTicks--; c.setStatus("Fleeing"); continue; }
+            if (c.fleeTicks > 0) c.fleeTicks--;
+            boolean afraid = c.afraidChecks >= 0 && (colonyTick % 5 != 0 || health.afraid(c)); // checked every 5 ticks
+            if (c.fleeTicks > 0 || afraid) { c.setStatus("Fleeing"); continue; }
             if (c.talkTicks > 0) { c.talkTicks--; continue; } // a player clicked it: it stands still for a moment
             if (c.sentTo != null) { // the walk command (the mod's: within 4 blocks or 3 minutes, then it stands 5 s)
                 Location at = c.location();

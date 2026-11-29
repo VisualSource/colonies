@@ -50,6 +50,8 @@ public final class GuardPost {
     private UUID rally;
     private Block rallyAt; // a colony banner, in place of a player
     private long lastPatrol; // a Stable's: world time its cavalry last set off (saved; the mod's lastPatrolTime)
+    /** Monsters its guards leave alone (the mod's hostile list, HOSTILE_LIST: empty, so they fight every monster). Saved. */
+    public final Set<org.bukkit.entity.EntityType> ignored = java.util.EnumSet.noneOf(org.bukkit.entity.EntityType.class);
 
     GuardPost(Hut hut) {
         this.hut = hut;
@@ -293,6 +295,7 @@ public final class GuardPost {
         if (followUntil > 0) s.set("follow-until", followUntil);
         if (mine != null) s.set("mine", saved(mine));
         if (lastPatrol > 0) s.set("last-patrol", lastPatrol);
+        if (!ignored.isEmpty()) s.set("ignored", ignored.stream().map(t -> t.getKey().toString()).toList());
     }
 
     void load(ConfigurationSection s) {
@@ -302,6 +305,19 @@ public final class GuardPost {
         followUntil = s.getLong("follow-until");
         mine = blockAt(s.getString("mine"));
         lastPatrol = s.getLong("last-patrol");
+        for (String k : s.getStringList("ignored"))
+            if (org.bukkit.NamespacedKey.fromString(k) instanceof org.bukkit.NamespacedKey key && org.bukkit.Registry.ENTITY_TYPE.get(key) instanceof org.bukkit.entity.EntityType t) ignored.add(t);
+    }
+
+    /** A monster can go on the list (the mod's: every MONSTER-category mob; ours: every Enemy). */
+    public static boolean monster(org.bukkit.entity.EntityType t) {
+        Class<?> c = t.getEntityClass();
+        return c != null && org.bukkit.entity.Enemy.class.isAssignableFrom(c);
+    }
+
+    /** Its guards leave this one alone: its kind is on the list, and it isn't a raider (raiders are vanilla mobs here, always fought). */
+    public boolean ignores(org.bukkit.entity.Entity e) {
+        return ignored.contains(e.getType()) && !e.getScoreboardTags().contains(Raids.TAG);
     }
 
     private static String saved(Block b) {

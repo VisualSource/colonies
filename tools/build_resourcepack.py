@@ -2,7 +2,10 @@
 
 Usage:
   python3 tools/build_resourcepack.py --minecolonies <minecolonies.jar> [--structurize <structurize.jar>]
-                                      [--client <minecraft client jar>] -o <pack.zip>
+                                      [--client <minecraft client jar>] [-o <pack.zip>] [--version <version>]
+
+Without -o it writes build/minecp-resourcepack-<version>.zip. The version (the plugin's, read from build.gradle.kts
+unless --version gives one) is also in the pack's description.
 
 The pack gives MineCP's items the mod's models: every hut, the storage rack, the Build Goggles (from the MineColonies
 jar) and the Build Tool (Structurize's gold scepter). MineCP tags its items with a custom_model_data string
@@ -24,8 +27,21 @@ The mod's art is "All Rights Reserved": keep the pack private, never commit it.
 """
 import argparse
 import json
+import os
+import re
 import sys
 import zipfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def plugin_version():
+    """The plugin's version, from build.gradle.kts's `version = "..."`."""
+    with open(os.path.join(REPO, "build.gradle.kts")) as f:
+        m = re.search(r'^version\s*=\s*"([^"]+)"', f.read(), re.M)
+    if not m:
+        sys.exit("no version in build.gradle.kts: give --version")
+    return m.group(1)
 
 # MineCP's custom_model_data string (Items.model, after "minecp:") -> the mod's item model.
 MODELS = {
@@ -136,6 +152,25 @@ CHEST_NAMES = {
     "Cowhand's Hut": "hut/cowboy", "Shepherd's Hut": "hut/shepherd", "Swineherd's Hut": "hut/swineherd",
     "Rabbit Hutch": "hut/rabbit_hutch", "Postbox": "hut/post_box", "University": "hut/university", "Stash": "hut/stash",
 }
+# Vanilla textures the mod's models name by their 1.20 paths -> where 26.3 keeps the same image.
+RENAMED = {"minecraft:models/armor/leather_layer_1": "entity/equipment/humanoid/leather",
+           "minecraft:entity/armorstand/wood": "entity/armorstand/armorstand",
+           "minecraft:entity/chicken": "entity/chicken/chicken_temperate"}
+# Gone from vanilla before the mod's own Minecraft (1.21.1): the mod uses it as a see-through texture ("transp"),
+# so the pack writes a blank one in its place.
+BLANK = {"minecraft:map/map_icons"}
+
+
+def blank_png(size=16):
+    """A fully transparent RGBA PNG."""
+    import struct, zlib
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    raw = b"".join(b"\0" + b"\0" * 4 * size for _ in range(size))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
 FACES = ["north", "east", "south", "west"]  # a quarter turn clockwise (seen from above) moves each to the next
 
 
@@ -220,9 +255,14 @@ def one_atlas(item, model_id, models, jars, out, seen):
         ns, path = ref.split(":", 1)
         rest = path[len("textures/"):]
         target = rest if rest.startswith("block/") else "block/minecp/" + rest
-        if not rest.startswith("block/"):
+        if f"{ns}:{rest}" in BLANK:
+            name = f"assets/{ns}/textures/{target}.png"
+            if name not in seen:
+                out.writestr(name, blank_png())
+                seen.add(name)
+        elif not rest.startswith("block/"):
             jar = jars.get(ns)
-            src = f"assets/{ns}/{path}.png"
+            src = f"assets/{ns}/textures/{RENAMED.get(f'{ns}:{rest}', rest)}.png"
             if jar is None or src not in jar.namelist():
                 return None, f"texture {ns}:{rest} not found (give --client for vanilla ones)"
             for suffix in ("", ".mcmeta"):  # once, if two models share it
@@ -332,10 +372,15 @@ def main():
     ap.add_argument("--minecolonies", required=True, help="the MineColonies mod jar")
     ap.add_argument("--structurize", help="the Structurize mod jar (for the Build Tool's model)")
     ap.add_argument("--client", help="the Minecraft client jar, for the vanilla item definitions")
-    ap.add_argument("-o", "--out", required=True, help="the resource pack zip to write")
+    ap.add_argument("-o", "--out", help="the resource pack zip to write (default: build/minecp-resourcepack-<version>.zip)")
+    ap.add_argument("--version", help="the plugin version it is for (default: build.gradle.kts's)")
     ap.add_argument("--min-format", type=int, default=69, help="lowest resource pack format the pack declares")
     ap.add_argument("--cem-turn", type=int, default=1, help="quarter turns (clockwise from above) for the CEM chest models")
     a = ap.parse_args()
+    a.version = a.version or plugin_version()
+    if not a.out:
+        a.out = os.path.join(REPO, "build", f"minecp-resourcepack-{a.version}.zip")
+        os.makedirs(os.path.dirname(a.out), exist_ok=True)
 
     seen, have, models_json = set(), set(), {}
     with zipfile.ZipFile(a.out, "w", zipfile.ZIP_DEFLATED) as out:
@@ -389,7 +434,7 @@ def main():
                 "type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0,
                 "cases": base_cases, "fallback": fallback}}, indent=2))
         out.writestr("pack.mcmeta", json.dumps({"pack": {
-            "description": "MineCP models (private: made from your MineColonies jar)",
+            "description": f"MineCP {a.version} models (private: made from your MineColonies jar)",
             "min_format": a.min_format, "max_format": 1000}}, indent=2))
     print(f"wrote {a.out}: {len(MODELS) - len(missing)} of {len(MODELS)} item models, {len(CHEST_NAMES) - len(no_chest)} of {len(CHEST_NAMES)} placed chest models")
     for m in no_chest:
