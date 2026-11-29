@@ -154,10 +154,21 @@ public final class Meal {
                 timer = 0;
             }
             case WAITING -> {
-                if (++timer > WAIT_TICKS || !colony.jobs.contains(restaurant)) {
+                if (!colony.jobs.contains(restaurant)) {
                     restaurant.waiting.remove(this);
-                    why = "Waited at the restaurant, but the cook had no food to serve.";
+                    why = "The restaurant it was waiting at is gone.";
                     return true;
+                }
+                if (++timer > WAIT_TICKS) { // not served in time: it takes food from the restaurant itself (the mod's getFoodYourself)
+                    restaurant.waiting.remove(this);
+                    food.addAll(Food.take(colony.storage(restaurant.hut), hunger(colony), may(job)));
+                    if (food.isEmpty()) {
+                        why = "Waited at the restaurant, but it had no food.";
+                        return true;
+                    }
+                    c.setStatus("Eating");
+                    state = State.EAT;
+                    timer = 0;
                 }
             }
             case EAT -> {

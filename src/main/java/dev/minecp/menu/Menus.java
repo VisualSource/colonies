@@ -64,8 +64,8 @@ public final class Menus {
     public void hut(Player p, Colony c, Hut h) {
         List<DialogBody> body = new ArrayList<>();
         if (h.type == Hut.Type.TOWN_HALL) body.add(text(Component.text(c.name, NamedTextColor.GOLD)));
-        if (h.type.isBuilding()) body.add(text(Component.text((h.level == 0 ? "Not built yet (level 0)" : "Level " + h.level + " of " + h.type.maxLevel())
-                + ", " + h.style + " style", NamedTextColor.GOLD)));
+        if (h.type.isBuilding()) body.add(text(Component.text((h.level == 0 ? "Not built yet (level 0)" : "Level " + h.level + " of " + h.type.maxLevel()
+                + (h.deconstructed ? ", taken down" : "")) + ", " + h.style + " style", NamedTextColor.GOLD)));
         Hut.WorkOrder up = c.upgradeOf(h);
         Builder b = up == null ? null : c.builders().stream().filter(x -> x.work == up).findFirst().orElse(null);
         if (b != null) {
@@ -111,16 +111,14 @@ public final class Menus {
                         + "). Each houses a guard per level; build and upgrade them from their own hut blocks, up to the barracks' level.", NamedTextColor.GRAY)));
                 body.add(text(Component.text("During a raid, 5 gold ingots in its chest pay spies, who mark every raider.", NamedTextColor.GRAY)));
             }
-            case HOUSE, TAVERN -> {
+            case HOUSE -> {
                 var residents = c.residents(h);
                 body.add(text(Component.text("Residents: " + residents.size() + " of " + h.type.rooms(h.level), NamedTextColor.GOLD)));
                 for (Colonist x : residents) body.add(text(Component.text(x.name + (x.child ? " (child)" : ""))));
-                if (h.type == Hut.Type.TAVERN) {
-                    var guests = c.visitors.list.stream().filter(v -> v.tavern == h).toList();
-                    body.add(text(Component.text(h.level == 0 ? "Visitors come once level 1 is built."
-                            : "Visitors: " + guests.size() + " of " + 3 * h.level + ". Right-click one to recruit it.", NamedTextColor.GOLD)));
-                    for (var v : guests) body.add(text(Component.text(v.colonist.name + " — asks " + v.count + " × " + Job.name(v.item))));
-                }
+            }
+            case TAVERN -> { // its lists have pages of their own
+                body.add(text(Component.text("Residents: " + c.residents(h).size() + " of " + h.type.rooms(h.level), NamedTextColor.GOLD)));
+                body.add(text(Component.text(h.level == 0 ? "Visitors come once level 1 is built." : "Visitors: " + guests(c, h).size() + " of " + 3 * h.level, NamedTextColor.GOLD)));
             }
             default -> {}
         }
@@ -150,9 +148,15 @@ public final class Menus {
         if (h.type.isBuilding() && up == null && h.level < h.type.maxLevel())
             buttons.add(order(h.level == 0 ? "Build level 1" : "Upgrade to level " + (h.level + 1), p, c, h, () -> c.requestUpgrade(h, plugin.claims)));
         if (h.type.isBuilding() && up == null && h.level > 0)
-            buttons.add(order("Repair building", p, c, h, () -> c.requestRepair(h)));
-        if (h.type.removable() && up == null && h.level > 0)
+            buttons.add(order(h.deconstructed ? "Build level " + h.level : "Repair building", p, c, h, () -> c.requestRepair(h)));
+        if (h.type.removable() && up == null && h.level > 0 && !h.deconstructed)
             buttons.add(order("Remove building", p, c, h, () -> c.requestRemoval(h)));
+        if (c.pickUpProblem(h) == null) // the mod's: not built yet, or taken down
+            buttons.add(button("Pick up building", p, c, h, Action.MANAGE_HUTS, player -> {
+                String problem = plugin.pickUp(player, c, h);
+                if (problem != null) { player.sendMessage(Component.text(problem, NamedTextColor.RED)); hut(player, c, h); }
+                else { player.sendMessage(Component.text("Picked up the " + h.type.title + ": place it where it should stand.", NamedTextColor.GREEN)); } // the dialog closes after a click
+            }));
         if (up != null)
             buttons.add(button(up.remove() ? "Cancel removal" : up.repair() ? "Cancel repair" : "Cancel upgrade", p, c, h, Action.MANAGE_HUTS, player -> {
                 c.cancelUpgrade(h);
@@ -232,7 +236,7 @@ public final class Menus {
                     buttons.add(button("Hire a " + (twoJobs ? j.title() : h.type.worker).toLowerCase(), p, c, h, player -> hire(player, c, h, j)));
                 }
             }
-            if (h.type.isHome()) {
+            if (h.type == Hut.Type.HOUSE) { // the tavern's are on its Residents page
                 if (c.residents(h).size() < h.type.rooms(h.level)) buttons.add(button("Move someone in", p, c, h, player -> moveIn(player, c, h)));
                 for (Colonist x : c.residents(h)) if (!away(c, x)) buttons.add(button("Move out " + x.name, p, c, h, Action.MANAGE_HUTS, player -> {
                     if (x.home == h && !away(c, x)) c.moveOut(x);
@@ -240,6 +244,10 @@ public final class Menus {
                     hut(player, c, h);
                 }));
             }
+        }
+        if (h.type == Hut.Type.TAVERN) {
+            buttons.add(button("Residents (" + c.residents(h).size() + "/" + h.type.rooms(h.level) + ")", p, c, h, player -> residents(player, c, h)));
+            if (h.level > 0) buttons.add(button("Visitors (" + guests(c, h).size() + "/" + 3 * h.level + ")", p, c, h, player -> visitors(player, c, h)));
         }
         if (Settings.hires(h.type) || !Settings.of(h.type).isEmpty())
             buttons.add(button("Settings", p, c, h, player -> settings(player, c, h)));
@@ -459,6 +467,38 @@ public final class Menus {
     }
 
     /** Manual housing: citizens living elsewhere or nowhere, the homeless first. */
+    private static List<Visitors.Visitor> guests(Colony c, Hut tavern) {
+        return c.visitors.list.stream().filter(v -> v.tavern == tavern).toList();
+    }
+
+    /** A tavern's residents, and moving them in and out when players choose (as a house's menu does). */
+    private void residents(Player p, Colony c, Hut h) {
+        var residents = c.residents(h);
+        List<DialogBody> body = new ArrayList<>();
+        body.add(text(Component.text("Residents: " + residents.size() + " of " + h.type.rooms(h.level), NamedTextColor.GOLD)));
+        for (Colonist x : residents) body.add(text(Component.text(x.name + (x.child ? " (child)" : ""))));
+        List<ActionButton> buttons = new ArrayList<>();
+        if (h.hiring != Settings.Hiring.LOCKED && Settings.hires(h.type) && !c.fillsItself(h)) {
+            if (residents.size() < h.type.rooms(h.level)) buttons.add(button("Move someone in", p, c, h, player -> moveIn(player, c, h)));
+            for (Colonist x : residents) if (!away(c, x)) buttons.add(button("Move out " + x.name, p, c, h, Action.MANAGE_HUTS, player -> {
+                if (x.home == h && !away(c, x)) c.moveOut(x);
+                plugin.save(c);
+                residents(player, c, h);
+            }));
+        }
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Residents", body, List.of(), buttons, 1);
+    }
+
+    /** A tavern's visitors and what each asks to join. */
+    private void visitors(Player p, Colony c, Hut h) {
+        var guests = guests(c, h);
+        List<DialogBody> body = new ArrayList<>();
+        body.add(text(Component.text("Visitors: " + guests.size() + " of " + 3 * h.level + ". Right-click one to recruit it.", NamedTextColor.GOLD)));
+        for (var v : guests) body.add(text(Component.text(v.colonist.name + " — asks " + v.count + " × " + Job.name(v.item))));
+        Dialogs.show(p, "Visitors", body, List.of(), List.of(button("Back", p, c, h, player -> hut(player, c, h))), 1);
+    }
+
     private void moveIn(Player p, Colony c, Hut h) {
         List<Colonist> others = new ArrayList<>(c.colonists.stream().filter(x -> x.home != h && !c.livesAtWork(x)).toList());
         others.sort(java.util.Comparator.comparing((Colonist x) -> x.home != null).thenComparing(x -> x.name));
@@ -675,15 +715,40 @@ public final class Menus {
         if (x.disease != null) body.add(text(Component.text("Sick with " + x.disease.label + ": it gets well with " + x.disease.cureLabel()
                 + " in its inventory" + (c.sickness.hospital(x) == null ? " (no Hospital to see to it)." : "; the Hospital's healer brings them."), NamedTextColor.RED)));
         body.add(text(Component.text(String.format("Happiness: %.1f of 10", c.happiness.of(x)), NamedTextColor.GOLD)));
-        for (Happiness.Factor f : c.happiness.factors(x)) if (f.value() != 1) body.add(text(factor(f.name(), f.value())));
         skills(body, x, job == null ? null : job.skills());
-        if (job != null) for (Requests.Request r : c.requests.of(job)) body.add(text(request(r, false)));
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(citizenButton(p, c, x, "Happiness", player -> happiness(player, c, x)));
+        int requests = job == null ? 0 : c.requests.of(job).size();
+        if (requests > 0) buttons.add(citizenButton(p, c, x, "Requests (" + requests + ")", player -> requests(player, c, x)));
         // the mod's citizen inventory (OpenInventoryMessage: MANAGE_HUTS): give it cures, food or anything else
-        List<ActionButton> buttons = List.of(Dialogs.button(plugin, "Inventory", 200, p, () -> c.colonists.contains(x), (player, view) -> {
+        buttons.add(citizenButton(p, c, x, "Inventory", player -> {
             if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
             player.openInventory(x.inventory(c.inventorySlots()));
         }));
         Dialogs.show(p, x.name, body, List.of(), buttons, 1);
+    }
+
+    /** A citizen's happiness and each factor of it (the mod's citizen window happiness tab). */
+    private void happiness(Player p, Colony c, Colonist x) {
+        List<DialogBody> body = new ArrayList<>();
+        body.add(text(Component.text(String.format("Happiness: %.1f of 10", c.happiness.of(x)), NamedTextColor.GOLD)));
+        for (Happiness.Factor f : c.happiness.factors(x)) body.add(text(factor(f.name(), f.value())));
+        Dialogs.show(p, x.name + ": happiness", body, List.of(), List.of(citizenButton(p, c, x, "Back", player -> citizen(player, c, x))), 1);
+    }
+
+    /** What its job is waiting for (the mod's citizen window requests tab). */
+    private void requests(Player p, Colony c, Colonist x) {
+        List<DialogBody> body = new ArrayList<>();
+        Job job = c.jobOf(x);
+        List<Requests.Request> open = job == null ? List.of() : c.requests.of(job);
+        if (open.isEmpty()) body.add(text(Component.text("Nothing requested.")));
+        for (Requests.Request r : open) body.add(text(request(r, false)));
+        Dialogs.show(p, x.name + ": requests", body, List.of(), List.of(citizenButton(p, c, x, "Back", player -> citizen(player, c, x))), 1);
+    }
+
+    /** A button on a citizen's menus, valid while it is still a citizen. */
+    private ActionButton citizenButton(Player p, Colony c, Colonist x, String label, java.util.function.Consumer<Player> then) {
+        return Dialogs.button(plugin, label, 200, p, () -> c.colonists.contains(x), (player, view) -> then.accept(player));
     }
 
     /**

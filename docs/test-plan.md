@@ -21,7 +21,7 @@ Do these first, because they are committed but have never been run in game.
 - [ ] **Town Hall breaking message:** start breaking an enemy Town Hall several times within a minute. Its colony is told at most once a minute.
 - [ ] **Postbox and stash** take about 1.5 s to break in a colony that isn't yours, not a minute.
 - [ ] **Whirlwind in PvP:** a knight's whirlwind hit on an armored player does the same damage as on an unarmored one.
-- [ ] **Kits:** place a Supply Camp and a Supply Ship in each style: medieval oak, spruce, birch, dark oak, and cavern, including the Nether ship and the cavern camp. Every rack in the placed camp is filled with the kit.
+- [x] **Kits:** place a Supply Camp and a Supply Ship in each style: medieval oak, spruce, birch, dark oak, and cavern, including the Nether ship and the cavern camp. Every rack in the placed camp is filled with the kit.
 - [ ] **Compost list:** the Composter's menu lists items as "name (n)".
 - [ ] **Tavern removed:** take a tavern down while visitors are inside or music is playing. Nothing is left stuck, and no errors appear in the log.
 
@@ -31,7 +31,7 @@ Do these first, because they are committed but have never been run in game.
 - [x] The camp's racks hold the start kit, which includes the Town Hall and the Build Tool.
 - [x] Place the Town Hall: the colony is founded, named, and its chunks are claimed. Build goggles show the border.
 - [x] Try founding a second colony too close to the first, and one as B inside A's border. Both are refused.
-- [ ] `/colonies colony info` shows the colony. `/colonies colony claiminfo` on a border chunk names A's colony.
+- [x] `/colonies colony info` shows the colony. `/colonies colony claiminfo` on a border chunk names A's colony.
 - [x] `/colonies resetsupplies B` lets B take a camp again.
 
 ## 3. Citizens and growth
@@ -60,21 +60,21 @@ Do these first, because they are committed but have never been run in game.
 
 - [x] Build Tool: right-click to pick a hut or decoration, preview it, turn and mirror it, and place it. Construction tape marks the site.
 - [x] The builder asks for materials, using requests (section 6). It fetches them, builds in order (solid, then attached, then entities), uses its tools, and finishes. The Town Hall or hut menu shows its progress.
-- [ ] Upgrade a hut to its top level. Break a few of its blocks and use Repair building: the builder puts back only those, the level stays, and the colony is told it is repaired. Then take it down. Its block comes back.
-- [ ] Decoration controller sign: right-click it to upgrade, repair or cancel. Breaking it follows the BREAK_HUTS rule.
+- [x] Upgrade a hut to its top level. Break a few of its blocks and use Repair building: the builder puts back only those, the level stays, and the colony is told it is repaired. Then use Remove building: the building goes but the hut block stays, and its menu says "taken down". Build level N puts it back at that level. Remove it again, use Pick up building, and place the item (it shows "Level N") somewhere else, by hand and with the build tool: the new hut is that level, taken down, and Build level N builds it there.
+- [x] Decoration controller sign: right-click it to upgrade, repair or cancel. Breaking it follows the BREAK_HUTS rule.
 - [ ] Waypoints are recorded for built huts.
 - [x] A hut upgrade needs a Builder's Hut at that level (a Builder's Hut can always take its own next level); there's no Town Hall cap. Tools are capped by the hut level.
-- [ ] Repeat one build in each style. Blocks look right, with no missing or odd states. See the reports in `docs/structures/`.
-- [ ] Every hut recipe in the Hut recipes entry crafts the right hut item.
+- [x] Repeat one build in each style. Blocks look right, with no missing or odd states. See the reports in `docs/structures/`.
+- [x] Every hut recipe in the Hut recipes entry crafts the right hut item.
 
 ## 6. Logistics
 
 - [x] Build a Warehouse with racks and assign a courier. Couriers carry items between huts and the warehouse.
 - [x] Requests: a hut's needs show in its menu. The warehouse delivers once it holds the item, and the Town Hall's request list shows what nobody can supply.
-- [ ] Postbox: order an item and the courier brings it. Minimum stock settings keep the item topped up.
-- [ ] Stash: items put in it are carried to the warehouse.
+- [x] Postbox: order an item and the courier brings it. Minimum stock settings keep the item topped up.
+- [x] Stash: items put in it are carried to the warehouse.
 - [x] Hut settings: change each setting and check that the worker follows it, the setting survives a restart, and changes need MANAGE_HUTS.
-- [ ] Clipboard, resource scroll and colony map each show the right information.
+- [x] Clipboard, resource scroll and colony map each show the right information.
 
 ## 7. Resource jobs
 
@@ -102,7 +102,7 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 
 - [ ] School: children sit at seats and take recess.
 - [ ] Library: students study with paper, with books and with nothing. Intelligence rises, capped by happiness. The odds are the mod's, as decided.
-- [ ] University: start research, check the costs are taken, and that research finishes after its time. Unlocked buildings and effects apply, for example a hut that research unlocks becomes craftable.
+- [x] University: start research, check the costs are taken, and that research finishes after its time. Unlocked buildings and effects apply, for example a hut that research unlocks becomes craftable.
 
 ## 10. Military and raids
 
@@ -120,10 +120,10 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 
 ## 12. Colony connections
 
-- [ ] Colony signs: shift-right-click a level-1 gatehouse, then place signs along a walkable path to B's gatehouse.
+- [x] Colony signs: shift-right-click a level-1 gatehouse, then place signs along a walkable path to B's gatehouse.
   - A sign without a walkable path breaks and drops.
   - A sign placed too far from the last one is refused.
-- [ ] Connect the two colonies, then on the Alliances page: request an alliance, accept it, start a feud and set them back to neutral. Both sides see the events.
+- [x] Connect the two colonies, then on the Alliances page: request an alliance, accept it, start a feud and set them back to neutral. Both sides see the events.
 - [ ] Travel between allied gatehouses. Non-members pay gold nuggets, and half the payment goes into the destination gatehouse's chest.
 - [ ] Breaking a sign or a gatehouse breaks the chain and tells the managers.
 

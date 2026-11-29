@@ -488,6 +488,7 @@ public final class Placement implements Listener {
         // A handler may have dropped something itself (a storage rack drops as a rack): then the block just goes.
         if (broken != null) { if (broken.isDropItems()) s.anchor.breakNaturally(); else s.anchor.setType(org.bukkit.Material.AIR); }
         s.anchor.setBlockData(block);
+        int level = slot >= 0 ? plugin.items.hutLevel(inv.getItem(slot)) : 0; // a picked-up hut keeps its level
         if (slot >= 0 && p.getGameMode() != GameMode.CREATIVE) {
             ItemStack it = inv.getItem(slot);
             it.subtract();
@@ -495,7 +496,7 @@ public final class Placement implements Listener {
         }
         end(p);
         // The version placed: its upgrades follow it (the mod's blueprint path); the usual one needs no note.
-        plugin.placed(p, type, s.anchor, TURNS[s.turn], s.mirror, s.entry.path().equals(type.path) ? null : s.entry.path(), s.style);
+        plugin.placed(p, type, s.anchor, TURNS[s.turn], s.mirror, s.entry.path().equals(type.path) ? null : s.entry.path(), s.style, level);
     }
 
     /** A build without a hut: queued for the colony's builder, which builds it like any work order. */

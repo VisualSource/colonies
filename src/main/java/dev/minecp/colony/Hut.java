@@ -424,15 +424,17 @@ public final class Hut {
             return !remove && level == hut.level;
         }
 
-        /** "Level 2", "Repairing" or "Taking it down", for the menus. */
+        /** "Level 2", "Repairing", "Building again" or "Taking it down", for the menus. */
         public String what() {
-            return remove ? "Taking it down" : repair() ? "Repairing" : "Level " + level;
+            return remove ? "Taking it down" : repair() ? (hut.deconstructed ? "Building again" : "Repairing") : "Level " + level;
         }
     }
 
     public final Type type;
     public final Block block;
     public int level;
+    /** Its building was taken down (the mod's deconstructed): it keeps its level, to build again or pick up and move. Saved. */
+    public boolean deconstructed;
     // How the building is turned and mirrored, chosen with the build tool; rotation null: from the hut block's facing.
     public StructureRotation rotation;
     public boolean mirror;

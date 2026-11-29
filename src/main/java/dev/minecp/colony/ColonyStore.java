@@ -57,6 +57,7 @@ public final class ColonyStore {
             if (h.blueprint != null) hs.set("blueprint", h.blueprint);
             if (h.builtStyle != null) hs.set("built_style", h.builtStyle);
             hs.set("style", h.style);
+            if (h.deconstructed) hs.set("deconstructed", true);
             if (h.barracks != null) hs.set("barracks", colony.huts.indexOf(h.barracks));
             if (h.hiring != Settings.Hiring.DEFAULT) hs.set("hiring", h.hiring.name());
             h.settings.forEach((k, v) -> hs.set("settings." + k, v));
@@ -148,6 +149,7 @@ public final class ColonyStore {
             h.blueprint = hs.getString("blueprint");
             h.builtStyle = hs.getString("built_style");
             h.style = hs.getString("style");
+            h.deconstructed = hs.getBoolean("deconstructed");
             h.hiring = Settings.Hiring.valueOf(hs.getString("hiring", "DEFAULT"));
             var set = hs.getConfigurationSection("settings");
             if (set != null) for (String k : set.getKeys(false)) h.settings.put(k, set.getString(k));

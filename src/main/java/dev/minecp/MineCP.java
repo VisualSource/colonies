@@ -264,21 +264,22 @@ public final class MineCP extends JavaPlugin implements Listener {
         c.claimMap = claims;
         c.connections.colonies = colonies::get;
         c.milestones = Advancements.forColony(c);
-        // A removal order finished, maybe with nobody near: its chest's contents and the hut item go to the warehouse,
-        // then the Builder's Hut chest; only what fits in neither drops, at the Builder's Hut, where someone will look.
-        c.onTakenDown = (hut, builderHut) -> {
-            List<ItemStack> left = new ArrayList<>(Job.takeContents(hut.block));
-            left.add(items.hutItem(hut.type));
-            hut.block.setType(Material.AIR);
-            c.removeHut(hut);
-            var wh = c.warehouse(); // the hut just removed is no longer the colony's warehouse
-            if (wh != null) left = wh.store(left);
-            var into = c.hutAt(builderHut) instanceof Hut bh ? c.storage(bh) : null; // its chest, then its racks
-            if (into != null) left = new ArrayList<>(into.addItem(left.toArray(ItemStack[]::new)).values());
-            var at = builderHut.getLocation().toCenterLocation();
-            left.forEach(i -> at.getWorld().dropItemNaturally(at, i));
-            save(c);
-        };
+    }
+
+    /**
+     * The mod's "Pick up building": a hut not built yet, or taken down, goes into {@code p}'s inventory as its item,
+     * keeping its level, to place elsewhere; what its chest held drops there, as when it is broken. @return why not, or null.
+     */
+    public String pickUp(Player p, Colony c, Hut hut) {
+        String problem = c.pickUpProblem(hut);
+        if (problem != null) return problem;
+        if (!p.getInventory().addItem(items.hutItem(hut.type, hut.level)).isEmpty()) return "Your inventory is full."; // the mod's: nothing happens
+        var at = hut.block.getLocation().toCenterLocation();
+        for (ItemStack i : Job.takeContents(hut.block)) at.getWorld().dropItemNaturally(at, i);
+        hut.block.setType(Material.AIR);
+        c.removeHut(hut);
+        save(c);
+        return null;
     }
 
     public Colony graveColony(Block b) {
@@ -303,7 +304,7 @@ public final class MineCP extends JavaPlugin implements Listener {
             p.sendMessage(Component.text(problem, NamedTextColor.RED));
             return;
         }
-        placed(p, type, e.getBlockPlaced(), null, false);
+        placed(p, type, e.getBlockPlaced(), null, false, null, null, items.hutLevel(e.getItemInHand()));
     }
 
     /**
@@ -335,15 +336,16 @@ public final class MineCP extends JavaPlugin implements Listener {
      * rotation null: from the block's facing). Check {@link #placeProblem} first.
      */
     public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror) {
-        placed(p, type, at, rotation, mirror, null, null);
+        placed(p, type, at, rotation, mirror, null, null, 0);
     }
 
     /**
      * {@code blueprint}: the version placed with the build tool (Hut.blueprint), null for the usual one. {@code style}:
      * the style it was placed in with the build tool (Hut.style), null by hand: the colony's. A town hall's becomes
-     * its colony's default style, as the mod's.
+     * its colony's default style, as the mod's. {@code level}: a picked-up hut's, which it keeps, taken down (the mod's
+     * TAG_OTHER_LEVEL), else 0.
      */
-    public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror, String blueprint, String style) {
+    public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror, String blueprint, String style, int level) {
         Colony c;
         Hut hut;
         if (type == Hut.Type.TOWN_HALL) {
@@ -375,6 +377,7 @@ public final class MineCP extends JavaPlugin implements Listener {
             hut.style = style;
             if (type == Hut.Type.TOWN_HALL) c.style = style;
         }
+        if (level > 0 && type != Hut.Type.TOWN_HALL) c.placedTakenDown(hut, level);
         save(c);
     }
 

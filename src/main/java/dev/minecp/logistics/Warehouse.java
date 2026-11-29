@@ -156,12 +156,21 @@ public final class Warehouse {
         return Math.max(0, (maxStacks - used) * stackSize - same);
     }
 
-    /** Stores items. @return what didn't fit. */
+    private static final long FULL_NOTICE_TICKS = 20 * 60 * 5; // the mod's TICKS_FIVE_MIN between "warehouse full" messages
+    private long lastFullNotice = Long.MIN_VALUE / 2;
+
+    /** Stores items; when some don't fit, the colony is told, at most every 5 minutes (the mod's dumpInventoryIntoWareHouse). @return what didn't fit. */
     public List<ItemStack> store(List<ItemStack> items) {
         List<ItemStack> left = new ArrayList<>(items);
         for (Inventory inv : inventories()) {
             if (left.isEmpty()) break;
             left = new ArrayList<>(inv.addItem(left.toArray(ItemStack[]::new)).values());
+        }
+        long now = hut.block.getWorld().getGameTime();
+        if (!left.isEmpty() && now - lastFullNotice > FULL_NOTICE_TICKS) {
+            lastFullNotice = now;
+            colony.tell("The warehouse is full: couriers can't store what they carry. "
+                    + (hut.level < Hut.MAX_LEVEL ? "Upgrade it, or make room in its racks." : "Make room in its racks."));
         }
         return left;
     }

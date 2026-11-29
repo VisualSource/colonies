@@ -191,7 +191,6 @@ public final class Colony {
     }
 
     public Milestones milestones = new Milestones() {};
-    public java.util.function.BiConsumer<Hut, org.bukkit.block.Block> onTakenDown = (h, by) -> {}; // a removal order finished: the plugin removes the hut
     private java.util.Set<Long> claims;
 
     Colony(UUID owner, String name, Block townHall, int townHallLevel) {
@@ -738,13 +737,14 @@ public final class Colony {
                 tell("Your builder finished " + (built != null ? "the " + built.name().toLowerCase() : "the build") + "." + nothingAssigned(b));
                 return;
             }
-            if (done.remove()) {
+            if (done.remove()) { // the hut stays, at its level (the mod's setDeconstructed)
+                done.hut().deconstructed = true;
                 log.info(where() + ": the builder took down the " + done.hut().type.title + ".");
-                tell("Your builder took down the " + done.hut().type.title + "." + nothingAssigned(b));
-                onTakenDown.accept(done.hut(), b.hut.block); // the Builder's Hut that took it down
+                tell("Your builder took down the " + done.hut().type.title + ". Build it again from its menu, or pick it up there to place it elsewhere." + nothingAssigned(b));
                 return;
             }
-            boolean repaired = done.repair(); // before the level changes: an upgrade's is its level once done
+            boolean repaired = done.repair(), rebuilt = repaired && done.hut().deconstructed; // before the level changes: an upgrade's is its level once done
+            done.hut().deconstructed = false; // built again, as the mod's setBuildingLevel
             done.hut().level = done.level();
             done.hut().builtStyle = order.structure.substring(0, order.structure.indexOf('/')); // the style it was built in, which may since have changed
             addJob(done.hut()); // a barracks tower takes another guard each level
@@ -753,7 +753,7 @@ public final class Colony {
             assignHomes();
             assignJobs(); // a hut finished at level 1 hires now
             claimsChanged(); // a higher level claims more
-            String what = repaired ? " is repaired." : " is now level " + done.level() + ".";
+            String what = rebuilt ? " is built again." : repaired ? " is repaired." : " is now level " + done.level() + ".";
             log.info(where() + ": " + done.hut().type.title + what);
             tell("Your " + done.hut().type.title + what + nothingAssigned(b));
             milestones.built(done.hut().type, done.level());
@@ -876,6 +876,7 @@ public final class Colony {
         List<Builder> builders = builders();
         if (builders.isEmpty()) return "Place a Builder's Hut first: builders repair every hut.";
         if (!hut.type.isBuilding() || hut.level == 0) return "Nothing is built there to repair.";
+        // a taken-down hut is built again at its level the same way, in the style it stood in (or was placed in, moved)
         if (upgradeOf(hut) != null) return "Cancel its queued work first.";
         if (builders.stream().noneMatch(b -> levelAllows(b, hut, hut.level)))
             return "A builder builds only up to its own hut's level: upgrade a Builder's Hut to level " + hut.level + " first.";
@@ -886,16 +887,40 @@ public final class Colony {
     }
 
     /**
-     * Queues taking the hut's building down (the mod's removal work order, level 0 here): the builder clears what is
-     * left of it, then the hut is removed and its item dropped. @return why it can't, or null when queued.
+     * Queues taking the hut's building down (the mod's removal work order): the builder clears what is left of it but
+     * the hut block, and the hut stays at its level, taken down. @return why it can't, or null when queued.
      */
     public String requestRemoval(Hut hut) {
         if (builders().isEmpty()) return "Place a Builder's Hut first: builders take buildings down too.";
         if (!hut.type.removable()) return "Break the hut block to remove the " + hut.type.title + ".";
-        if (hut.level == 0) return "Nothing is built there: break the hut block to remove it.";
+        if (hut.level == 0) return "Nothing is built there: pick it up or break the hut block to remove it.";
+        if (hut.deconstructed) return "It is taken down already: pick it up to move it.";
         if (upgradeOf(hut) != null) return "Cancel its queued work first.";
         workOrders.add(new Hut.WorkOrder(hut, hut.level, true));
         return null;
+    }
+
+    /**
+     * Why {@code hut} can't be picked up (the mod's pickUp: a hut not built yet, or taken down, goes back to the player
+     * as its item with its level), or null if it can.
+     */
+    public String pickUpProblem(Hut hut) {
+        if (hut.type == Hut.Type.TOWN_HALL) return "Break the Town Hall to remove it: that disbands the colony."; // ours: the mod has no colony without one either
+        if (hut.barracks != null) return "A barracks tower goes with its barracks."; // the mod's: no pickup for a building with a parent
+        if (hut.level > 0 && !hut.deconstructed) return "Remove the building first: only a hut not built yet, or taken down, can be picked up.";
+        if (upgradeOf(hut) != null) return "Cancel its queued work first.";
+        return null;
+    }
+
+    /** A picked-up hut placed again: at its level, taken down, to be built there in the style it was placed in (the mod's). */
+    public void placedTakenDown(Hut hut, int level) {
+        hut.level = Math.min(level, hut.type.maxLevel());
+        hut.deconstructed = true;
+        hut.builtStyle = hut.style;
+        addJob(hut); // as many workers as its level takes
+        assignHomes();
+        assignJobs();
+        claimsChanged();
     }
 
     public void cancelUpgrade(Hut hut) {
@@ -1047,10 +1072,14 @@ public final class Colony {
 
     private static final int HORSE_PARKING = 40; // DININGHALL_HORSE_PARKING_RANGE
 
-    /** A Cook's Hut that is built and has a cook, where hungry citizens can be served; null if none. */
+    /** A built Cook's Hut for hungry citizens: one with a cook first, else any (the mod's searchRestaurant); null if none. */
     public Cook restaurant() {
-        for (Job j : jobs) if (j instanceof Cook cook && cook.hut.level >= 1 && worker(cook) != null) return cook;
-        return null;
+        Cook unstaffed = null;
+        for (Job j : jobs) if (j instanceof Cook cook && cook.hut.level >= 1) {
+            if (worker(cook) != null) return cook;
+            if (unstaffed == null) unstaffed = cook;
+        }
+        return unstaffed;
     }
 
     /** Queues a build without a hut for a builder. @return why it can't, or null when queued. */
@@ -1112,7 +1141,7 @@ public final class Colony {
         String structure = w.hut().structure(w.repair() || w.remove() ? w.hut().builtStyle : w.hut().style, w.level());
         // A hut building is anchored on its hut block, turned as chosen with the build tool (by hand: the block's facing).
         BuildOrder o = BuildOrder.create(structure, w.hut().block.getLocation(), w.hut().rotation, w.hut().mirror, w.hut().block);
-        if (o != null && w.remove()) o = o.removal(); // the building at that level, as it stands
+        if (o != null && w.remove()) o = o.removal(); // the building at that level, as it stands (the builder never touches hut blocks)
         if (o == null) tell("Structure " + structure + " not found; the " + w.hut().type.title + "'s work was skipped.");
         else b.start(o, w);
     }

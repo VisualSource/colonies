@@ -29,12 +29,13 @@ import java.util.List;
 /** The plugin's items: the Build Tool, hut items, and their recipes (the Build Tool is kept when crafting). */
 public final class Items implements Listener {
     private final Plugin plugin;
-    private final NamespacedKey hutKey, buildToolKey, gogglesKey, clipboardKey, scrollKey, supplyKey, starterKey, scepterKey, scepterLastKey, bannerKey, rallyingKey, mapKey;
+    private final NamespacedKey hutKey, hutLevelKey, buildToolKey, gogglesKey, clipboardKey, scrollKey, supplyKey, starterKey, scepterKey, scepterLastKey, bannerKey, rallyingKey, mapKey;
     private final List<NamespacedKey> recipes = new ArrayList<>();
 
     Items(Plugin plugin) {
         this.plugin = plugin;
         hutKey = new NamespacedKey(MineCP.NAMESPACE, "hut_item");
+        hutLevelKey = new NamespacedKey(MineCP.NAMESPACE, "hut_level");
         buildToolKey = new NamespacedKey(MineCP.NAMESPACE, "build_tool");
         gogglesKey = new NamespacedKey(MineCP.NAMESPACE, "build_goggles");
         clipboardKey = new NamespacedKey(MineCP.NAMESPACE, "clipboard");     // value: the colony owner's UUID, "" until bound
@@ -426,14 +427,26 @@ public final class Items implements Listener {
     }
 
     public ItemStack hutItem(Hut.Type type) {
+        return hutItem(type, 0);
+    }
+
+    /** A picked-up hut's item, which keeps its level (the mod's TAG_OTHER_LEVEL): placed, it is that level, taken down. */
+    public ItemStack hutItem(Hut.Type type, int level) {
         ItemStack item = new ItemStack(type.block);
         item.editMeta(m -> {
             m.itemName(Component.text(type.title, NamedTextColor.GOLD));
-            m.lore(List.of(Component.text(type.lore, NamedTextColor.GRAY)));
+            m.lore(level > 0 ? List.of(Component.text("Level " + level, NamedTextColor.GOLD), Component.text(type.lore, NamedTextColor.GRAY))
+                    : List.of(Component.text(type.lore, NamedTextColor.GRAY)));
             m.getPersistentDataContainer().set(hutKey, PersistentDataType.STRING, type.name());
+            if (level > 0) m.getPersistentDataContainer().set(hutLevelKey, PersistentDataType.INTEGER, level);
         });
         model(item, "hut/" + type.name().toLowerCase());
         return item;
+    }
+
+    /** The level a picked-up hut's item keeps, 0 for a new hut. */
+    public int hutLevel(ItemStack item) {
+        return item == null ? 0 : item.getPersistentDataContainer().getOrDefault(hutLevelKey, PersistentDataType.INTEGER, 0);
     }
 
     /** The hut an item places, or null. */
