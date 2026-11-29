@@ -85,7 +85,13 @@ public final class Route {
     private static final Map<BlockData, Info> INFO = new HashMap<>(); // main thread only
     private static final Info UNLOADED = new Info(false, 0, false, false, true, false, false, false, false);
     /** Per search: each position is read from the world once (a search asks about most blocks several times). */
-    private static final Map<Long, Info> SEEN = new HashMap<>();
+    private static Map<Long, Info> SEEN = new HashMap<>();
+
+    /** Forgets what was read. A big search leaves the map's table big, which clear() keeps and walks each time: start a new one. */
+    private static void forget() {
+        if (SEEN.size() > 512) SEEN = new HashMap<>();
+        else SEEN.clear();
+    }
 
     private static Info info(World w, int x, int y, int z) {
         long k = key(x, y, z);
@@ -211,7 +217,7 @@ public final class Route {
             return search(w, sx, sy, sz, gx, gy, gz, goal, maxNodes);
         } finally {
             vines = false;
-            SEEN.clear(); // blocks change between searches
+            forget(); // blocks change between searches
         }
     }
 
@@ -224,7 +230,7 @@ public final class Route {
             return r != null && r.reached;
         } finally {
             swims = false;
-            SEEN.clear();
+            forget();
         }
     }
 
@@ -351,7 +357,7 @@ public final class Route {
         try {
             return !Double.isNaN(stand(w, s.x(), s.y(), s.z()));
         } finally {
-            SEEN.clear(); // read now, not from an earlier check
+            forget(); // read now, not from an earlier check
         }
     }
 }

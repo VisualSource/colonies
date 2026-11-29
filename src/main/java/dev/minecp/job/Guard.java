@@ -1085,7 +1085,8 @@ public final class Guard extends Job {
         if (!(colony.jobOf(toWake) instanceof Guard g) || g.napTicks == 0 || ++wakeFor > WAKE_GIVE_UP) { toWake = null; wakeFor = 0; return false; }
         w.setStatus(title() + ": waking a guard");
         if (w.location().distanceSquared(toWake.location()) > WAKE_REACH) {
-            if (!w.isMoving()) w.walk(toWake.location());
+            // a try a second, as the mod's 30 tries: an unreachable napper isn't searched for every tick
+            if (!w.isMoving() && wakeFor % 20 == 1 && !w.walk(toWake.location())) w.walkBeside(toWake.location().getBlock());
             return true;
         }
         w.swing();
