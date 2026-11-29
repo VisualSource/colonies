@@ -1,0 +1,65 @@
+# Builds the plugin jar and the structure data packs from a version tag (v1.2.0) and publishes them as one GitHub
+# release, every file attached before it is published so an immutable release locks them in. The release notes are
+# docs/releases/<tag>.md. The data packs are converted from a pinned MineColonies commit, so a tag always builds the
+# same packs; move MINECOLONIES_REF when the local minecolonies/ checkout moves.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write      # create the release
+  id-token: write      # sign the build provenance
+  attestations: write
+
+env:
+  MINECOLONIES_REF: 3914291256afe0f9b59b1c40ab11a12bc1449547
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the build's version and has notes
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME but build.gradle.kts has version $v"; exit 1; }
+          [ -f "docs/releases/$GITHUB_REF_NAME.md" ] || { echo "::error::no docs/releases/$GITHUB_REF_NAME.md"; exit 1; }
+
+      - name: Fetch MineColonies at the pinned commit
+        run: |
+          git init -q minecolonies
+          git -C minecolonies fetch -q --depth 1 https://github.com/ldtteam/minecolonies.git "$MINECOLONIES_REF"
+          git -C minecolonies checkout -q FETCH_HEAD
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test, then build the jar and data packs
+        run: ./gradlew --no-daemon test jar datapacks
+
+      - name: Collect the release files
+        run: |
+          mkdir dist
+          cp build/libs/Colonies-*.jar build/datapacks/minecp-*.zip dist/
+          (cd dist && sha256sum * > SHA256SUMS)
+          ls -l dist
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Colonies $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
