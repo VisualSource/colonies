@@ -50,7 +50,12 @@ public final class Lumberjack extends Job {
     private List<Block> leaves = List.of(); // its natural leaves, cleared after the logs for their saplings
     private int next;             // index into logs, then into leaves
     private boolean onLeaves;
-    private final Set<Block> unreachable = new HashSet<>();
+    private final java.util.Map<Block, Long> unreachable = new java.util.HashMap<>(); // a tree it couldn't walk to -> game time it tries it again
+    private static final long RETRY_UNREACHABLE = 20 * 60 * 5; // ours: each is skipped 5 minutes (a failed search is a big one)
+
+    private void skip(Block tree) {
+        unreachable.put(tree, tree.getWorld().getGameTime() + RETRY_UNREACHABLE);
+    }
 
     public Lumberjack(Hut hut, Colony colony) {
         super(hut, colony);
@@ -170,15 +175,17 @@ public final class Lumberjack extends Job {
                 if (!w.onGround()) return; // vanilla can't plan a walk mid-air; that is not an unreachable tree
                 if (!getTools(w)) return;
                 if (!findTree()) {
-                    unreachable.clear(); // nothing left: give skipped trees another go after the pause
-                    note = restricted() ? "No natural trees in its zone." : "No natural trees within " + radius() + " blocks.";
+                    long now = hut.block.getWorld().getGameTime();
+                    unreachable.values().removeIf(t -> t <= now); // skipped trees get another go once their time is up
+                    note = !unreachable.isEmpty() ? "No tree it can walk to right now (" + unreachable.size() + " out of reach)."
+                            : restricted() ? "No natural trees in its zone." : "No natural trees within " + radius() + " blocks.";
                     w.setStatus("Lumberjack: idle");
                     w.wander(hut.block.getLocation().toCenterLocation());
                     cooldown = 200;
                     return;
                 }
                 if (w.walkBeside(base) == null) {
-                    unreachable.add(base);
+                    skip(base);
                     cooldown = 20;
                     return;
                 }
@@ -188,7 +195,7 @@ public final class Lumberjack extends Job {
             }
             case TO_TREE -> {
                 if (w.location().distance(base.getLocation().toCenterLocation()) > 4) { // the walk didn't get there
-                    unreachable.add(base);
+                    skip(base);
                     state = State.FIND;
                     return;
                 }
@@ -352,7 +359,7 @@ public final class Lumberjack extends Job {
             if (!Tag.LOGS.isTagged(top.getType())) continue;
             Block b = top;
             while (Tag.LOGS.isTagged(b.getRelative(0, -1, 0).getType())) b = b.getRelative(0, -1, 0);
-            if (Tag.DIRT.isTagged(b.getRelative(0, -1, 0).getType()) && !unreachable.contains(b) && (!zone || inZone(b))) bases.add(b);
+            if (Tag.DIRT.isTagged(b.getRelative(0, -1, 0).getType()) && !unreachable.containsKey(b) && (!zone || inZone(b))) bases.add(b);
         }
         List<Block> sorted = new ArrayList<>(bases);
         sorted.sort(Comparator.comparingDouble(b -> b.getLocation().distanceSquared(hutBlock.getLocation())));
