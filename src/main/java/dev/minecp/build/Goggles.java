@@ -62,7 +62,7 @@ public final class Goggles implements Listener {
         boolean sneaking;
         List<Site> sites = List.of();
         final Map<String, Drawn> drawn = new HashMap<>();
-        final List<BlockDisplay> marks = new ArrayList<>();
+        final List<BlockDisplay> anchors = new ArrayList<>(), builders = new ArrayList<>(); // shown while sneaking
     }
 
     private final MineCP plugin;
@@ -94,7 +94,8 @@ public final class Goggles implements Listener {
                 v.sites = sites(at, used);
                 draw(p, v);
             } else for (Site s : v.sites) used.add(s.key);
-            if (due || p.isSneaking() || v.sneaking) marks(p, v, p.isSneaking()); // the builder moves: its mark follows
+            if (due || p.isSneaking() != v.sneaking) marks(v.anchors, p, p.isSneaking() ? anchors(v) : List.of());
+            if (due || p.isSneaking() || v.sneaking) marks(v.builders, p, p.isSneaking() ? builders(v) : List.of()); // builders move: their marks follow
             v.sneaking = p.isSneaking();
         }
         waiting.keySet().retainAll(used);
@@ -177,16 +178,25 @@ public final class Goggles implements Listener {
         v.drawn.entrySet().removeIf(e -> { if (keep.contains(e.getKey())) return false; clear(e.getValue()); return true; });
     }
 
-    /** While sneaking: each hut block in red, and each builder at work in green (the mod's). */
-    private void marks(Player p, View v, boolean sneaking) {
-        v.marks.forEach(org.bukkit.entity.Entity::remove);
-        v.marks.clear();
-        if (!sneaking) return;
-        for (Site s : v.sites) {
-            if (s.anchor != null) v.marks.addAll(show(p, cube(s.anchor, Material.RED_CONCRETE)));
-            if (s.builder != null)
-                v.marks.addAll(show(p, cube(s.builder.location().getBlock(), Material.LIME_CONCRETE)));
-        }
+    /** While sneaking (the mod's): each hut block in red ... */
+    private static List<List<BlockDisplay>> anchors(View v) {
+        List<List<BlockDisplay>> out = new ArrayList<>();
+        for (Site s : v.sites) if (s.anchor != null) out.add(cube(s.anchor, Material.RED_CONCRETE));
+        return out;
+    }
+
+    /** ... and each builder at work in green. */
+    private static List<List<BlockDisplay>> builders(View v) {
+        List<List<BlockDisplay>> out = new ArrayList<>();
+        for (Site s : v.sites) if (s.builder != null) out.add(cube(s.builder.location().getBlock(), Material.LIME_CONCRETE));
+        return out;
+    }
+
+    /** Replaces the marks in {@code into} with {@code now}, shown to {@code p}. */
+    private void marks(List<BlockDisplay> into, Player p, List<List<BlockDisplay>> now) {
+        into.forEach(org.bukkit.entity.Entity::remove);
+        into.clear();
+        for (List<BlockDisplay> ds : now) into.addAll(show(p, ds));
     }
 
     private BlockDisplay show(Player p, BlockDisplay d) {
@@ -208,7 +218,8 @@ public final class Goggles implements Listener {
         View v = views.remove(player);
         if (v == null) return;
         v.drawn.values().forEach(Goggles::clear);
-        v.marks.forEach(org.bukkit.entity.Entity::remove);
+        v.anchors.forEach(org.bukkit.entity.Entity::remove);
+        v.builders.forEach(org.bukkit.entity.Entity::remove);
     }
 
     public void endAll() {

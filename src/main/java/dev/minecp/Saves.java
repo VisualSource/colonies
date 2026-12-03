@@ -22,14 +22,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 /**
- * One {@code <owner uuid>.yml} per colony. A colony is read into YAML text on the main thread (it reads live game
+ * One {@code <colony id>.yml} per colony (Colony.id: a colony saved before owners could change has its owner's). A colony is read into YAML text on the main thread (it reads live game
  * state); one writer thread writes it to a temporary file and moves that over the old one, so a crash mid-write
  * never leaves half a file, and writes and deletes of a colony happen in the order they were asked for.
  */
 final class Saves {
     private final File dir;
     private final Logger log;
-    private final Set<UUID> unloaded = new HashSet<>(); // owners whose file was skipped: no new colony may overwrite it
+    private final Set<UUID> unloaded = new HashSet<>(); // players whose colony file was skipped: they may not found another
     private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> new Thread(r, "Colonies saves"));
 
     Saves(File dir, Logger log) {
@@ -38,17 +38,18 @@ final class Saves {
         dir.mkdirs();
     }
 
-    /** Loads every colony file into {@code into}, by owner. A file that fails to load is left alone. */
+    /** Loads every colony file into {@code into}, by colony id. A file that fails to load is left alone. */
     void loadAll(Map<UUID, Colony> into) {
         File[] files = dir.listFiles((d, name) -> name.endsWith(".yml"));
         if (files != null) for (File f : files) {
-            UUID owner;
+            UUID id;
             try {
-                owner = UUID.fromString(f.getName().substring(0, f.getName().length() - ".yml".length()));
+                id = UUID.fromString(f.getName().substring(0, f.getName().length() - ".yml".length()));
             } catch (IllegalArgumentException e) {
-                log.warning("Skipped " + f.getName() + ": the file name isn't a player UUID.");
+                log.warning("Skipped " + f.getName() + ": the file name isn't a colony id.");
                 continue;
             }
+            UUID owner = id; // who owns it, should it be skipped: the id until its file says otherwise (an old save)
             YamlConfiguration yaml = new YamlConfiguration();
             try {
                 yaml.load(f);
@@ -58,24 +59,28 @@ final class Saves {
                 unloaded.add(owner);
                 continue;
             }
+            try {
+                if (yaml.getBoolean("abandoned")) owner = null;
+                else if (yaml.isString("owner")) owner = UUID.fromString(yaml.getString("owner"));
+            } catch (IllegalArgumentException ignored) {} // a bad owner: ColonyStore.load says so below
             Colony colony;
             try {
-                colony = ColonyStore.load(owner, yaml);
+                colony = ColonyStore.load(id, yaml);
             } catch (RuntimeException e) { // a renamed enum or a bad value: skip it, as a file that can't be read
                 log.log(java.util.logging.Level.SEVERE, "Could not load " + f.getName() + "; that colony is skipped and its file left as is", e);
-                unloaded.add(owner);
+                if (owner != null) unloaded.add(owner);
                 continue;
             }
             if (colony == null) {
-                log.warning("Colony of " + owner + " is in a world that is not loaded; skipped.");
-                unloaded.add(owner);
+                log.warning("Colony " + id + " is in a world that is not loaded; skipped.");
+                if (owner != null) unloaded.add(owner);
             } else into.put(colony.id, colony);
         }
     }
 
-    /** Whether this owner has a colony file that couldn't be loaded. */
-    boolean isUnloaded(UUID owner) {
-        return unloaded.contains(owner);
+    /** Whether this player owns a colony whose file couldn't be loaded. */
+    boolean ownsUnloaded(UUID player) {
+        return unloaded.contains(player);
     }
 
     /** Saves one colony: its state is read here, on the main thread; the file is written on the writer thread. */
@@ -87,9 +92,9 @@ final class Saves {
         writer.execute(() -> write(file, text));
     }
 
-    /** Removes a disbanded colony's file, after any save of it still waiting. */
-    void delete(UUID owner) {
-        Path file = fileOf(owner);
+    /** Removes a deleted colony's file, after any save of it still waiting. */
+    void delete(UUID id) {
+        Path file = fileOf(id);
         writer.execute(() -> {
             try {
                 Files.deleteIfExists(file);
@@ -109,8 +114,8 @@ final class Saves {
         }
     }
 
-    private Path fileOf(UUID owner) {
-        return dir.toPath().resolve(owner + ".yml");
+    private Path fileOf(UUID id) {
+        return dir.toPath().resolve(id + ".yml");
     }
 
     private void write(Path file, String text) {

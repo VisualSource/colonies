@@ -245,7 +245,7 @@ public final class MineCP extends JavaPlugin implements Listener {
     }
 
     /** The colony with this id (Colony.id), or null. */
-    public Colony colonyOwnedBy(UUID id) {
+    public Colony colony(UUID id) {
         return colonies.get(id);
     }
 
@@ -358,19 +358,16 @@ public final class MineCP extends JavaPlugin implements Listener {
             p.sendMessage(Component.text("Town Hall placed. Right-click it to found your colony.", NamedTextColor.GREEN));
             return;
         }
-        Hut hut;
-        {
-            hut = c.addHut(type, at);
-            p.sendMessage(Component.text(switch (type) {
-                case TOWN_HALL -> c.name + " has a Town Hall again. Right-click it to build it.";
-                case FIELD -> "Field placed. Right-click it to choose the crop and the size of the field.";
-                case POST_BOX -> "Postbox placed. Right-click it to order items from the warehouse.";
-                case STASH -> "Stash placed. Couriers take what you put in it to the warehouse"
-                        + (c.warehouse() == null ? ", once the colony has one (level 1 or higher)." : ".");
-                default -> type.title + " placed. Right-click it to build it.";
-            }, NamedTextColor.GREEN));
-            if (type == Hut.Type.POST_BOX || type == Hut.Type.STASH) Advancements.award(p, Advancements.POST_AND_STASH, type == Hut.Type.POST_BOX ? "postbox" : "stash");
-        }
+        Hut hut = c.addHut(type, at);
+        p.sendMessage(Component.text(switch (type) {
+            case TOWN_HALL -> c.name + " has a Town Hall again. Right-click it to build it.";
+            case FIELD -> "Field placed. Right-click it to choose the crop and the size of the field.";
+            case POST_BOX -> "Postbox placed. Right-click it to order items from the warehouse.";
+            case STASH -> "Stash placed. Couriers take what you put in it to the warehouse"
+                    + (c.warehouse() == null ? ", once the colony has one (level 1 or higher)." : ".");
+            default -> type.title + " placed. Right-click it to build it.";
+        }, NamedTextColor.GREEN));
+        if (type == Hut.Type.POST_BOX || type == Hut.Type.STASH) Advancements.award(p, Advancements.POST_AND_STASH, type == Hut.Type.POST_BOX ? "postbox" : "stash");
         ChestNames.name(at, type.title); // only chests take it: not the town hall's bell or a field's hay bale
         hut.rotation = rotation;
         hut.mirror = mirror;
@@ -399,7 +396,8 @@ public final class MineCP extends JavaPlugin implements Listener {
         getLogger().info("Colony " + c.where() + " founded by " + p.getName() + ".");
         reindex();
         save(c);
-        p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_CAMPFIRE_CRACKLE, 2.5f, 0.8f); // the mod's
+        p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_CAMPFIRE_CRACKLE, 2.5f, 0.8f); // the mod's sound
+        // the mod's dragon breath particles at the town hall; how many and how spread out are ours
         at.getWorld().spawnParticle(org.bukkit.Particle.DRAGON_BREATH, at.getLocation().toCenterLocation(), 30, 0.5, 0.5, 0.5, 0.02);
         p.sendMessage(Component.text(c.name + " founded! The first citizens will move in at the town hall over the next few minutes.", NamedTextColor.GREEN));
     }

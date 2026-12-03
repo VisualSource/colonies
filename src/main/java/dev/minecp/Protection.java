@@ -280,8 +280,8 @@ final class Protection implements Listener {
     }
 
     private void keepColonyBlocks(List<Block> blocks) {
-        // Hut blocks, graves and decoration controllers always survive; the rest of the claim as config.yml says.
-        blocks.removeIf(b -> plugin.colonyAt(b) != null || plugin.graveColony(b) != null || DecorationController.is(b)
+        // Hut blocks (a Town Hall not founded yet too), graves and decoration controllers always survive; the rest of the claim as config.yml says.
+        blocks.removeIf(b -> plugin.colonyAt(b) != null || Founding.pendingAt(b) != null || plugin.graveColony(b) != null || DecorationController.is(b)
                 || explosions != Explosions.EVERYTHING && plugin.claims.colonyAt(b.getLocation()) != null);
     }
 

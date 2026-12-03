@@ -253,7 +253,7 @@ public final class Scepters implements Listener {
             return;
         }
         Colony c;
-        try { c = plugin.colonyOwnedBy(UUID.fromString(get(held, TARGET))); } catch (IllegalArgumentException | NullPointerException e) { c = null; }
+        try { c = plugin.colony(UUID.fromString(get(held, TARGET))); } catch (IllegalArgumentException | NullPointerException e) { c = null; }
         if (c == null) { tell(p, "That tool's colony is gone.", false); return; }
         if (!c.permissions.has(p, Action.EDIT_PERMISSIONS)) { plugin.protection.deny(p, c, Action.EDIT_PERMISSIONS); return; }
         boolean remove = p.isSneaking();

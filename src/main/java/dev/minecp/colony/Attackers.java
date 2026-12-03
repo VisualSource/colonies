@@ -107,7 +107,7 @@ public final class Attackers {
         if (!pvp || from.owner == null || colony.permissions.rank(from.owner) == Rank.HOSTILE) return; // an abandoned colony has no one to hold hostile
         String name = from.ownerName();
         if (colony.permissions.setRank(from.owner, name, Rank.HOSTILE))
-            colony.tell(from.name + " attacked " + colony.name + ": " + (name == null ? "its owner" : name) + " is hostile now.");
+            colony.tell(from.name + " attacked " + colony.name + ": " + name + " is hostile now.");
     }
 
     private boolean onLand(Location at) {

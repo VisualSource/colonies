@@ -175,7 +175,7 @@ public final class Scrolls implements Listener {
         if (kind(held) != k) return;
         if (k == Kind.BUFF) { buff(p, held); return; }
         String[] b = held.getPersistentDataContainer().getOrDefault(BOUND, PersistentDataType.STRING, "").split(";");
-        Colony c = b.length == 5 ? plugin.colonyOwnedBy(UUID.fromString(b[0])) : null;
+        Colony c = b.length == 5 ? plugin.colony(UUID.fromString(b[0])) : null;
         if (c == null) { p.sendActionBar(Component.text("Bind the scroll to a colony first: sneak + right-click one of its huts.", NamedTextColor.RED)); return; }
         if (!c.permissions.has(p, Action.RIGHTCLICK_BLOCK)) { p.sendActionBar(Component.text("You aren't allowed to use that in " + c.name + ".", NamedTextColor.RED)); return; }
         switch (k) {

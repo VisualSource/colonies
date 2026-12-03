@@ -62,12 +62,12 @@ public final class ColonySigns implements Listener {
             }
             return;
         }
-        Colony c = sign ? plugin.colonyOwnedBy(ColonySign.colony(b)) : plugin.colonyAt(b);
+        Colony c = sign ? plugin.colony(ColonySign.colony(b)) : plugin.colonyAt(b);
         if (!sign && (c == null || c.hutAt(b).type != Hut.Type.GATE_HOUSE)) return; // placed against it
         e.setCancelled(true);
         if (c == null) { tell(p, "That sign's colony doesn't exist any more.", false); return; }
         if (!sign && c.hutAt(b).level < 1) { tell(p, "That gatehouse isn't built yet.", false); return; }
-        Colony bound = plugin.colonyOwnedBy(ColonySign.colony(e.getItem()));
+        Colony bound = plugin.colony(ColonySign.colony(e.getItem()));
         Colony asked = bound == null ? c : bound; // whose signs these are
         if (!asked.permissions.has(p, Action.MANAGE_HUTS)) { plugin.protection.deny(p, asked, Action.MANAGE_HUTS); return; }
         if (asked != c) {
@@ -101,7 +101,7 @@ public final class ColonySigns implements Listener {
         if (!ColonySign.is(e.getItemInHand())) return;
         Player p = e.getPlayer();
         Block b = e.getBlockPlaced();
-        Colony c = plugin.colonyOwnedBy(ColonySign.colony(e.getItemInHand()));
+        Colony c = plugin.colony(ColonySign.colony(e.getItemInHand()));
         String problem = c == null ? "No colony set: sneak + right-click a Gatehouse or Colony Sign with it."
                 : Tag.WALL_SIGNS.isTagged(b.getType()) ? "Place it on the ground, a fence or another sign." // ours: the way is looked for from its foot
                 : c.connections.place(b);
@@ -159,7 +159,7 @@ public final class ColonySigns implements Listener {
     }
 
     private void gone(Block b) {
-        Colony c = plugin.colonyOwnedBy(ColonySign.colony(b));
+        Colony c = plugin.colony(ColonySign.colony(b));
         if (c == null) return;
         c.connections.removed(b);
         plugin.save(c);
@@ -174,7 +174,7 @@ public final class ColonySigns implements Listener {
 
     /** @return why {@code p} can't travel from {@code c}'s gatehouse to the colony {@code owner} owns, or null when there. */
     public String travel(Player p, Colony c, Hut gate, UUID owner) {
-        Colony other = plugin.colonyOwnedBy(owner);
+        Colony other = plugin.colony(owner);
         Block to = c.connections.all().get(owner);
         Hut there = other == null || to == null ? null : other.hutAt(to);
         if (there == null || there.type != Hut.Type.GATE_HOUSE) return "There's no gatehouse to travel to any more.";

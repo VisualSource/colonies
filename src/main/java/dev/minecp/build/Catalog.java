@@ -37,7 +37,7 @@ public final class Catalog {
         }
 
         /** A level's structure in a style (the one structure of a build without levels). */
-        public String structure(String style, int level) {
+        String structure(String style, int level) {
             String file = path + (leveled ? level : "");
             // a build without a hut is placed from its own style, but for the plantation fields, which may be borrowed
             return hut == null && !path.startsWith(FIELDS + "/") ? style + "/" + file : Hut.Type.orFallback(style, file);

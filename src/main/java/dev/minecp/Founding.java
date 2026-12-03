@@ -33,12 +33,12 @@ import java.util.List;
  * name to fill in, founds it there. Sneak + right-click rings the bell, as the hut blocks' own use. Broken before, it
  * drops as a Town Hall (keeping a picked-up one's level).
  */
-public final class Founding implements Listener {
+final class Founding implements Listener {
     /** On a Town Hall bell not founded yet: "style;rotation;mirror;blueprint;level" from its placing (rotation empty: from the block). */
     private static final NamespacedKey PENDING = new NamespacedKey(MineCP.NAMESPACE, "town_hall");
     static final int RANGE = 15;           // the mod's DEFAULT_RANGE: the player must be this close to found it
     static final int NAME_LENGTH = 32;     // the covenant's name field (the mod's maxlength)
-    static final int CLOSE = 1000;         // the covenant names a neighbouring colony closer than this, in blocks
+    static final int CLOSE = 1000;         // the mod's: the covenant names a neighbouring colony closer than this, in blocks
 
     private final MineCP plugin;
 
@@ -96,8 +96,8 @@ public final class Founding implements Listener {
         if (!near(p, at)) return;
         Colony own = plugin.colonyOf(p);
         if (own != null) { deleteOrAbandon(p, at, own); return; }
-        if (plugin.saves.isUnloaded(p.getUniqueId())) {
-            p.sendMessage(Component.text("Your colony's save couldn't be loaded; ask an admin to check the server log.", NamedTextColor.RED));
+        if (plugin.saves.ownsUnloaded(p.getUniqueId())) {
+            p.sendMessage(Component.text(UNLOADED, NamedTextColor.RED));
             return;
         }
         String problem = plugin.claims.foundingProblem(at, plugin.allColonies());
@@ -110,6 +110,8 @@ public final class Founding implements Listener {
     }
 
     /** Still a Town Hall to found, and the player beside it. */
+    private static final String UNLOADED = "Your colony's save couldn't be loaded; ask an admin to check the server log.";
+
     private boolean stillThere(Player p, Block at) {
         return pendingAt(at) != null && plugin.colonyAt(at) == null && near(p, at);
     }
@@ -142,6 +144,7 @@ public final class Founding implements Listener {
     private void found(Player p, Block at, String name) {
         Placed placed = pendingAt(at);
         String problem = plugin.colonyOf(p) != null ? "You already have a colony."
+                : plugin.saves.ownsUnloaded(p.getUniqueId()) ? UNLOADED
                 : plugin.claims.foundingProblem(at, plugin.allColonies());
         if (placed == null) return;
         if (problem != null) { p.sendMessage(Component.text(problem, NamedTextColor.RED)); return; }

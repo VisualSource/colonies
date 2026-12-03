@@ -225,7 +225,7 @@ public final class Flags implements Listener {
         for (BlockState s : chunk.getTileEntities(Flag::is, false)) {
             Block b = s.getBlock();
             UUID owner = Flag.owner(b);
-            Colony c = owner == null ? plugin.claims.colonyAt(b.getLocation()) : plugin.colonyOwnedBy(owner);
+            Colony c = owner == null ? plugin.claims.colonyAt(b.getLocation()) : plugin.colony(owner);
             if (c == null) continue;
             if (owner == null) Flag.tag(b, c);
             else c.flag.paint(b);

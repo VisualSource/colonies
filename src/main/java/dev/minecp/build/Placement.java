@@ -155,6 +155,9 @@ public final class Placement implements Listener {
                 else browse(player, anchor, st, "");
             }));
         }
+        // a dialog can't redraw itself as its style list changes: this shows the picked style's categories
+        if (folder.isEmpty() && Colony.styles().size() > 1)
+            buttons.add(button("Show the picked style", p, null, (player, view) -> browse(player, anchor, picked(player, view, style), "")));
         if (!folder.isEmpty()) {
             int up = folder.lastIndexOf('/');
             buttons.add(button("‹ Back", p, null, player -> browse(player, anchor, style, up < 0 ? "" : folder.substring(0, up))));

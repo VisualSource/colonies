@@ -54,7 +54,7 @@ final class ChunkLoading {
         }
         for (Iterator<Colony> it = ticketed.keySet().iterator(); it.hasNext(); ) { // colonies disbanded meanwhile
             Colony c = it.next();
-            if (plugin.colonyOwnedBy(c.id) == c) continue;
+            if (plugin.colony(c.id) == c) continue;
             World w = c.world();
             for (long k : ticketed.get(c)) w.removePluginChunkTicket(Claims.x(k), Claims.z(k), plugin);
             timers.remove(c);
