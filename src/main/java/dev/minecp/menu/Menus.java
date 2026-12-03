@@ -1187,9 +1187,8 @@ public final class Menus {
         List<DialogInput> inputs = List.of(DialogInput.text("name", Component.text("Colony name")).initial(c.name).maxLength(NAME_LENGTH).width(250).build());
         List<ActionButton> buttons = List.of(button("Rename", p, c, townHall, (player, view) -> {
             if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
-            String name = view.getText("name") == null ? "" : view.getText("name").trim();
-            if (name.length() > NAME_LENGTH) name = name.substring(0, NAME_LENGTH - 1);
-            if (name.isEmpty()) { player.sendMessage(Component.text("Give the colony a name.", NamedTextColor.RED)); return; }
+            String name = Colony.typedName(view.getText("name"), NAME_LENGTH, NAME_LENGTH - 1);
+            if (name == null) { player.sendMessage(Component.text("Give the colony a name.", NamedTextColor.RED)); return; }
             String was = c.name;
             c.name = name;
             plugin.save(c);

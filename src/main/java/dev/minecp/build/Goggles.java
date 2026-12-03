@@ -10,17 +10,11 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.util.Transformation;
-import org.joml.AxisAngle4f;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,7 +30,7 @@ import java.util.UUID;
  * see-through ghost of its blocks still to place and a blue box around it (a removal: the box only); a hut not built yet
  * and not ordered only marks its hut block. Sneaking shows each hut block in red and the builder working on it in green.
  * Only the wearer sees them. The colony is the one whose land the wearer stands on, else the one with a hut nearest them.
- * The shared drawing (ghost blocks, line boxes) is also the build tool's preview's ({@link Placement}).
+ * Drawn with {@link Ghosts}, as the build tool's preview is.
  */
 public final class Goggles implements Listener {
     static final int RANGE = 50;          // the mod's buildgogglerange default
@@ -44,8 +38,6 @@ public final class Goggles implements Listener {
     private static final long REFRESH = 100; // ours: also every 5 seconds, so blocks placed meanwhile drop out of the ghost
     // shortcut: ghost blocks drawn for one wearer at most; raise it if big colonies show builds cut short
     private static final int MAX_GHOSTS = 6000;
-    static final float SCALE = 0.9f;       // a bit smaller than real blocks, so it reads as a preview
-    private static final float LINE = 0.08f, MARK = 0.04f; // the mod's box line widths, in blocks here
 
     /** One build to show: its order, whether only its box shows, its hut block (null for a build without a hut), its builder. */
     private record Site(String key, BuildOrder order, boolean boxOnly, Block anchor, Colonist builder) {}
@@ -165,13 +157,13 @@ public final class Goggles implements Listener {
             if (s.order == null) continue;
             keep.add(s.key);
             Drawn d = v.drawn.computeIfAbsent(s.key, k -> new Drawn());
-            if (d.box.isEmpty()) d.box = show(p, box(s.order, Material.BLUE_CONCRETE));
+            if (d.box.isEmpty()) d.box = show(p, Ghosts.box(s.order));
             Set<Block> want = new HashSet<>();
             if (!s.boxOnly)
-                for (BuildOrder.Step st : visible(s.order, true)) {
+                for (BuildOrder.Step st : Ghosts.visible(s.order, true)) {
                     if (budget-- <= 0) break;
                     want.add(st.block());
-                    if (!d.ghosts.containsKey(st.block())) d.ghosts.put(st.block(), show(p, ghost(st.block(), st.data())));
+                    if (!d.ghosts.containsKey(st.block())) d.ghosts.put(st.block(), show(p, Ghosts.ghost(st.block(), st.data())));
                 }
             d.ghosts.entrySet().removeIf(e -> { if (want.contains(e.getKey())) return false; e.getValue().remove(); return true; });
         }
@@ -181,14 +173,14 @@ public final class Goggles implements Listener {
     /** While sneaking (the mod's): each hut block in red ... */
     private static List<List<BlockDisplay>> anchors(View v) {
         List<List<BlockDisplay>> out = new ArrayList<>();
-        for (Site s : v.sites) if (s.anchor != null) out.add(cube(s.anchor, Material.RED_CONCRETE));
+        for (Site s : v.sites) if (s.anchor != null) out.add(Ghosts.cube(s.anchor, Material.RED_CONCRETE));
         return out;
     }
 
     /** ... and each builder at work in green. */
     private static List<List<BlockDisplay>> builders(View v) {
         List<List<BlockDisplay>> out = new ArrayList<>();
-        for (Site s : v.sites) if (s.builder != null) out.add(cube(s.builder.location().getBlock(), Material.LIME_CONCRETE));
+        for (Site s : v.sites) if (s.builder != null) out.add(Ghosts.cube(s.builder.location().getBlock(), Material.LIME_CONCRETE));
         return out;
     }
 
@@ -229,76 +221,5 @@ public final class Goggles implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         remove(e.getPlayer().getUniqueId());
-    }
-
-    // ---- drawing, shared with the build tool's preview ----
-
-    private static final BlockFace[] FACES = {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
-
-    /**
-     * The order's blocks worth drawing: not air or foundation filler, not walled in on all sides by its own solid blocks
-     * (they can't be seen), and with {@code remaining} only those not in place yet (a real block hides its ghost anyway).
-     */
-    static List<BuildOrder.Step> visible(BuildOrder o, boolean remaining) {
-        Set<Block> solid = new HashSet<>();
-        for (BuildOrder.Step st : o.steps) if (!st.isClear() && !st.fill() && st.data().getMaterial().isOccluding()) solid.add(st.block());
-        List<BuildOrder.Step> out = new ArrayList<>();
-        for (BuildOrder.Step st : o.steps) {
-            if (st.isClear() || st.fill() || remaining && st.done()) continue;
-            for (BlockFace f : FACES) if (!solid.contains(st.block().getRelative(f))) { out.add(st); break; }
-        }
-        return out;
-    }
-
-    /** A ghost block, hidden until shown to a player, not saved. */
-    static BlockDisplay ghost(Block b, BlockData data) {
-        Transformation shrink = new Transformation(new Vector3f((1 - SCALE) / 2), new AxisAngle4f(), new Vector3f(SCALE), new AxisAngle4f());
-        return b.getWorld().spawn(b.getLocation(), BlockDisplay.class, d -> {
-            d.setBlock(data);
-            d.setTransformation(shrink);
-            d.setBrightness(new Display.Brightness(15, 15)); // readable at night
-            d.setVisibleByDefault(false);
-            d.setPersistent(false);
-        });
-    }
-
-    /** The blocks the order covers: x0, y0, z0, x1, y1, z1, all inclusive. */
-    static int[] bounds(BuildOrder o) {
-        int y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
-        for (BuildOrder.Step st : o.steps) { y0 = Math.min(y0, st.block().getY()); y1 = Math.max(y1, st.block().getY()); }
-        return new int[]{o.minX, y0, o.minZ, o.maxX, y1, o.maxZ};
-    }
-
-    /** A line box around everything the order covers (the mod's blueprint box). */
-    static List<BlockDisplay> box(BuildOrder o, Material colour) {
-        int[] b = bounds(o);
-        return lines(new Location(o.origin.getWorld(), b[0], b[1], b[2]), b[3] + 1 - b[0], b[4] + 1 - b[1], b[5] + 1 - b[2], colour, LINE);
-    }
-
-    private static List<BlockDisplay> cube(Block b, Material colour) {
-        return lines(b.getLocation(), 1, 1, 1, colour, MARK);
-    }
-
-    /** The 12 edges of a box from {@code min}, sized dx by dy by dz, hidden until shown, all spawned at {@code min}. */
-    static List<BlockDisplay> lines(Location min, float dx, float dy, float dz, Material colour, float thick) {
-        float h = thick / 2;
-        float[][] edges = { // offset x, y, z, then size x, y, z
-                {0, -h, -h, dx, thick, thick}, {0, dy - h, -h, dx, thick, thick}, {0, -h, dz - h, dx, thick, thick}, {0, dy - h, dz - h, dx, thick, thick},
-                {-h, 0, -h, thick, dy, thick}, {dx - h, 0, -h, thick, dy, thick}, {-h, 0, dz - h, thick, dy, thick}, {dx - h, 0, dz - h, thick, dy, thick},
-                {-h, -h, 0, thick, thick, dz}, {dx - h, -h, 0, thick, thick, dz}, {-h, dy - h, 0, thick, thick, dz}, {dx - h, dy - h, 0, thick, thick, dz}};
-        BlockData data = colour.createBlockData();
-        List<BlockDisplay> out = new ArrayList<>();
-        for (float[] e : edges)
-            out.add(min.getWorld().spawn(min, BlockDisplay.class, d -> {
-                d.setBlock(data);
-                d.setTransformation(new Transformation(new Vector3f(e[0], e[1], e[2]), new AxisAngle4f(), new Vector3f(e[3], e[4], e[5]), new AxisAngle4f()));
-                d.setBrightness(new Display.Brightness(15, 15));
-                // the client skips a display whose box is off screen: give it the whole box's size, or a long edge vanishes
-                d.setDisplayWidth(2 * Math.max(dx, dz) + 1);
-                d.setDisplayHeight(dy + 1);
-                d.setVisibleByDefault(false);
-                d.setPersistent(false);
-            }));
-        return out;
     }
 }

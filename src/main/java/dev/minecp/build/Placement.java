@@ -420,7 +420,7 @@ public final class Placement implements Listener {
             end(p);
             return false;
         }
-        for (BuildOrder.Step st : Goggles.visible(o, false)) s.shown.add(Goggles.ghost(st.block(), st.data()));
+        for (BuildOrder.Step st : Ghosts.visible(o, false)) s.shown.add(Ghosts.ghost(st.block(), st.data()));
         // The building's boundary, as the tape will show it once placed.
         s.shown.addAll(Tape.around(s.anchor.getWorld(), o.footprint(), s.anchor.getY() + 0.01, false));
         for (BlockDisplay d : s.shown) p.showEntity(plugin, d);
@@ -437,7 +437,7 @@ public final class Placement implements Listener {
      */
     private void neighbours(Player p, Session s, BuildOrder preview) {
         Colony c = plugin.claims.colonyAt(s.anchor.getLocation());
-        int[] at = Goggles.bounds(preview);
+        int[] at = Ghosts.bounds(preview);
         Set<Hut> want = new HashSet<>();
         if (c != null)
             for (Hut h : c.huts) {
@@ -445,17 +445,14 @@ public final class Placement implements Listener {
                 // its building as it stands (the mod's in-world corners), or its first level while there is none
                 BuildOrder now = s.standing.computeIfAbsent(h, x -> x.level > 0 && x.builtStyle != null ? x.built() : x.built(x.style, 1));
                 if (now == null) continue;
-                int[] b = Goggles.bounds(now);
+                int[] b = Ghosts.bounds(now);
                 if (b[3] < at[0] - NEAR || b[0] > at[3] + NEAR || b[4] < at[1] - NEAR || b[1] > at[4] + NEAR || b[5] < at[2] - NEAR || b[2] > at[5] + NEAR) continue;
                 want.add(h);
                 if (s.near.containsKey(h)) continue;
                 BuildOrder max = s.highest.computeIfAbsent(h, Placement::highest);
-                List<BlockDisplay> ds = new ArrayList<>();
-                if (max != null) {
-                    if (h.level == 0 || !max.structure.equals(h.structure(h.style, h.level))) // not at its highest yet
-                        for (BuildOrder.Step st : Goggles.visible(max, true)) ds.add(Goggles.ghost(st.block(), st.data()));
-                    ds.addAll(Goggles.box(max, org.bukkit.Material.BLUE_CONCRETE));
-                }
+                // ghosts while not at its highest yet, else the box only
+                List<BlockDisplay> ds = max == null ? List.of()
+                        : Ghosts.of(max, h.level == 0 || !max.structure.equals(h.structure(h.style, h.level)));
                 for (BlockDisplay d : ds) p.showEntity(plugin, d);
                 s.near.put(h, ds);
             }
@@ -560,7 +557,7 @@ public final class Placement implements Listener {
         }
         end(p);
         // The version placed: its upgrades follow it (the mod's blueprint path); the usual one needs no note.
-        plugin.placed(p, type, s.anchor, TURNS[s.turn], s.mirror, s.entry.path().equals(type.path) ? null : s.entry.path(), s.style, level);
+        plugin.placed(p, type, s.anchor, new Hut.Placing(TURNS[s.turn], s.mirror, s.entry.path().equals(type.path) ? null : s.entry.path(), s.style, level));
     }
 
     /** A build without a hut: queued for the colony's builder, which builds it like any work order. */

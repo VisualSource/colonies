@@ -226,6 +226,13 @@ public final class Colony {
         return colony;
     }
 
+    /** A colony name as typed: trimmed, cut to {@code cutTo} letters if longer than {@code longest}; null if empty. */
+    public static String typedName(String typed, int longest, int cutTo) {
+        String name = typed == null ? "" : typed.trim();
+        if (name.length() > longest) name = name.substring(0, cutTo);
+        return name.isEmpty() ? null : name;
+    }
+
     /** Its owner's name, "[abandoned]" without one (the mod's). */
     public String ownerName() {
         if (owner == null) return "[abandoned]";
@@ -987,8 +994,14 @@ public final class Colony {
         return null;
     }
 
+    /** Gives a hut just placed what its placing chose (Hut.Placing): turn, mirror, version, style, a picked-up hut's level. */
+    public void place(Hut hut, Hut.Placing how) {
+        hut.place(how);
+        if (how.level() > 0) placedTakenDown(hut, how.level());
+    }
+
     /** A picked-up hut placed again: at its level, taken down, to be built there in the style it was placed in (the mod's). */
-    public void placedTakenDown(Hut hut, int level) {
+    private void placedTakenDown(Hut hut, int level) {
         hut.level = Math.min(level, hut.type.maxLevel());
         hut.deconstructed = true;
         hut.builtStyle = hut.style;

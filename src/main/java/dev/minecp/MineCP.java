@@ -312,7 +312,7 @@ public final class MineCP extends JavaPlugin implements Listener {
             p.sendMessage(Component.text(problem, NamedTextColor.RED));
             return;
         }
-        placed(p, type, e.getBlockPlaced(), null, false, null, null, items.hutLevel(e.getItemInHand()));
+        placed(p, type, e.getBlockPlaced(), Hut.Placing.byHand(items.hutLevel(e.getItemInHand())));
     }
 
     /**
@@ -338,23 +338,13 @@ public final class MineCP extends JavaPlugin implements Listener {
     }
 
     /**
-     * Registers a hut block just put at {@code at} (by hand, or by the build tool with the building's turn and mirror;
-     * rotation null: from the block's facing). Check {@link #placeProblem} first.
+     * Registers a hut block just put at {@code at}, by hand or with the build tool ({@code how}). Check
+     * {@link #placeProblem} first. Outside every colony a Town Hall waits to be founded (Founding).
      */
-    public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror) {
-        placed(p, type, at, rotation, mirror, null, null, 0);
-    }
-
-    /**
-     * {@code blueprint}: the version placed with the build tool (Hut.blueprint), null for the usual one. {@code style}:
-     * the style it was placed in with the build tool (Hut.style), null by hand: the colony's. A town hall's becomes
-     * its colony's default style, as the mod's. {@code level}: a picked-up hut's, which it keeps, taken down (the mod's
-     * TAG_OTHER_LEVEL), else 0.
-     */
-    public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror, String blueprint, String style, int level) {
+    public void placed(Player p, Hut.Type type, Block at, Hut.Placing how) {
         Colony c = claims.colonyAt(at.getLocation()); // the colony whose land it is on, which may not be the placer's own
         if (type == Hut.Type.TOWN_HALL && c == null) { // founded when right-clicked (Founding), as the mod's
-            founding.pending(at, new Founding.Placed(style != null ? style : Colony.DEFAULT_STYLE, rotation, mirror, blueprint, level));
+            founding.pending(at, how);
             p.sendMessage(Component.text("Town Hall placed. Right-click it to found your colony.", NamedTextColor.GREEN));
             return;
         }
@@ -369,11 +359,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         }, NamedTextColor.GREEN));
         if (type == Hut.Type.POST_BOX || type == Hut.Type.STASH) Advancements.award(p, Advancements.POST_AND_STASH, type == Hut.Type.POST_BOX ? "postbox" : "stash");
         ChestNames.name(at, type.title); // only chests take it: not the town hall's bell or a field's hay bale
-        hut.rotation = rotation;
-        hut.mirror = mirror;
-        hut.blueprint = blueprint;
-        if (style != null) hut.style = style; // by hand it has the colony's already (addHut)
-        if (level > 0) c.placedTakenDown(hut, level);
+        c.place(hut, how);
         save(c);
     }
 
@@ -381,17 +367,12 @@ public final class MineCP extends JavaPlugin implements Listener {
      * Founds {@code p}'s colony on a Town Hall placed at {@code at} (Founding checked the rules): the Town Hall is its
      * first hut, turned, versioned and styled as it was placed; its style becomes the colony's, as the mod's.
      */
-    void found(Player p, String name, Block at, Founding.Placed placed) {
+    void found(Player p, String name, Block at, Hut.Placing placed) {
         Colony c = Colony.found(p.getUniqueId(), name, at);
         colonies.put(c.id, c);
         hook(c);
-        Hut hut = c.townHall();
-        hut.rotation = placed.rotation();
-        hut.mirror = placed.mirror();
-        hut.blueprint = placed.blueprint();
-        hut.style = placed.style();
-        c.style = placed.style();
-        if (placed.level() > 0) c.placedTakenDown(hut, placed.level());
+        c.place(c.townHall(), placed);
+        c.style = c.townHall().style; // its style becomes the colony's, as the mod's (by hand: the default)
         Advancements.award(p, "minecolonies/place_townhall");
         getLogger().info("Colony " + c.where() + " founded by " + p.getName() + ".");
         reindex();

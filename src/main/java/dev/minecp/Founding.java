@@ -13,7 +13,6 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
-import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -34,7 +33,7 @@ import java.util.List;
  * drops as a Town Hall (keeping a picked-up one's level).
  */
 final class Founding implements Listener {
-    /** On a Town Hall bell not founded yet: "style;rotation;mirror;blueprint;level" from its placing (rotation empty: from the block). */
+    /** On a Town Hall bell not founded yet: "style;rotation;mirror;blueprint;level" from its placing (empty: none). */
     private static final NamespacedKey PENDING = new NamespacedKey(MineCP.NAMESPACE, "town_hall");
     static final int RANGE = 15;           // the mod's DEFAULT_RANGE: the player must be this close to found it
     static final int NAME_LENGTH = 32;     // the covenant's name field (the mod's maxlength)
@@ -46,30 +45,17 @@ final class Founding implements Listener {
         this.plugin = plugin;
     }
 
-    /** What a placed Town Hall keeps until it founds a colony. */
-    record Placed(String style, StructureRotation rotation, boolean mirror, String blueprint, int level) {}
-
-    /** Marks a Town Hall just placed outside every colony. */
-    void pending(Block at, Placed what) {
+    /** Marks a Town Hall just placed outside every colony, keeping how it was placed until it founds one. */
+    void pending(Block at, Hut.Placing how) {
         if (!(at.getState(false) instanceof TileState t)) return;
-        t.getPersistentDataContainer().set(PENDING, PersistentDataType.STRING, String.join(";", what.style,
-                what.rotation == null ? "" : what.rotation.name(), String.valueOf(what.mirror), what.blueprint == null ? "" : what.blueprint,
-                String.valueOf(what.level)));
+        t.getPersistentDataContainer().set(PENDING, PersistentDataType.STRING, how.saved());
     }
 
-    /** The placing of a Town Hall not founded yet, or null if this block isn't one. */
-    static Placed pendingAt(Block at) {
+    /** How a Town Hall not founded yet was placed, or null if this block isn't one. */
+    static Hut.Placing pendingAt(Block at) {
         if (at.getType() != Hut.Type.TOWN_HALL.block || !(at.getState(false) instanceof TileState t)) return null;
         String v = t.getPersistentDataContainer().get(PENDING, PersistentDataType.STRING);
-        if (v == null) return null;
-        String[] p = v.split(";", -1);
-        if (p.length != 5) return null;
-        try {
-            return new Placed(p[0], p[1].isEmpty() ? null : StructureRotation.valueOf(p[1]), Boolean.parseBoolean(p[2]),
-                    p[3].isEmpty() ? null : p[3], Integer.parseInt(p[4]));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        return v == null ? null : Hut.Placing.fromSaved(v);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -84,11 +70,11 @@ final class Founding implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
-        Placed placed = pendingAt(e.getBlock());
+        Hut.Placing placed = pendingAt(e.getBlock());
         if (placed == null || plugin.colonyAt(e.getBlock()) != null) return;
         e.setDropItems(false);
         if (e.getPlayer().getGameMode() != org.bukkit.GameMode.CREATIVE)
-            e.getBlock().getWorld().dropItemNaturally(e.getBlock().getLocation().toCenterLocation(), plugin.items.hutItem(Hut.Type.TOWN_HALL, placed.level));
+            e.getBlock().getWorld().dropItemNaturally(e.getBlock().getLocation().toCenterLocation(), plugin.items.hutItem(Hut.Type.TOWN_HALL, placed.level()));
     }
 
     /** What right-clicking it shows (the mod's GetColonyInfoMessage). */
@@ -133,16 +119,15 @@ final class Founding implements Listener {
         List<DialogInput> inputs = List.of(DialogInput.text("name", Component.text("Colony name"))
                 .initial(p.getName() + "'s Colony").maxLength(NAME_LENGTH).width(250).build());
         List<ActionButton> buttons = List.of(Dialogs.button(plugin, "Found the colony", 150, p, () -> stillThere(p, at), (player, view) -> {
-            String name = view.getText("name") == null ? "" : view.getText("name").trim();
-            if (name.isEmpty()) name = player.getName() + "'s Colony";
-            found(player, at, name.length() > NAME_LENGTH ? name.substring(0, NAME_LENGTH) : name);
+            String name = Colony.typedName(view.getText("name"), NAME_LENGTH, NAME_LENGTH); // the mod's founding never cuts it; the field stops at 32
+            found(player, at, name != null ? name : player.getName() + "'s Colony");
         }));
         Dialogs.show(p, "Settlement Covenant", body, inputs, buttons, 1);
     }
 
     /** The mod's CreateColonyMessage: every rule checked again, then the colony. */
     private void found(Player p, Block at, String name) {
-        Placed placed = pendingAt(at);
+        Hut.Placing placed = pendingAt(at);
         String problem = plugin.colonyOf(p) != null ? "You already have a colony."
                 : plugin.saves.ownsUnloaded(p.getUniqueId()) ? UNLOADED
                 : plugin.claims.foundingProblem(at, plugin.allColonies());
@@ -160,8 +145,8 @@ final class Founding implements Listener {
 
     private ActionButton pickUpButton(Player p, Block at) {
         return Dialogs.button(plugin, "Pick up the Town Hall", 150, p, () -> stillThere(p, at), (player, view) -> {
-            Placed placed = pendingAt(at);
-            if (!player.getInventory().addItem(plugin.items.hutItem(Hut.Type.TOWN_HALL, placed.level)).isEmpty()) {
+            Hut.Placing placed = pendingAt(at);
+            if (!player.getInventory().addItem(plugin.items.hutItem(Hut.Type.TOWN_HALL, placed.level())).isEmpty()) {
                 player.sendMessage(Component.text("Your inventory is full.", NamedTextColor.RED));
                 return;
             }

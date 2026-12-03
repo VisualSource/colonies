@@ -430,6 +430,44 @@ public final class Hut {
         }
     }
 
+    /**
+     * How a hut block was put down: its building's turn (null: from the block's facing) and mirror, chosen with the build
+     * tool; its version ({@link #blueprint}, null: the usual one); the style it was placed in (null: by hand, the
+     * colony's); a picked-up hut's level, which it keeps, taken down (the mod's TAG_OTHER_LEVEL), else 0.
+     */
+    public record Placing(StructureRotation rotation, boolean mirror, String blueprint, String style, int level) {
+        /** By hand: turned as the block faces, in the colony's style. */
+        public static Placing byHand(int level) {
+            return new Placing(null, false, null, null, level);
+        }
+
+        /** As text, "style;rotation;mirror;blueprint;level" (empty: none), to keep on a block. */
+        public String saved() {
+            return String.join(";", style == null ? "" : style, rotation == null ? "" : rotation.name(), String.valueOf(mirror),
+                    blueprint == null ? "" : blueprint, String.valueOf(level));
+        }
+
+        /** Read back from {@link #saved()}; null if it isn't that. */
+        public static Placing fromSaved(String text) {
+            String[] p = text.split(";", -1);
+            if (p.length != 5) return null;
+            try {
+                return new Placing(p[1].isEmpty() ? null : StructureRotation.valueOf(p[1]), Boolean.parseBoolean(p[2]),
+                        p[3].isEmpty() ? null : p[3], p[0].isEmpty() ? null : p[0], Integer.parseInt(p[4]));
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+    }
+
+    /** Takes what its placing chose: its building's turn and mirror, its version, and its style (by hand: as it has). */
+    void place(Placing how) {
+        rotation = how.rotation();
+        mirror = how.mirror();
+        blueprint = how.blueprint();
+        if (how.style() != null) style = how.style();
+    }
+
     public final Type type;
     public final Block block;
     public int level;
