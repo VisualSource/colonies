@@ -29,8 +29,12 @@ Do these first, because they are committed but have never been run in game.
 
 - [x] Craft a Supply Camp and a Supply Ship from their recipes. Place each on land and on water. The preview, the turning, and the refusal when there's no room all work as the Supply camp entry says.
 - [x] The camp's racks hold the start kit, which includes the Town Hall and the Build Tool.
-- [x] Place the Town Hall: the colony is founded, named, and its chunks are claimed. Build goggles show the border.
-- [x] Try founding a second colony too close to the first, and one as B inside A's border. Both are refused.
+- [ ] Place the Town Hall (#13): nothing is founded yet. Right-click it: the Settlement Covenant opens with "<you>'s Colony". Change the name and found it: the colony has that name and its chunks are claimed. Build goggles show the border. Sneak + right-click rings the bell. Break an unfounded Town Hall: it drops as a Town Hall.
+- [ ] Try founding a second colony too close to the first: right-clicking that Town Hall warns, and Pick up gives it back. As B, place a Town Hall inside A's border (A has a town hall): refused.
+- [ ] With a colony, place a second Town Hall far away and right-click it: Delete or Abandon. Abandon, confirm: A is "[abandoned]", you are its officer and still open its huts, then the covenant opens. Repeat with Delete: the old colony's citizens are gone, its buildings stay, its land is free.
+- [ ] Break your colony's Town Hall (PvP off): the colony, citizens and huts stay; nobody new moves in and no visitors come. Place a Town Hall inside the colony: it is its town hall again (its settings kept). Pick up the Town Hall from its menu and place it elsewhere in the colony: same. With PvP on, an attacker breaking it ends the colony.
+- [ ] Town hall menu → Rename colony: the new name shows in menus and messages. Over 25 letters is cut to 24.
+- [ ] Saving (#13): a colony saved before this update loads with its owner, town hall and claims as before.
 - [x] `/colonies colony info` shows the colony. `/colonies colony claiminfo` on a border chunk names A's colony.
 - [x] `/colonies resetsupplies B` lets B take a camp again.
 
@@ -63,6 +67,9 @@ Do these first, because they are committed but have never been run in game.
 ## 5. Builder and construction
 
 - [x] Build Tool: right-click to pick a hut or decoration, preview it, turn and mirror it, and place it. Construction tape marks the site.
+- [ ] Build Tool (#11): the Style list sits above the categories. Pick another style and a category: it opens in that style, and the next right-click starts in it again (after a relog too). Set the slider to 3 and move: the preview goes 3 blocks, and the slider still says 3 next time. Preview steps through levels 1, 2, 3... and back to 1.
+- [ ] Build Goggles (#12): queue an upgrade and a decoration, then wear the goggles within 50 blocks: each shows ghost blocks and a blue box, and the ghost shrinks as the builder places blocks. A removal shows only its box. Sneak: hut blocks are outlined in red and the working builder in green. Take the goggles off: everything goes.
+- [ ] Build Tool near huts (#12): place a new hut next to one below its top level: that hut shows its top level as ghosts with a blue box. Next to a hut at its top level, only the box. Move the preview away: they go.
 - [x] The builder asks for materials, using requests (section 6). It fetches them, builds in order (solid, then attached, then entities), uses its tools, and finishes. The Town Hall or hut menu shows its progress.
 - [x] Upgrade a hut to its top level. Break a few of its blocks and use Repair building: the builder puts back only those, the level stays, and the colony is told it is repaired. Then use Remove building: the building goes but the hut block stays, and its menu says "taken down". Build level N puts it back at that level. Remove it again, use Pick up building, and place the item (it shows "Level N") somewhere else, by hand and with the build tool: the new hut is that level, taken down, and Build level N builds it there.
 - [ ] Banners and signs from blueprints keep their look: the medieval oak Hospital at level 2 has a cross on its two banners, and signs in buildings keep their text.

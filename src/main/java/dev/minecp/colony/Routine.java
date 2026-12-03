@@ -54,15 +54,15 @@ final class Routine {
         return isDay;
     }
 
-    /** The house it sleeps in, or for the homeless the town hall (the mod: a tavern, else the town hall). */
-    Hut homeOf(Colonist c) {
-        return c.home != null ? c.home : colony.townHall();
+    /** The house it sleeps in, or for the homeless the town hall, else the colony's center (the mod: a tavern, else the town hall, else the center). */
+    Block homeOf(Colonist c) {
+        return c.home != null ? c.home.block : colony.hall();
     }
 
     /** Whether it must leave now to be home by nightfall (later with research), judging by how far it is (the mod's rule). */
     boolean shouldGoSleep(Colonist c, Job job, long time) {
         if (job != null && !job.sleepsAtNight()) return false;
-        Location at = c.location(), home = homeOf(c).block.getLocation();
+        Location at = c.location(), home = homeOf(c).getLocation();
         double extra = 0;
         if (job instanceof Miner && job.hut.block.getY() - 20 > at.getBlockY()) { // down the mine: first the way up
             Location hut = job.hut.block.getLocation();
@@ -81,7 +81,7 @@ final class Routine {
         if (c.bed() != null || c.isMoving()) return;
         Block bed = bedOf(c);
         if (bed == null) {
-            Block hall = homeOf(c).block;
+            Block hall = homeOf(c);
             if (c.location().distance(hall.getLocation()) > 16) c.goBeside(hall); // the mod's "home" range
             return;
         }

@@ -45,7 +45,7 @@ final class ConnectionMenus {
             Colony other = plugin.colonyOwnedBy(e.getKey());
             if (other == null) continue;
             body.add(Dialogs.text(Component.text(other.name + " " + e.getValue().label + ".", NamedTextColor.YELLOW)));
-            if (e.getValue() == Event.REQUESTED && conns.status(other.owner) != Status.ALLIES)
+            if (e.getValue() == Event.REQUESTED && conns.status(other.id) != Status.ALLIES)
                 buttons.addFirst(act("Accept " + other.name + " as an ally", p, c, townHall, other, Event.CONFIRMED));
         }
         buttons.add(button("Back", p, c, townHall, player -> menus.hut(player, c, townHall)));
@@ -59,7 +59,7 @@ final class ConnectionMenus {
             if (other == null) continue;
             if (first) body.add(Dialogs.text(Component.text(title, NamedTextColor.GOLD)));
             first = false;
-            Status status = c.connections.status(other.owner);
+            Status status = c.connections.status(other.id);
             body.add(Dialogs.text(Component.text(other.name + ": " + status.name().toLowerCase() + ", " + far(townHall.block, e.getValue()), color(status))));
             if (status == Status.NEUTRAL) {
                 buttons.add(act("Ask " + other.name + " for an alliance", p, c, townHall, other, Event.REQUESTED));
@@ -72,7 +72,7 @@ final class ConnectionMenus {
     private ActionButton act(String label, Player p, Colony c, Hut townHall, Colony other, Event what) {
         return button(label, p, c, townHall, player -> {
             if (!c.permissions.has(player, Action.MANAGE_HUTS)) { Menus.refuse(player, c, Action.MANAGE_HUTS); return; }
-            String problem = plugin.colonyOwnedBy(other.owner) != other ? other.name + " doesn't exist any more." : c.connections.act(other, what);
+            String problem = plugin.colonyOwnedBy(other.id) != other ? other.name + " doesn't exist any more." : c.connections.act(other, what);
             if (problem != null) player.sendMessage(Component.text(problem, NamedTextColor.RED));
             else player.sendMessage(Component.text(what == Event.REQUESTED ? "Asked " + other.name + " for an alliance: they accept it at their Town Hall."
                     : c.name + " " + what.label + " with " + other.name + ".", NamedTextColor.GREEN));
@@ -90,12 +90,12 @@ final class ConnectionMenus {
         for (var e : c.connections.all().entrySet()) {
             Colony other = plugin.colonyOwnedBy(e.getKey());
             if (other == null) continue;
-            Status status = c.connections.status(other.owner);
+            Status status = c.connections.status(other.id);
             body.add(Dialogs.text(Component.text(other.name + ": " + status.name().toLowerCase() + ", " + far(gate.block, e.getValue()), color(status))));
             if (status != Status.ALLIES || e.getValue() == null) continue;
             int fare = plugin.colonySigns.fare(p, c, gate, e.getValue());
             buttons.add(button("Travel to " + other.name + (fare == 0 ? "" : " (" + fare + " gold nuggets)"), p, c, gate, player -> {
-                String problem = plugin.colonySigns.travel(player, c, gate, other.owner);
+                String problem = plugin.colonySigns.travel(player, c, gate, other.id);
                 if (problem != null) player.sendMessage(Component.text(problem, NamedTextColor.RED));
             }));
         }

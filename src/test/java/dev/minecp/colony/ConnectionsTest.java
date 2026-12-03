@@ -33,12 +33,12 @@ class ConnectionsTest {
     }
 
     private Colony colony(String name, int gate) {
-        Colony c = new Colony(UUID.randomUUID(), name, at(gate - 5), 1);
+        Colony c = Colony.withTownHall(UUID.randomUUID(), name, at(gate - 5), 1);
         c.huts.add(new Hut(Hut.Type.GATE_HOUSE, at(gate), 1));
         c.connections.colonies = all::get;
         c.connections.tell = s -> {};
         c.connections.breakSign = broken::add;
-        all.put(c.owner, c);
+        all.put(c.id, c);
         return c;
     }
 
@@ -75,10 +75,10 @@ class ConnectionsTest {
     @Test
     void chainsMeet() {
         connect();
-        assertSame(at(200), a.connections.direct().get(b.owner));
-        assertSame(at(0), b.connections.direct().get(a.owner));
+        assertSame(at(200), a.connections.direct().get(b.id));
+        assertSame(at(0), b.connections.direct().get(a.id));
         assertSame(at(120), b.connections.nodes.get(at(160)).next);
-        for (int x : new int[]{40, 80, 120}) assertEquals(b.owner, a.connections.nodes.get(at(x)).target);
+        for (int x : new int[]{40, 80, 120}) assertEquals(b.id, a.connections.nodes.get(at(x)).target);
         assertEquals(160, a.connections.toTarget(a.connections.nodes.get(at(40)), b), "from there to B's gatehouse");
         assertNotNull(a.connections.connect(at(200), b), "no open end any more");
     }
@@ -102,7 +102,7 @@ class ConnectionsTest {
         assertNull(a.connections.nodes.get(at(40)).next);
         assertNull(a.connections.nodes.get(at(120)).prev);
         assertEquals(-1, a.connections.toTarget(a.connections.nodes.get(at(40)), b));
-        assertTrue(a.connections.direct().containsKey(b.owner), "still connected, as in the mod");
+        assertTrue(a.connections.direct().containsKey(b.id), "still connected, as in the mod");
         place(a, 82);
         assertSame(at(82), a.connections.nodes.get(at(120)).prev);
         assertEquals(160, a.connections.toTarget(a.connections.nodes.get(at(40)), b));
@@ -111,7 +111,7 @@ class ConnectionsTest {
         a.connections.removed(at(82));
         place(a, 42);
         place(a, 84);
-        for (int x : new int[]{42, 84, 120}) assertEquals(b.owner, a.connections.nodes.get(at(x)).target, "sign " + x + " of a gap of two");
+        for (int x : new int[]{42, 84, 120}) assertEquals(b.id, a.connections.nodes.get(at(x)).target, "sign " + x + " of a gap of two");
         assertNotNull(a.connections.connect(at(160), b));
         assertTrue(a.connections.connect(at(160), b).contains("connected already"));
 
@@ -126,15 +126,15 @@ class ConnectionsTest {
         b.huts.remove(gate);
         b.connections.gateRemoved(at(200));
         assertNull(b.connections.nodes.get(at(160)).prev);
-        assertTrue(a.connections.direct().containsKey(b.owner));
-        assertNull(a.connections.direct().get(b.owner), "nowhere to travel to");
+        assertTrue(a.connections.direct().containsKey(b.id));
+        assertNull(a.connections.direct().get(b.id), "nowhere to travel to");
         assertNotNull(b.connections.place(at(170)), "the chain leads to no gatehouse");
 
         b.huts.add(new Hut(Hut.Type.GATE_HOUSE, at(190), 1));
         b.connections.gateBuilt(at(190));
         b.connections.settle(b.connections.pending.getFirst(), true);
         assertSame(at(190), b.connections.nodes.get(at(160)).prev);
-        assertSame(at(190), a.connections.direct().get(b.owner));
+        assertSame(at(190), a.connections.direct().get(b.id));
     }
 
     @Test
@@ -144,11 +144,11 @@ class ConnectionsTest {
         a.connections.settle(a.connections.pending.getFirst(), true);
         b.huts.remove(b.hutAt(at(200)));
         b.connections.gateRemoved(at(200));
-        assertNull(a.connections.direct().get(b.owner));
+        assertNull(a.connections.direct().get(b.id));
         b.huts.add(new Hut(Hut.Type.GATE_HOUSE, at(200), 1));
         assertNull(a.connections.connect(at(200), b));
         a.connections.settle(a.connections.pending.getFirst(), true);
-        assertSame(at(200), a.connections.direct().get(b.owner));
+        assertSame(at(200), a.connections.direct().get(b.id));
     }
 
     @Test
@@ -178,30 +178,30 @@ class ConnectionsTest {
         assertNotNull(a.connections.act(b, Event.CONFIRMED), "B didn't ask");
         assertNotNull(a.connections.act(far, Event.REQUESTED), "not connected");
         assertNull(a.connections.act(b, Event.REQUESTED));
-        assertEquals(Status.NEUTRAL, a.connections.status(b.owner));
+        assertEquals(Status.NEUTRAL, a.connections.status(b.id));
         assertNull(b.connections.act(a, Event.CONFIRMED));
-        assertEquals(Status.ALLIES, a.connections.status(b.owner));
-        assertEquals(Status.ALLIES, b.connections.status(a.owner));
+        assertEquals(Status.ALLIES, a.connections.status(b.id));
+        assertEquals(Status.ALLIES, b.connections.status(a.id));
         assertNull(a.connections.act(b, Event.NEUTRAL));
         assertNotNull(b.connections.act(a, Event.CONFIRMED), "the old request is answered");
         assertNull(b.connections.act(a, Event.FEUD));
-        assertEquals(Status.HOSTILE, a.connections.status(b.owner));
+        assertEquals(Status.HOSTILE, a.connections.status(b.id));
     }
 
     @Test
     void alliesOfAlliesAreConnected() {
         connect();
-        b.connections.direct.put(far.owner, at(1000));
-        far.connections.direct.put(b.owner, at(200));
+        b.connections.direct.put(far.id, at(1000));
+        far.connections.direct.put(b.id, at(200));
         assertEquals(Set.of(), a.connections.indirect().keySet());
         a.connections.act(b, Event.REQUESTED);
         b.connections.act(a, Event.CONFIRMED);
-        assertEquals(Map.of(far.owner, at(1000)), a.connections.indirect());
+        assertEquals(Map.of(far.id, at(1000)), a.connections.indirect());
         assertNull(a.connections.act(far, Event.REQUESTED));
         assertNull(far.connections.act(a, Event.CONFIRMED), "though C has no ally to see A through");
 
-        all.remove(b.owner);
-        a.connections.forget(b.owner);
+        all.remove(b.id);
+        a.connections.forget(b.id);
         assertEquals(Map.of(), a.connections.all());
         assertNull(a.connections.nodes.get(at(120)).next);
     }

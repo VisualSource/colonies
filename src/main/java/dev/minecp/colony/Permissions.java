@@ -17,13 +17,17 @@ public final class Permissions {
     /** A member: the name is kept for menus, as the player may be offline. */
     public record Member(String name, Rank rank) {}
 
-    private final UUID owner;
+    private UUID owner; // null: abandoned
     private final Map<UUID, Member> members = new LinkedHashMap<>(); // everyone but the owner and neutral players
     private final Map<Rank, Set<Action>> actions = new EnumMap<>(Rank.class);
 
     Permissions(UUID owner) {
         this.owner = owner;
         for (Rank r : Rank.values()) actions.put(r, r.defaults());
+    }
+
+    void owner(UUID owner) {
+        this.owner = owner;
     }
 
     public Rank rank(UUID player) {

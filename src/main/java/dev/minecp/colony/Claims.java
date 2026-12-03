@@ -41,7 +41,7 @@ public final class Claims {
     /** The chunks claimed when the colony was founded, less those let go by the claim command: never given up while it stands. */
     static Set<Long> core(Colony c) {
         Set<Long> out = new HashSet<>();
-        int cx = c.townHall().block.getX() >> 4, cz = c.townHall().block.getZ() >> 4;
+        int cx = c.center.getX() >> 4, cz = c.center.getZ() >> 4;
         square(out, cx, cz, initialSize, cx, cz);
         out.removeAll(c.claimsRemoved);
         return out;
@@ -55,7 +55,7 @@ public final class Claims {
     /** The huts whose claims (a square by level, or the building's own chunks) reach this chunk (the mod's building claims). */
     public static java.util.List<Hut> claimers(Colony c, long key) {
         java.util.List<Hut> out = new java.util.ArrayList<>();
-        int cx = c.townHall().block.getX() >> 4, cz = c.townHall().block.getZ() >> 4, x = x(key), z = z(key);
+        int cx = c.center.getX() >> 4, cz = c.center.getZ() >> 4, x = x(key), z = z(key);
         if (!near(x, z, cx, cz)) return out;
         for (Hut h : c.huts) {
             int r = c.claimRadius(h), hx = h.block.getX() >> 4, hz = h.block.getZ() >> 4;
@@ -71,7 +71,7 @@ public final class Claims {
     static Set<Long> of(Colony c) {
         Set<Long> out = core(c);
         out.addAll(c.claimsAdded); // ours: anywhere in its world, as the mod's claim command doesn't check the distance
-        int cx = c.townHall().block.getX() >> 4, cz = c.townHall().block.getZ() >> 4;
+        int cx = c.center.getX() >> 4, cz = c.center.getZ() >> 4;
         for (Hut h : c.huts) {
             square(out, h.block.getX() >> 4, h.block.getZ() >> 4, c.claimRadius(h), cx, cz);
             int[] box = c.footprint(h); // the building as built, or null

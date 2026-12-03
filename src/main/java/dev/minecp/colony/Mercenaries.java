@@ -65,6 +65,7 @@ public final class Mercenaries {
     /** Hires them (the mod's spawnMercenariesInColony). @return why not, or null. */
     public String hire() {
         Hut hall = colony.townHall();
+        if (hall == null) return "The colony has no Town Hall."; // they come to it
         World w = hall.block.getWorld();
         long now = w.getGameTime();
         if (hiredAt != 0 && now - hiredAt < STAY) return "Mercenaries can be hired again in " + (STAY - (now - hiredAt) + 1199) / 1200 + " minutes.";

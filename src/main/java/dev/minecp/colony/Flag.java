@@ -94,7 +94,7 @@ public final class Flag {
     /** Makes a placed banner one of {@code colony}'s, showing its flag; with none, a colony banner of none yet. */
     public static void tag(Block b, Colony colony) {
         if (!(b.getState() instanceof Banner f)) return;
-        f.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, colony == null ? "" : colony.owner.toString());
+        f.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, colony == null ? "" : colony.id.toString());
         f.update(true, false);
         if (colony != null) colony.flag.paint(b);
     }

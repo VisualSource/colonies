@@ -7,7 +7,10 @@ import dev.minecp.job.Job;
 import dev.minecp.menu.Dialogs;
 
 import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
@@ -17,7 +20,6 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.entity.BlockDisplay;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -28,9 +30,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.Transformation;
-import org.joml.AxisAngle4f;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -49,7 +48,6 @@ import java.util.function.Consumer;
  * up/down, rotate, mirror, confirm, cancel. A hut is placed at once; a build without a hut is queued for the builder.
  */
 public final class Placement implements Listener {
-    private static final float SCALE = 0.9f; // a bit smaller than real blocks, so it reads as a preview
     private static final StructureRotation[] TURNS = {StructureRotation.NONE, StructureRotation.CLOCKWISE_90,
             StructureRotation.CLOCKWISE_180, StructureRotation.COUNTERCLOCKWISE_90};
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
@@ -66,8 +64,11 @@ public final class Placement implements Listener {
         Block anchor; // where the hut block goes; for a build without a hut, its corner
         int turn;     // index into TURNS
         boolean mirror;
-        boolean showMax; // preview its highest level instead of level 1 (the mod's build tool toggle)
+        int level = 1; // the level previewed (the mod's build tool shows any of them)
+        int step = 1;  // blocks a move goes, from the dialog's slider
         final List<BlockDisplay> shown = new ArrayList<>();
+        final Map<Hut, List<BlockDisplay>> near = new HashMap<>(); // huts next to it, drawn at their highest level
+        final Map<Hut, BuildOrder> standing = new HashMap<>(), highest = new HashMap<>(); // read once per placement
 
         Session(Catalog.Entry entry, String style, Block anchor) {
             this.entry = entry;
@@ -108,29 +109,51 @@ public final class Placement implements Listener {
     }
 
     public void endAll() {
-        for (Session s : sessions.values()) s.shown.forEach(org.bukkit.entity.Entity::remove);
+        for (Session s : sessions.values()) clear(s);
         sessions.clear();
     }
 
-    /** The style of the colony a build here would join (else the player's own colony's, else the default). */
+    private static final org.bukkit.NamespacedKey LAST_STYLE = new org.bukkit.NamespacedKey(MineCP.NAMESPACE, "build_style");
+
+    /**
+     * The style last picked in the build tool (remembered, as Structurize's is), else that of the colony a build here
+     * would join, else the player's own colony's, else the default.
+     */
     private void choose(Player p, Block anchor) {
+        String last = p.getPersistentDataContainer().get(LAST_STYLE, org.bukkit.persistence.PersistentDataType.STRING);
+        if (last != null && Colony.styles().contains(last)) { browse(p, anchor, last, ""); return; }
         Colony c = plugin.claims.colonyAt(anchor.getLocation());
         if (c == null) c = plugin.colonyOf(p);
         browse(p, anchor, c == null ? Colony.DEFAULT_STYLE : c.style, "");
+    }
+
+    /** The style picked in the dialog's style list (remembered from then on), else the one it was shown in. */
+    private static String picked(Player p, DialogResponseView view, String shown) {
+        String style = view == null ? null : view.getText("style");
+        if (style == null || !Colony.styles().contains(style)) return shown;
+        if (!style.equals(shown)) p.getPersistentDataContainer().set(LAST_STYLE, org.bukkit.persistence.PersistentDataType.STRING, style);
+        return style;
     }
 
     /** One category of the style: its sub-categories, then what can be placed in it (huts with how many you carry). */
     private void browse(Player p, Block anchor, String style, String folder) {
         boolean creative = p.getGameMode() == GameMode.CREATIVE;
         List<ActionButton> buttons = new ArrayList<>();
-        if (folder.isEmpty() && Colony.styles().size() > 1) // the mod's build tool: any installed style, the colony's to start with
-            buttons.add(button("Style: " + style + " ›", p, null, player -> pickStyle(player, anchor, style)));
+        // The mod's build tool: any installed style, picked above the categories. A category or build that the newly
+        // picked style lacks shows that style's top level instead.
         for (String sub : Catalog.folders(style, folder))
-            buttons.add(button(Catalog.title(sub) + " ›", p, null, player -> browse(player, anchor, style, sub)));
+            buttons.add(button(Catalog.title(sub) + " ›", p, null, (player, view) -> {
+                String st = picked(player, view, style);
+                browse(player, anchor, st, Catalog.folders(st, folder).contains(sub) ? sub : "");
+            }));
         for (Catalog.Entry e : Catalog.entries(style, folder)) {
             String label = e.name();
             if (e.hut() != null && !creative) label += " (" + carried(p, e.hut()) + ")";
-            buttons.add(button(label, p, null, player -> start(player, e, style, anchor)));
+            buttons.add(button(label, p, null, (player, view) -> {
+                String st = picked(player, view, style);
+                if (Catalog.entries(st, folder).contains(e)) start(player, e, st, anchor);
+                else browse(player, anchor, st, "");
+            }));
         }
         if (!folder.isEmpty()) {
             int up = folder.lastIndexOf('/');
@@ -140,17 +163,16 @@ public final class Placement implements Listener {
             p.sendMessage(Component.text("Nothing to build in the " + style + " style: is its data pack installed?", NamedTextColor.RED));
             return;
         }
-        show(p, folder.isEmpty() ? "Build tool: " + style : Catalog.title(folder),
-                List.of(text(folder.isEmpty() ? "Pick a category. A hut needs its hut item; anything else is built by your builder." : "What goes here?")), buttons);
-    }
-
-    /** Which style to browse: every installed one. */
-    private void pickStyle(Player p, Block anchor, String now) {
-        List<ActionButton> buttons = new ArrayList<>();
-        for (String style : Colony.styles())
-            buttons.add(button((style.equals(now) ? "▶ " : "") + style, p, null, player -> browse(player, anchor, style, "")));
-        buttons.add(button("‹ Back", p, null, player -> browse(player, anchor, now, "")));
-        show(p, "Style", List.of(text("Huts placed in a style keep it: their upgrades are built in it.")), buttons);
+        List<DialogInput> inputs = new ArrayList<>();
+        if (folder.isEmpty() && Colony.styles().size() > 1) {
+            List<SingleOptionDialogInput.OptionEntry> styles = new ArrayList<>();
+            for (String st : Colony.styles()) styles.add(SingleOptionDialogInput.OptionEntry.create(st, Component.text(st), st.equals(style)));
+            inputs.add(DialogInput.singleOption("style", Component.text("Style"), styles).width(250).build());
+        }
+        Dialogs.show(p, folder.isEmpty() ? "Build tool: " + style : Catalog.title(folder),
+                List.of(text(folder.isEmpty() ? "Pick a style, then a category. A hut needs its hut item; anything else is built by your builder."
+                        + (inputs.isEmpty() ? "" : " Huts placed in a style keep it: their upgrades are built in it.") : "What goes here?")),
+                inputs, buttons, 2);
     }
 
     /** A supply item: which style's camp or ship (the mod uses the pack the player picked), then its placement. */
@@ -341,7 +363,7 @@ public final class Placement implements Listener {
         missing.forEach(it -> inv.addItem(it).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left)));
         p.sendMessage(Component.text("Your " + s.entry.name().toLowerCase() + " has arrived. " + (missing.isEmpty()
                 ? "A Town Hall and a Build Tool are in its storage" : "You have been given a Town Hall and a Build Tool")
-                + ": place the Town Hall to found your colony.", NamedTextColor.GREEN));
+                + ": place the Town Hall and right-click it to found your colony.", NamedTextColor.GREEN));
     }
 
     private int carried(Player p, Hut.Type type) {
@@ -374,14 +396,12 @@ public final class Placement implements Listener {
         return o == null || o.controller == null ? null : o.controller.block();
     }
 
-    /** Its highest level's structure, or null if it has no levels. */
-    private static String maxStructure(Session s) {
-        if (!s.entry.leveled()) return null;
-        for (int level = MAX_LEVEL; level > 1; level--) {
-            String path = s.style + "/" + s.entry.path() + level;
-            if (BuildOrder.exists(path)) return path;
-        }
-        return null;
+    /** The levels it has a structure for, from 1 (just 1 for a build without levels). */
+    private static List<Integer> levels(Session s) {
+        List<Integer> out = new ArrayList<>(List.of(1));
+        if (s.entry.leveled())
+            for (int level = 2; level <= MAX_LEVEL; level++) if (BuildOrder.exists(s.entry.structure(s.style, level))) out.add(level);
+        return out;
     }
 
     private static final int MAX_LEVEL = 5; // the mod's buildings go up to level 5
@@ -390,62 +410,103 @@ public final class Placement implements Listener {
     private boolean draw(Player p, Session s) {
         s.shown.forEach(org.bukkit.entity.Entity::remove);
         s.shown.clear();
-        String max = s.showMax ? maxStructure(s) : null;
-        BuildOrder o = max == null ? order(s)
-                : BuildOrder.create(max, s.anchor.getLocation(), TURNS[s.turn], s.mirror, anchor(s));
+        BuildOrder o = s.level == 1 ? order(s)
+                : BuildOrder.create(s.entry.structure(s.style, s.level), s.anchor.getLocation(), TURNS[s.turn], s.mirror, anchor(s));
         if (o == null) {
             p.sendMessage(Component.text("No structure for the " + s.entry.name() + " in the " + s.style + " style.", NamedTextColor.RED));
             end(p);
             return false;
         }
-        Set<Block> solid = new HashSet<>();
-        for (BuildOrder.Step st : o.steps) if (!st.isClear() && !st.fill() && st.data().getMaterial().isOccluding()) solid.add(st.block());
-        Transformation shrink = new Transformation(new Vector3f((1 - SCALE) / 2), new AxisAngle4f(), new Vector3f(SCALE), new AxisAngle4f());
-        for (BuildOrder.Step st : o.steps) {
-            if (st.isClear() || st.fill()) continue; // air and foundation filler: nothing to see
-            Block b = st.block();
-            boolean hidden = true; // walled in on all sides: skip, it can't be seen anyway
-            for (BlockFace f : new BlockFace[]{BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST})
-                if (!solid.contains(b.getRelative(f))) { hidden = false; break; }
-            if (hidden) continue;
-            BlockData data = st.data();
-            s.shown.add(b.getWorld().spawn(b.getLocation(), BlockDisplay.class, d -> {
-                d.setBlock(data);
-                d.setTransformation(shrink);
-                d.setBrightness(new Display.Brightness(15, 15)); // readable at night
-                d.setVisibleByDefault(false);
-                d.setPersistent(false);
-            }));
-        }
+        for (BuildOrder.Step st : Goggles.visible(o, false)) s.shown.add(Goggles.ghost(st.block(), st.data()));
         // The building's boundary, as the tape will show it once placed.
         s.shown.addAll(Tape.around(s.anchor.getWorld(), o.footprint(), s.anchor.getY() + 0.01, false));
         for (BlockDisplay d : s.shown) p.showEntity(plugin, d);
+        neighbours(p, s, o);
         return true;
     }
 
-    /** The mod's build tool window, as a dialog: each button closes it, so the preview can be seen to change. */
+    private static final int NEAR = 2 + 4; // the mod's: 2 blocks plus its neighborbuildingrange default
+
+    /**
+     * The mod's build tool preview of the huts around it (ColonyBlueprintRenderer's NearBuildPreview): each hut of the
+     * colony there whose building comes within 6 blocks of the preview shows its highest level, its blocks still to
+     * place as ghosts and a blue box around it (the box only once it is at that level), so a new building can leave it room.
+     */
+    private void neighbours(Player p, Session s, BuildOrder preview) {
+        Colony c = plugin.claims.colonyAt(s.anchor.getLocation());
+        int[] at = Goggles.bounds(preview);
+        Set<Hut> want = new HashSet<>();
+        if (c != null)
+            for (Hut h : c.huts) {
+                if (h.type.path == null || h.block.getWorld() != s.anchor.getWorld()) continue;
+                // its building as it stands (the mod's in-world corners), or its first level while there is none
+                BuildOrder now = s.standing.computeIfAbsent(h, x -> x.level > 0 && x.builtStyle != null ? x.built() : x.built(x.style, 1));
+                if (now == null) continue;
+                int[] b = Goggles.bounds(now);
+                if (b[3] < at[0] - NEAR || b[0] > at[3] + NEAR || b[4] < at[1] - NEAR || b[1] > at[4] + NEAR || b[5] < at[2] - NEAR || b[2] > at[5] + NEAR) continue;
+                want.add(h);
+                if (s.near.containsKey(h)) continue;
+                BuildOrder max = s.highest.computeIfAbsent(h, Placement::highest);
+                List<BlockDisplay> ds = new ArrayList<>();
+                if (max != null) {
+                    if (h.level == 0 || !max.structure.equals(h.structure(h.style, h.level))) // not at its highest yet
+                        for (BuildOrder.Step st : Goggles.visible(max, true)) ds.add(Goggles.ghost(st.block(), st.data()));
+                    ds.addAll(Goggles.box(max, org.bukkit.Material.BLUE_CONCRETE));
+                }
+                for (BlockDisplay d : ds) p.showEntity(plugin, d);
+                s.near.put(h, ds);
+            }
+        s.near.entrySet().removeIf(e -> {
+            if (want.contains(e.getKey())) return false;
+            e.getValue().forEach(org.bukkit.entity.Entity::remove);
+            return true;
+        });
+    }
+
+    /** A hut's building at its highest level, in the style its upgrades are built in; null if it has no structure. */
+    private static BuildOrder highest(Hut h) {
+        for (int level = h.type.maxLevel(); level >= 1; level--)
+            if (BuildOrder.exists(h.structure(h.style, level))) return h.built(h.style, level);
+        return null;
+    }
+
+    /**
+     * The mod's build tool window, as a dialog: each button closes it, so the preview can be seen to change. Ours: a
+     * slider sets how many blocks a move goes (1 to 5), kept for the next moves.
+     */
     private void controls(Player p, Session s) {
         BlockFace facing = p.getFacing();
         List<ActionButton> buttons = new ArrayList<>(List.of(
-                button("Forward", p, s, x -> move(x, s, facing)),
-                button("Back", p, s, x -> move(x, s, facing.getOppositeFace())),
-                button("Left", p, s, x -> move(x, s, turn(facing, -1))),
-                button("Right", p, s, x -> move(x, s, turn(facing, 1))),
-                button("Up", p, s, x -> move(x, s, BlockFace.UP)),
-                button("Down", p, s, x -> move(x, s, BlockFace.DOWN)),
+                move("Forward", p, s, facing),
+                move("Back", p, s, facing.getOppositeFace()),
+                move("Left", p, s, turn(facing, -1)),
+                move("Right", p, s, turn(facing, 1)),
+                move("Up", p, s, BlockFace.UP),
+                move("Down", p, s, BlockFace.DOWN),
                 button("Rotate left", p, s, x -> { s.turn = (s.turn + 3) % 4; draw(x, s); }),
                 button("Rotate right", p, s, x -> { s.turn = (s.turn + 1) % 4; draw(x, s); }),
                 button("Mirror: " + (s.mirror ? "on" : "off"), p, s, x -> { s.mirror = !s.mirror; draw(x, s); })));
-        if (maxStructure(s) != null)
-            buttons.add(button("Preview: " + (s.showMax ? "max level" : "level 1"), p, s, x -> { s.showMax = !s.showMax; draw(x, s); }));
+        List<Integer> levels = levels(s);
+        if (levels.size() > 1) { // each level in turn, then back to 1
+            int next = levels.get((levels.indexOf(s.level) + 1) % levels.size());
+            buttons.add(button("Preview: level " + s.level + " › " + next, p, s, x -> { s.level = next; draw(x, s); }));
+        }
         buttons.add(button("Cancel", p, s, this::end));
         buttons.add(button("Confirm", p, s, x -> confirm(x, s)));
-        show(p, s.entry.name(), List.of(text("Placing the " + s.entry.name() + ". Directions are from where you face.")), buttons);
+        List<DialogInput> inputs = List.of(DialogInput.numberRange("step", Component.text("Blocks per move"), 1, MAX_STEP)
+                .step(1f).initial((float) s.step).width(250).build());
+        Dialogs.show(p, s.entry.name(), List.of(text("Placing the " + s.entry.name() + ". Directions are from where you face.")), inputs, buttons, 2);
     }
 
-    private void move(Player p, Session s, BlockFace f) {
-        s.anchor = s.anchor.getRelative(f);
-        draw(p, s);
+    private static final int MAX_STEP = 5;
+
+    private ActionButton move(String label, Player p, Session s, BlockFace f) {
+        return button(label, p, s, (x, view) -> {
+            Float step = view.getFloat("step");
+            s.step = step == null ? 1 : Math.clamp(Math.round(step), 1, MAX_STEP);
+            s.anchor = s.anchor.getRelative(f, s.step);
+            draw(x, s);
+        });
     }
 
     private static BlockFace turn(BlockFace f, int quarterTurns) {
@@ -519,13 +580,22 @@ public final class Placement implements Listener {
 
     private void end(Player p) {
         Session s = sessions.remove(p.getUniqueId());
-        if (s != null) s.shown.forEach(org.bukkit.entity.Entity::remove);
+        if (s != null) clear(s);
+    }
+
+    private static void clear(Session s) {
+        s.shown.forEach(org.bukkit.entity.Entity::remove);
+        s.near.values().forEach(ds -> ds.forEach(org.bukkit.entity.Entity::remove));
     }
 
     /** A button for {@code shownTo} only, run while that placement is still the open one. */
     private ActionButton button(String label, Player shownTo, Session s, Consumer<Player> action) {
-        return Dialogs.button(plugin, label, 150, shownTo, () -> s == null || sessions.get(shownTo.getUniqueId()) == s,
-                (player, view) -> action.accept(player));
+        return button(label, shownTo, s, (player, view) -> action.accept(player));
+    }
+
+    /** The same, with what the dialog's inputs held. */
+    private ActionButton button(String label, Player shownTo, Session s, java.util.function.BiConsumer<Player, DialogResponseView> action) {
+        return Dialogs.button(plugin, label, 150, shownTo, () -> s == null || sessions.get(shownTo.getUniqueId()) == s, action);
     }
 
     private static DialogBody text(String s) {

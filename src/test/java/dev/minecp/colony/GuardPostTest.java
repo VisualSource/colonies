@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** A guard hut's shared patrol. Runs without a server, with stand-in blocks. */
 class GuardPostTest {
-    private final Colony colony = new Colony(UUID.randomUUID(), "Test", null, 1);
+    private final Colony colony = Colony.withTownHall(UUID.randomUUID(), "Test", null, 1);
     private final Hut tower = new Hut(Hut.Type.GUARD_TOWER, block("tower"), 1);
 
     /** A citizen who works at the tower (as a trainee: a guard needs a server). */

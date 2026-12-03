@@ -267,6 +267,7 @@ public final class Menus {
             buttons.add(button("Requests (" + c.requests.all().size() + ")", p, c, h, player -> requests(player, c, h, null)));
             if (c.permissions.has(p, Action.EDIT_PERMISSIONS)) buttons.add(button("Permissions", p, c, h, player -> permissions(player, c, h)));
             if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Style: " + c.style, p, c, h, player -> styles(player, c, h)));
+            if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Rename colony", p, c, h, player -> rename(player, c, h)));
             if (h.level >= 1 && c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Flag", p, c, h, Action.MANAGE_HUTS, player -> plugin.flags.design(player, c, h)));
             if (h.level >= 1 && c.permissions.has(p, Action.MANAGE_HUTS)) // the mod's Town Hall mercenary window
                 buttons.add(button("Hire mercenaries", p, c, h, Action.MANAGE_HUTS, player -> {
@@ -812,7 +813,7 @@ public final class Menus {
         for (Requests.Request r : waiting) body.add(text(request(r, true)));
         body.add(text(Component.text("Fill a request by putting the items in that hut's chest.", NamedTextColor.GRAY)));
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(button(all ? "Hide minimum stock" : "Show minimum stock too", p, c, c.townHall(), player -> {
+        buttons.add(Dialogs.button(plugin, all ? "Hide minimum stock" : "Show minimum stock too", 200, p, () -> true, (player, view) -> {
             ItemStack held = player.getInventory().getItemInMainHand();
             if (plugin.items.isClipboard(held)) plugin.items.showAll(held, !all);
             clipboard(player, c);
@@ -1148,7 +1149,7 @@ public final class Menus {
     /** The colony's members and their ranks, from the town hall menu (needs EDIT_PERMISSIONS). */
     void permissions(Player p, Colony c, Hut townHall) {
         List<DialogBody> body = new ArrayList<>();
-        body.add(text(Component.text("Owner: " + plugin.getServer().getOfflinePlayer(c.owner).getName(), NamedTextColor.GOLD)));
+        body.add(text(Component.text("Owner: " + c.ownerName(), NamedTextColor.GOLD)));
         var members = c.permissions.members();
         if (members.isEmpty()) body.add(text(Component.text("No other members. Everyone else is Neutral.", NamedTextColor.GRAY)));
         List<ActionButton> buttons = new ArrayList<>();
@@ -1177,6 +1178,25 @@ public final class Menus {
         c.permissions.setRank(id, name, r);
         plugin.save(c);
         permissions(p, c, townHall);
+    }
+
+    private static final int NAME_LENGTH = 25; // the mod's TownHallRenameMessage MAX_NAME_LENGTH
+
+    /** The mod's town hall name entry: a new name for the colony (MANAGE_HUTS; longer than 25, cut to 24, as the mod's). */
+    private void rename(Player p, Colony c, Hut townHall) {
+        List<DialogInput> inputs = List.of(DialogInput.text("name", Component.text("Colony name")).initial(c.name).maxLength(NAME_LENGTH).width(250).build());
+        List<ActionButton> buttons = List.of(button("Rename", p, c, townHall, (player, view) -> {
+            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+            String name = view.getText("name") == null ? "" : view.getText("name").trim();
+            if (name.length() > NAME_LENGTH) name = name.substring(0, NAME_LENGTH - 1);
+            if (name.isEmpty()) { player.sendMessage(Component.text("Give the colony a name.", NamedTextColor.RED)); return; }
+            String was = c.name;
+            c.name = name;
+            plugin.save(c);
+            c.tell(player.getName() + " renamed " + was + " to " + name + ".");
+            hut(player, c, townHall);
+        }), button("Back", p, c, townHall, player -> hut(player, c, townHall)));
+        Dialogs.show(p, "Rename colony", List.of(text(Component.text("A new name for " + c.name + "."))), inputs, buttons, 1);
     }
 
     /** Adds a player who has been on the server, by name, at a rank. */

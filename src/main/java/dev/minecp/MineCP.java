@@ -6,6 +6,7 @@ import dev.minecp.build.Placement;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.build.Border;
 import dev.minecp.colony.Action;
+import dev.minecp.colony.Attackers;
 import dev.minecp.colony.ClaimMap;
 import dev.minecp.colony.Claims;
 import dev.minecp.colony.Colony;
@@ -59,7 +60,7 @@ public final class MineCP extends JavaPlugin implements Listener {
     private final Set<UUID> saveFailed = new HashSet<>();
     public final Items items = new Items(this);
     private final MapBorders mapBorders = new MapBorders(this);
-    private Saves saves;
+    Saves saves;
     final Menus menus = new Menus(this);
     public final Teaching teaching = new Teaching(this);
     public final GuardTools guardTools = new GuardTools(this);
@@ -69,6 +70,8 @@ public final class MineCP extends JavaPlugin implements Listener {
     public final ColonySigns colonySigns = new ColonySigns(this);
     private final Placement placement = new Placement(this);
     private final Border border = new Border(this);
+    private final Founding founding = new Founding(this);
+    private final dev.minecp.build.Goggles goggles = new dev.minecp.build.Goggles(this);
     final Protection protection = new Protection(this);
     private final SlowBreaking slowBreaking = new SlowBreaking(this);
     private final ChunkLoading chunkLoading = new ChunkLoading(this);
@@ -128,8 +131,11 @@ public final class MineCP extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new Decorations(this), this);
         getServer().getPluginManager().registerEvents(placement, this);
         getServer().getPluginManager().registerEvents(border, this);
+        getServer().getPluginManager().registerEvents(founding, this);
+        getServer().getPluginManager().registerEvents(goggles, this);
         getServer().getPluginManager().registerEvents(mapBorders, this);
         getServer().getScheduler().runTaskTimer(this, border::tick, 10L, 10L);
+        getServer().getScheduler().runTaskTimer(this, goggles::tick, 10L, 10L);
         getServer().getScheduler().runTaskTimer(this, scepters::tick, 10L, 10L);
         getServer().getScheduler().runTaskTimer(this, chunkLoading::tick, ChunkLoading.PERIOD, ChunkLoading.PERIOD);
         Objects.requireNonNull(getCommand("colonies")).setExecutor(new Commands(this)); // a TabExecutor: Bukkit uses it for suggestions too
@@ -137,7 +143,7 @@ public final class MineCP extends JavaPlugin implements Listener {
             try {
                 c.tick();
             } catch (RuntimeException e) { // one colony's bug must not stop the others; logged once, not every tick
-                if (tickFailed.add(c.owner)) getLogger().log(java.util.logging.Level.SEVERE, "Colony " + c.name + " failed to tick", e);
+                if (tickFailed.add(c.id)) getLogger().log(java.util.logging.Level.SEVERE, "Colony " + c.name + " failed to tick", e);
             }
         }), 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, () -> colonies.values().forEach(Colony::tape), 20L, 20L);
@@ -211,6 +217,7 @@ public final class MineCP extends JavaPlugin implements Listener {
     public void onDisable() {
         placement.endAll();
         border.endAll();
+        goggles.endAll();
         flags.endAll();
         saveAll();
         saves.finish();
@@ -222,13 +229,13 @@ public final class MineCP extends JavaPlugin implements Listener {
             try {
                 save(c);
             } catch (RuntimeException e) { // one colony's bug must not stop the others saving; logged once
-                if (saveFailed.add(c.owner)) getLogger().log(java.util.logging.Level.SEVERE, "Colony " + c.name + " failed to save", e);
+                if (saveFailed.add(c.id)) getLogger().log(java.util.logging.Level.SEVERE, "Colony " + c.name + " failed to save", e);
             }
         }
     }
 
     public void save(Colony c) {
-        if (colonies.get(c.owner) != c) return; // disbanded while one of its menus was still open: don't bring its file back
+        if (colonies.get(c.id) != c) return; // disbanded while one of its menus was still open: don't bring its file back
         saves.save(c);
     }
 
@@ -237,14 +244,15 @@ public final class MineCP extends JavaPlugin implements Listener {
         return colonies.values();
     }
 
-    /** The colony whose owner has this id, or null. */
-    public Colony colonyOwnedBy(UUID owner) {
-        return colonies.get(owner);
+    /** The colony with this id (Colony.id), or null. */
+    public Colony colonyOwnedBy(UUID id) {
+        return colonies.get(id);
     }
 
     /** The colony {@code p} owns, or null. */
     public Colony colonyOf(Player p) {
-        return colonies.get(p.getUniqueId());
+        for (Colony c : colonies.values()) if (c.ownedBy(p.getUniqueId())) return c;
+        return null;
     }
 
     /** Any colony's claims changed: work out again which colony owns each chunk. */
@@ -295,7 +303,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         if (type == null) return;
         Player p = e.getPlayer();
         Block at = e.getBlockPlaced();
-        Colony c = type == Hut.Type.TOWN_HALL ? null : claims.colonyAt(at.getLocation());
+        Colony c = claims.colonyAt(at.getLocation());
         String style = c == null ? Colony.DEFAULT_STYLE : c.style;
         int[] box = c != null && type.isBuilding() ? BuildOrder.footprint(type.structure(style, 1), at, null, false) : null; // a town hall's isn't checked
         String problem = placeProblem(p, type, at, box, false);
@@ -308,18 +316,16 @@ public final class MineCP extends JavaPlugin implements Listener {
     }
 
     /**
-     * Why {@code p} can't put a {@code type} hut at {@code at}, or null if it can (the mod's rules). A town hall founds a
-     * colony away from others; any other hut goes inside a colony's claimed chunks, its whole building too ({@code box}:
+     * Why {@code p} can't put a {@code type} hut at {@code at}, or null if it can (the mod's rules). A town hall goes
+     * anywhere outside a colony (Founding), or in one without; any other hut goes inside a colony's claimed chunks, its whole building too ({@code box}:
      * minX, maxX+1, minZ, maxZ+1, or null), and joins that colony. {@code tool}: placed with the build tool (MANAGE_HUTS),
      * else by hand (PLACE_HUTS).
      */
     public String placeProblem(Player p, Hut.Type type, Block at, int[] box, boolean tool) {
-        if (type == Hut.Type.TOWN_HALL) {
-            if (colonies.containsKey(p.getUniqueId())) return "You already have a colony.";
-            if (saves.isUnloaded(p.getUniqueId())) return "Your colony's save couldn't be loaded; ask an admin to check the server log.";
-            return claims.foundingProblem(at, colonies.values());
-        }
         Colony c = claims.colonyAt(at.getLocation());
+        // Outside every colony a Town Hall is just its block until right-clicked, which founds the colony (Founding);
+        // inside one, it becomes the town hall of a colony that has none (the mod's: one per colony).
+        if (type == Hut.Type.TOWN_HALL && c == null) return null;
         if (c == null) return "Place it inside a colony's border: its claimed chunks (wear Build Goggles to see it).";
         if (!c.permissions.has(p, tool ? Action.MANAGE_HUTS : Action.PLACE_HUTS))
             return "You can't place huts in " + c.name + ".";
@@ -346,21 +352,17 @@ public final class MineCP extends JavaPlugin implements Listener {
      * TAG_OTHER_LEVEL), else 0.
      */
     public void placed(Player p, Hut.Type type, Block at, StructureRotation rotation, boolean mirror, String blueprint, String style, int level) {
-        Colony c;
+        Colony c = claims.colonyAt(at.getLocation()); // the colony whose land it is on, which may not be the placer's own
+        if (type == Hut.Type.TOWN_HALL && c == null) { // founded when right-clicked (Founding), as the mod's
+            founding.pending(at, new Founding.Placed(style != null ? style : Colony.DEFAULT_STYLE, rotation, mirror, blueprint, level));
+            p.sendMessage(Component.text("Town Hall placed. Right-click it to found your colony.", NamedTextColor.GREEN));
+            return;
+        }
         Hut hut;
-        if (type == Hut.Type.TOWN_HALL) {
-            c = Colony.found(p.getUniqueId(), p.getName() + "'s Colony", at);
-            colonies.put(c.owner, c);
-            hook(c);
-            Advancements.award(p, "minecolonies/place_townhall");
-            getLogger().info("Colony " + c.where() + " founded by " + p.getName() + ".");
-            reindex();
-            hut = c.townHall();
-            p.sendMessage(Component.text(c.name + " founded! The first citizens will move in at the town hall over the next few minutes.", NamedTextColor.GREEN));
-        } else {
-            c = claims.colonyAt(at.getLocation()); // the colony whose land it is on, which may not be the placer's own
+        {
             hut = c.addHut(type, at);
             p.sendMessage(Component.text(switch (type) {
+                case TOWN_HALL -> c.name + " has a Town Hall again. Right-click it to build it.";
                 case FIELD -> "Field placed. Right-click it to choose the crop and the size of the field.";
                 case POST_BOX -> "Postbox placed. Right-click it to order items from the warehouse.";
                 case STASH -> "Stash placed. Couriers take what you put in it to the warehouse"
@@ -373,12 +375,49 @@ public final class MineCP extends JavaPlugin implements Listener {
         hut.rotation = rotation;
         hut.mirror = mirror;
         hut.blueprint = blueprint;
-        if (style != null) { // by hand it has the colony's already (addHut; a new town hall's is the default)
-            hut.style = style;
-            if (type == Hut.Type.TOWN_HALL) c.style = style;
-        }
-        if (level > 0 && type != Hut.Type.TOWN_HALL) c.placedTakenDown(hut, level);
+        if (style != null) hut.style = style; // by hand it has the colony's already (addHut)
+        if (level > 0) c.placedTakenDown(hut, level);
         save(c);
+    }
+
+    /**
+     * Founds {@code p}'s colony on a Town Hall placed at {@code at} (Founding checked the rules): the Town Hall is its
+     * first hut, turned, versioned and styled as it was placed; its style becomes the colony's, as the mod's.
+     */
+    void found(Player p, String name, Block at, Founding.Placed placed) {
+        Colony c = Colony.found(p.getUniqueId(), name, at);
+        colonies.put(c.id, c);
+        hook(c);
+        Hut hut = c.townHall();
+        hut.rotation = placed.rotation();
+        hut.mirror = placed.mirror();
+        hut.blueprint = placed.blueprint();
+        hut.style = placed.style();
+        c.style = placed.style();
+        if (placed.level() > 0) c.placedTakenDown(hut, placed.level());
+        Advancements.award(p, "minecolonies/place_townhall");
+        getLogger().info("Colony " + c.where() + " founded by " + p.getName() + ".");
+        reindex();
+        save(c);
+        p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_CAMPFIRE_CRACKLE, 2.5f, 0.8f); // the mod's
+        at.getWorld().spawnParticle(org.bukkit.Particle.DRAGON_BREATH, at.getLocation().toCenterLocation(), 30, 0.5, 0.5, 0.5, 0.02);
+        p.sendMessage(Component.text(c.name + " founded! The first citizens will move in at the town hall over the next few minutes.", NamedTextColor.GREEN));
+    }
+
+    /**
+     * Deletes a colony (the mod's deleteColony, keeping its buildings: they stand empty): its citizens go, what they and
+     * its jobs carried and its graves held drops, and its land is free.
+     */
+    void delete(Colony c, String by) {
+        c.despawn(); // first: serving food and meals go back into their chests
+        c.jobs.forEach(Job::dropCarried); // what jobs hold beyond their workers' inventories (a knight's armor, food on its way)
+        for (var x : c.colonists) for (ItemStack i : x.takeInventory()) x.location().getWorld().dropItemNaturally(x.location(), i); // citizens' own
+        c.graves.forEach(Grave::dropAll); // grave contents only live in the colony
+        getLogger().info("Colony " + c.where() + " deleted by " + by + " (" + c.colonists.size() + " citizens).");
+        colonies.remove(c.id);
+        for (Colony o : colonies.values()) o.connections.forget(c.id);
+        saves.delete(c.id);
+        reindex(); // its land is free
     }
 
     /** Colonists walk their fields; vanilla would let their jumps trample the farmland. */
@@ -412,8 +451,8 @@ public final class MineCP extends JavaPlugin implements Listener {
         if (c == null) return;
         Player p = e.getPlayer();
         Hut hut = c.hutAt(e.getBlock());
-        // Breaking the town hall disbands the colony: only its owner may (ours; huts follow BREAK_HUTS, as in the mod), or who attacks it in PvP mode.
-        boolean may = hut.type == Hut.Type.TOWN_HALL ? p.getUniqueId().equals(c.owner) || c.attackers.attacking(p) : protection.may(p, c, Action.BREAK_HUTS);
+        // BREAK_HUTS, as the mod's, the town hall too; and who attacks the colony in PvP mode may break its town hall.
+        boolean may = protection.may(p, c, Action.BREAK_HUTS) || hut.type == Hut.Type.TOWN_HALL && c.attackers.attacking(p);
         if (!may) {
             e.setCancelled(true);
             protection.deny(p, c, Action.BREAK_HUTS);
@@ -421,7 +460,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         }
         e.setDropItems(false);
         var at = e.getBlock().getLocation();
-        if (hut.type != Hut.Type.TOWN_HALL) {
+        if (hut.type != Hut.Type.TOWN_HALL || !Attackers.pvp) { // the mod's: the colony goes on without it
             if (hut.block.getState(false) instanceof Container ct) { // drop contents ourselves, then empty it, so they can never drop twice
                 for (ItemStack item : ct.getInventory().getContents()) if (item != null) at.getWorld().dropItemNaturally(at, item);
                 ct.getInventory().clear();
@@ -429,21 +468,16 @@ public final class MineCP extends JavaPlugin implements Listener {
             c.removeHut(hut);
             save(c);
             at.getWorld().dropItemNaturally(at, items.hutItem(hut.type));
-            p.sendMessage(Component.text(hut.type.title + " removed.", NamedTextColor.YELLOW));
+            p.sendMessage(Component.text(hut.type == Hut.Type.TOWN_HALL
+                    ? "Town Hall removed. " + c.name + " goes on without one, but nobody moves in until a new Town Hall is placed in it."
+                    : hut.type.title + " removed.", NamedTextColor.YELLOW));
             return;
         }
-        if (!p.getUniqueId().equals(c.owner)) c.tell(p.getName() + " broke the Town Hall: " + c.name + " is lost.");
-        c.despawn(); // first: serving food and meals go back into their chests
-        c.jobs.forEach(Job::dropCarried); // what jobs hold beyond their workers' inventories (a knight's armor, food on its way)
-        for (var x : c.colonists) for (ItemStack i : x.takeInventory()) x.location().getWorld().dropItemNaturally(x.location(), i); // citizens' own
-        c.graves.forEach(Grave::dropAll); // grave contents only live in the colony
-        getLogger().info("Colony " + c.where() + " disbanded by " + p.getName() + " (" + c.colonists.size() + " citizens).");
-        colonies.remove(c.owner);
-        for (Colony o : colonies.values()) o.connections.forget(c.owner);
-        saves.delete(c.owner);
-        reindex(); // its land is free
+        // The mod's PvP mode: breaking the town hall ends the colony.
+        c.tell(p.getName() + " broke the Town Hall: " + c.name + " is lost.");
+        delete(c, p.getName());
         at.getWorld().dropItemNaturally(at, items.hutItem(Hut.Type.TOWN_HALL));
-        p.sendMessage(Component.text(c.name + " was disbanded.", NamedTextColor.YELLOW));
+        p.sendMessage(Component.text(c.name + " was destroyed.", NamedTextColor.YELLOW));
     }
 
     /** Right-click opens the colony menus; sneak + right-click keeps the normal action (open chest, ring bell). */

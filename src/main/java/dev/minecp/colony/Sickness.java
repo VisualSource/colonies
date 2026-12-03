@@ -142,8 +142,8 @@ public final class Sickness {
         c.setStatus("Sick: " + c.disease.label);
         if (hasCure(c)) { applyCure(c); return true; }
         if (hospital == null) { // it wanders near its work; its status and menu say what it needs (the mod's NO_HOSPITAL interaction)
-            Hut near = job != null ? job.hut : c.home != null ? c.home : colony.townHall();
-            c.wander(near.block.getLocation().toCenterLocation());
+            Block near = job != null ? job.hut.block : c.home != null ? c.home.block : colony.hall();
+            c.wander(near.getLocation().toCenterLocation());
             return true;
         }
         if (rest(c, hospital)) selfCure(c); // waiting for the healer

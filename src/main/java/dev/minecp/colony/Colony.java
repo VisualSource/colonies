@@ -53,9 +53,15 @@ public final class Colony {
     private static final String[] LAST = {"Ashdown", "Brook", "Carter", "Dale", "Fairweather", "Fletcher", "Hale",
             "Holt", "Miller", "Oakley", "Reed", "Thatcher", "Underhill", "Wells"};
 
-    public final UUID owner;
-    public final String name;
-    public final List<Hut> huts = new ArrayList<>(); // huts.getFirst() is the town hall
+    /**
+     * Which colony this is, for good: its save file, and what its signs, scrolls, flags and alliances point at. A colony
+     * founded before ownership could change has its founder's id.
+     */
+    public final UUID id;
+    /** Its owner; null once abandoned (the mod's "[abandoned]" owner). Saved. */
+    public UUID owner;
+    public String name; // renamed from the town hall menu; saved
+    public final List<Hut> huts = new ArrayList<>(); // the town hall first, when it has one
     public final List<Colonist> colonists = new ArrayList<>();
     public final List<Hut.WorkOrder> workOrders = new ArrayList<>(); // waiting for the builder, oldest first
     /** A build without a hut, queued with the build tool (the mod's decoration work order): which, where, turned how. */
@@ -141,7 +147,7 @@ public final class Colony {
 
     /** "Name (world x y z)" of the colony, for the log. */
     public String where() {
-        Block b = townHall().block;
+        Block b = center;
         return "'" + name + "' (" + b.getWorld().getName() + " " + b.getX() + " " + b.getY() + " " + b.getZ() + ")";
     }
 
@@ -193,17 +199,51 @@ public final class Colony {
     public Milestones milestones = new Milestones() {};
     private java.util.Set<Long> claims;
 
-    Colony(UUID owner, String name, Block townHall, int townHallLevel) {
+    /**
+     * Where it was founded (the mod's colony center): its first claims are around it, and it stays when the town hall
+     * moves or is gone. Saved.
+     */
+    public final Block center;
+
+    Colony(UUID id, UUID owner, String name, Block center) {
+        this.id = id;
         this.owner = owner;
         this.name = name;
+        this.center = center;
         this.permissions = new Permissions(owner);
-        huts.add(new Hut(Hut.Type.TOWN_HALL, townHall, townHallLevel));
+    }
+
+    /** A new colony, centred on its town hall at {@code level}. */
+    static Colony withTownHall(UUID owner, String name, Block townHall, int level) {
+        Colony colony = new Colony(UUID.randomUUID(), owner, name, townHall);
+        colony.huts.add(new Hut(Hut.Type.TOWN_HALL, townHall, level));
+        return colony;
     }
 
     public static Colony found(UUID owner, String name, Block townHall) {
-        Colony colony = new Colony(owner, name, townHall, 0);
+        Colony colony = withTownHall(owner, name, townHall, 0);
         colony.founded = System.currentTimeMillis();
         return colony;
+    }
+
+    /** Its owner's name, "[abandoned]" without one (the mod's). */
+    public String ownerName() {
+        if (owner == null) return "[abandoned]";
+        String n = org.bukkit.Bukkit.getOfflinePlayer(owner).getName();
+        return n == null ? "?" : n;
+    }
+
+    /** Whether this player owns it. */
+    public boolean ownedBy(UUID player) {
+        return player.equals(owner);
+    }
+
+    /** Its owner ({@code name}) steps down (the mod's setOwnerAbandoned): it has no owner from now on, and they stay as an officer. */
+    public void abandon(String name) {
+        UUID was = owner;
+        owner = null;
+        permissions.owner(null);
+        if (was != null) permissions.setRank(was, name, Rank.OFFICER);
     }
 
     /** The chunks this colony claims, as {@link Claims#key} values in its town hall's world. */
@@ -286,8 +326,20 @@ public final class Colony {
         return found;
     }
 
+    /** Its town hall, or null while it has none (broken or picked up; the mod's colony goes on without one). */
     public Hut townHall() {
-        return huts.getFirst();
+        return !huts.isEmpty() && huts.getFirst().type == Hut.Type.TOWN_HALL ? huts.getFirst() : null;
+    }
+
+    /** The town hall's block, else the colony's center (the mod's: where it sends whom it has nowhere else to send). */
+    public Block hall() {
+        Hut th = townHall();
+        return th != null ? th.block : center;
+    }
+
+    /** Its world. */
+    public org.bukkit.World world() {
+        return center.getWorld();
     }
 
     /** Whether {@code at} is inside one of its built buildings (the mod's isInBuilding: level 1 or more). */
@@ -371,7 +423,7 @@ public final class Colony {
 
     /** A new citizen at the town hall, room or not (also the spawnNew command, the mod's spawnOrCreateCivilian). */
     public Colonist spawnNew() {
-        Colonist c = newCitizen(townHall().block.getLocation().toCenterLocation());
+        Colonist c = newCitizen(hall().getLocation().toCenterLocation());
         join(c);
         return c;
     }
@@ -486,10 +538,16 @@ public final class Colony {
         return r == Rank.OWNER || r == Rank.OFFICER;
     }
 
-    /** A Town Hall setting (Settings.of(TOWN_HALL)). */
+    /** A Town Hall setting (Settings.of(TOWN_HALL)): the colony's, kept while it has no town hall. */
     public boolean setting(String key) {
-        return townHall().on(key);
+        Hut th = townHall();
+        if (th != null) return th.on(key);
+        String v = hallSettings.get(key);
+        return Boolean.parseBoolean(v != null ? v : Settings.initial(Hut.Type.TOWN_HALL, key));
     }
+
+    /** The town hall's settings while it has none, for the next one; saved. */
+    final java.util.Map<String, String> hallSettings = new java.util.HashMap<>();
 
     /** Whether the colony fills this hut or home itself, so players don't (the mod's canAutoHire and auto housing). */
     public boolean fillsItself(Hut h) {
@@ -571,7 +629,11 @@ public final class Colony {
     public Hut addHut(Hut.Type type, Block block) {
         Hut hut = new Hut(type, block, 0);
         hut.style = style;
-        huts.add(hut);
+        if (type == Hut.Type.TOWN_HALL) { // a new town hall for a colony without one: first, with the colony's settings
+            huts.addFirst(hut);
+            hut.settings.putAll(hallSettings);
+            hallSettings.clear();
+        } else huts.add(hut);
         addJob(hut);
         assignJobs();
         claimsChanged();
@@ -713,6 +775,7 @@ public final class Colony {
         for (Colonist c : colonists) if (c.home == hut) c.home = null;
         if (hut.type == Hut.Type.TAVERN) visitors.tavernRemoved(hut);
         removeTape(hut);
+        if (hut == townHall()) hallSettings.putAll(hut.settings); // they are the colony's: the next town hall takes them
         huts.remove(hut);
         if (hut.type == Hut.Type.GATE_HOUSE) connections.gateRemoved(hut.block);
         assignHomes();
@@ -918,7 +981,6 @@ public final class Colony {
      * as its item with its level), or null if it can.
      */
     public String pickUpProblem(Hut hut) {
-        if (hut.type == Hut.Type.TOWN_HALL) return "Break the Town Hall to remove it: that disbands the colony."; // ours: the mod has no colony without one either
         if (hut.barracks != null) return "A barracks tower goes with its barracks."; // the mod's: no pickup for a building with a parent
         if (hut.level > 0 && !hut.deconstructed) return "Remove the building first: only a hut not built yet, or taken down, can be picked up.";
         if (upgradeOf(hut) != null) return "Cancel its queued work first.";
@@ -952,7 +1014,8 @@ public final class Colony {
         assignWork();
         if (++colonyTick % COLONY_TICK == 0) {
             boolean moving = setting(Settings.MOVE_IN); // off: no new citizens, children or visitors (the mod's MOVE_IN)
-            if (moving && colonists.size() < STARTING_CITIZENS && (moveIn -= COLONY_TICK + 60 * townHall().level) <= 0) { // also refills them if they die, as in the mod
+            // the mod's: nobody moves in without a town hall
+            if (moving && townHall() != null && colonists.size() < STARTING_CITIZENS && (moveIn -= COLONY_TICK + 60 * townHall().level) <= 0) { // also refills them if they die, as in the mod
                 moveIn = 60 * 20;
                 moveIn();
             }
@@ -965,9 +1028,9 @@ public final class Colony {
             // ours: counted each colony tick (the mod counts when a guard is hired)
             milestones.guards((int) jobs.stream().filter(j -> j instanceof dev.minecp.job.Guard && j.worker != null).count());
         }
-        long time = townHall().block.getWorld().getTime(); // 0..23999
+        long time = world().getTime(); // 0..23999
         routine.clock(time);
-        boolean raining = townHall().block.getWorld().hasStorm() && research.effect(Effects.WORK_IN_RAIN) == 0; // research: everyone works in it
+        boolean raining = world().hasStorm() && research.effect(Effects.WORK_IN_RAIN) == 0; // research: everyone works in it
         if (colonyTick % 20 == 0) graves.removeIf(g -> g.isLoaded() && !g.decay(20)); // the mod's grave ticks only while loaded
         if (colonyTick % 20 == 0) requests.refresh(); // who fills what each hut is waiting for
         if (colonyTick % 20 == 0) for (Job j : jobs) j.everySecond();
@@ -1045,9 +1108,9 @@ public final class Colony {
             }
             if (job != null && raining && !job.worksInRain()) { // the mod's workers stay in out of the rain
                 c.setStatus("Rain: off work");
-                if (job.leaveWork(c)) leisure.idle(c, routine.homeOf(c).block.getLocation().toCenterLocation(), colonyTick);
+                if (job.leaveWork(c)) leisure.idle(c, routine.homeOf(c).getLocation().toCenterLocation(), colonyTick);
             } else if (job != null && c.leisureTime > 0 && job.interruptible() && !(job instanceof dev.minecp.job.Guard)) { // the mod's: free time, unless busy
-                if (job.leaveWork(c)) leisure.idle(c, routine.homeOf(c).block.getLocation().toCenterLocation(), colonyTick);
+                if (job.leaveWork(c)) leisure.idle(c, routine.homeOf(c).getLocation().toCenterLocation(), colonyTick);
             } else if (job != null) {
                 c.pace = walking * job.pace(); // only while working: an undertaker runs to a grave, not to bed or a meal
                 job.tick(c);
@@ -1055,7 +1118,7 @@ public final class Colony {
             else if (c.child && dev.minecp.job.Teacher.schoolOf(this, c) instanceof dev.minecp.job.Teacher school) school.pupilTick(c); // to school
             else {
                 c.setStatus(c.child ? "Playing" : "Unemployed");
-                leisure.idle(c, (c.home != null ? c.home : townHall()).block.getLocation().toCenterLocation(), colonyTick);
+                leisure.idle(c, (c.home != null ? c.home.block : hall()).getLocation().toCenterLocation(), colonyTick);
             }
         }
         leisure.forget(colonyTick);
@@ -1152,13 +1215,21 @@ public final class Colony {
 
     private void startWorkOrder(Builder b, Hut.WorkOrder w) {
         workOrders.remove(w);
-        // An upgrade in the style the hut was placed in; a repair or a removal is of the building as it stands, in the style it was built in.
-        String structure = w.hut().structure(w.repair() || w.remove() ? w.hut().builtStyle : w.hut().style, w.level());
-        // A hut building is anchored on its hut block, turned as chosen with the build tool (by hand: the block's facing).
-        BuildOrder o = BuildOrder.create(structure, w.hut().block.getLocation(), w.hut().rotation, w.hut().mirror, w.hut().block);
-        if (o != null && w.remove()) o = o.removal(); // the building at that level, as it stands (the builder never touches hut blocks)
-        if (o == null) tell("Structure " + structure + " not found; the " + w.hut().type.title + "'s work was skipped.");
+        BuildOrder o = orderFor(w);
+        if (o == null) tell("Structure " + structure(w) + " not found; the " + w.hut().type.title + "'s work was skipped.");
         else b.start(o, w);
+    }
+
+    /** What a work order builds (or takes down), or null if its structure is missing. */
+    public BuildOrder orderFor(Hut.WorkOrder w) {
+        // A hut building is anchored on its hut block, turned as chosen with the build tool (by hand: the block's facing).
+        BuildOrder o = BuildOrder.create(structure(w), w.hut().block.getLocation(), w.hut().rotation, w.hut().mirror, w.hut().block);
+        return o != null && w.remove() ? o.removal() : o; // the building at that level, as it stands (the builder never touches hut blocks)
+    }
+
+    /** An upgrade in the style the hut was placed in; a repair or a removal is of the building as it stands, in the style it was built in. */
+    private static String structure(Hut.WorkOrder w) {
+        return w.hut().structure(w.repair() || w.remove() ? w.hut().builtStyle : w.hut().style, w.level());
     }
 
     public void despawn() {
@@ -1188,7 +1259,7 @@ public final class Colony {
                 Block grave = u.restingPlace(dead);
                 if (grave != null) return grave.getLocation().toCenterLocation();
             }
-        return townHall().block.getLocation().toCenterLocation();
+        return hall().getLocation().toCenterLocation();
     }
 
     /** The undertaker brought {@code g}'s citizen back: a citizen again where the grave was, mourned no more. */

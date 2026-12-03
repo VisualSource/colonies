@@ -139,7 +139,7 @@ public final class Scrolls implements Listener {
         if (k == Kind.HIGHLIGHT) { highlight(p, held, c, h); return; }
         String where = h.block.getWorld().getName() + ";" + h.block.getX() + ";" + h.block.getY() + ";" + h.block.getZ();
         held.editMeta(m -> {
-            m.getPersistentDataContainer().set(BOUND, PersistentDataType.STRING, c.owner + ";" + where);
+            m.getPersistentDataContainer().set(BOUND, PersistentDataType.STRING, c.id + ";" + where);
             m.lore(List.of(Component.text(k.hint, NamedTextColor.GRAY), Component.text("Bound to " + h.type.title + " of " + c.name, NamedTextColor.DARK_GRAY)));
         });
         tell(p, "Scroll bound to the " + h.type.title + " of " + c.name + ".", true);
@@ -259,7 +259,7 @@ public final class Scrolls implements Listener {
 
     /** To a free spot by the colony's town hall (the mod's colonyTeleport), in its world. Ours: a spot with ground under it. */
     private static void teleport(Player p, Colony c, Sound sound, float volume) {
-        Block spot = spotAround(c.townHall().block);
+        Block spot = spotAround(c.hall());
         if (spot == null) return;
         p.leaveVehicle();
         p.teleport(spot.getLocation().add(0.5, 0, 0.5));

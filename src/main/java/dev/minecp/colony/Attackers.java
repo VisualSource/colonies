@@ -49,8 +49,8 @@ public final class Attackers {
     }
 
     private boolean enemy(Colony other) {
-        return pvp && away < AWAY && mayAttack(colony.permissions.rank(other.owner) == Rank.HOSTILE,
-                other.permissions.rank(colony.owner) == Rank.HOSTILE, other.raids.level(), colony.raids.level());
+        return pvp && away < AWAY && mayAttack(other.owner != null && colony.permissions.rank(other.owner) == Rank.HOSTILE,
+                colony.owner != null && other.permissions.rank(colony.owner) == Rank.HOSTILE, other.raids.level(), colony.raids.level());
     }
 
     /** Whether {@code p} is attacking the colony now, with guards (the mod's isValidAttackingPlayer). */
@@ -104,9 +104,9 @@ public final class Attackers {
 
     /** A citizen of {@code from} hurt one of the colony's: in PvP mode its owner is hostile here from now on (the mod's). */
     void hurtBy(Colony from) {
-        if (!pvp || colony.permissions.rank(from.owner) == Rank.HOSTILE) return;
-        String name = Bukkit.getOfflinePlayer(from.owner).getName();
-        if (colony.permissions.setRank(from.owner, name == null ? "?" : name, Rank.HOSTILE))
+        if (!pvp || from.owner == null || colony.permissions.rank(from.owner) == Rank.HOSTILE) return; // an abandoned colony has no one to hold hostile
+        String name = from.ownerName();
+        if (colony.permissions.setRank(from.owner, name, Rank.HOSTILE))
             colony.tell(from.name + " attacked " + colony.name + ": " + (name == null ? "its owner" : name) + " is hostile now.");
     }
 

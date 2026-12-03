@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Trainees live at work. Runs without a server, so without guards. */
 class TraineeTest {
-    private final Colony colony = new Colony(UUID.randomUUID(), "Test", null, 1);
+    private final Colony colony = Colony.withTownHall(UUID.randomUUID(), "Test", null, 1);
 
     private Hut hut(Hut.Type type, int level) {
         Hut h = new Hut(type, null, level);

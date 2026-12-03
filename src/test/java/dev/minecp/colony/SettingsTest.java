@@ -35,7 +35,7 @@ class SettingsTest {
 
     @Test
     void researchUnlocksGuardTypes() {
-        Colony colony = new Colony(java.util.UUID.randomUUID(), "Test", null, 1);
+        Colony colony = Colony.withTownHall(java.util.UUID.randomUUID(), "Test", null, 1);
         assertTrue(Settings.unlocked("KNIGHT", colony));
         assertFalse(Settings.unlocked("HUSCARL", colony));
         assertFalse(Settings.unlocked("MARKSMAN", colony));

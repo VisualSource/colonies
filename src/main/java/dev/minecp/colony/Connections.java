@@ -129,7 +129,7 @@ public final class Connections {
         if (!pending.isEmpty()) return "Not so fast: the last sign isn't connected yet.";
         Node end = nearestEnd(theirs);
         if (end == null) return tooFar(theirs);
-        pending.add(new Pending(end.at, theirs, Kind.CONNECT, other.owner));
+        pending.add(new Pending(end.at, theirs, Kind.CONNECT, other.id));
         return null;
     }
 
@@ -193,7 +193,7 @@ public final class Connections {
         tell.accept("Connected the sign at " + where(p.at) + " to " + where(p.to) + ".");
         if (p.kind == Kind.FIX) {
             Colony other = isGate(p.to) && n.target != null ? colonies.apply(n.target) : null;
-            if (other != null && other.connections.direct.containsKey(colony.owner)) other.connections.direct.put(colony.owner, p.to); // travel goes here again
+            if (other != null && other.connections.direct.containsKey(colony.id)) other.connections.direct.put(colony.id, p.to); // travel goes here again
         } else if (nearest(p.at, x -> x.prev == null) instanceof Node gap) pending.add(new Pending(gap.at, p.at, Kind.FIX, null));
     }
 
@@ -210,12 +210,12 @@ public final class Connections {
             tell.accept("Couldn't connect to " + other.name + ": the sign is connected already, or doesn't lead to a gatehouse on their side.");
             return;
         }
-        direct.put(other.owner, theirGate); // ours: a status they had already stays; the mod goes back to neutral
-        theirs.direct.put(colony.owner, gate);
+        direct.put(other.id, theirGate); // ours: a status they had already stays; the mod goes back to neutral
+        theirs.direct.put(colony.id, gate);
         n.next = p.to;
         if (end != null) end.next = n.at;
-        lead(n.at, other.owner);
-        theirs.lead(p.to, colony.owner);
+        lead(n.at, other.id);
+        theirs.lead(p.to, colony.id);
         tell.accept("Connected " + colony.name + " to " + other.name + "!");
         theirs.tell.accept("Connected " + other.name + " to " + colony.name + "!");
     }
@@ -261,7 +261,7 @@ public final class Connections {
             disrupted(n);
         }
         for (UUID id : direct.keySet()) if (colonies.apply(id) instanceof Colony other) {
-            other.connections.direct.replace(colony.owner, gate, null);
+            other.connections.direct.replace(colony.id, gate, null);
             for (Node n : other.connections.nodes.values()) if (gate.equals(n.next)) { // ours: their last sign may connect again
                 n.next = null;
                 other.connections.disrupted(n);
@@ -336,7 +336,7 @@ public final class Connections {
         while (!via.isEmpty()) {
             UUID id = via.poll();
             if (status(id) == Status.ALLIES && colonies.apply(id) instanceof Colony ally) ally.connections.direct.forEach((far, gate) -> {
-                if (far.equals(colony.owner) || direct.containsKey(far) || found.containsKey(far)) return;
+                if (far.equals(colony.id) || direct.containsKey(far) || found.containsKey(far)) return;
                 found.put(far, gate);
                 via.add(far);
             });
@@ -366,8 +366,8 @@ public final class Connections {
      */
     public String act(Colony other, Event what) {
         Connections theirs = other.connections;
-        if (!all().containsKey(other.owner) && !theirs.all().containsKey(colony.owner)) return other.name + " isn't connected to " + colony.name + " any more.";
-        Status now = status(other.owner), to = switch (what) {
+        if (!all().containsKey(other.id) && !theirs.all().containsKey(colony.id)) return other.name + " isn't connected to " + colony.name + " any more.";
+        Status now = status(other.id), to = switch (what) {
             case REQUESTED -> now;
             case CONFIRMED -> Status.ALLIES;
             case FEUD -> Status.HOSTILE;
@@ -375,15 +375,15 @@ public final class Connections {
         };
         boolean fits = switch (what) {
             case REQUESTED, FEUD -> now == Status.NEUTRAL;
-            case CONFIRMED -> events.get(other.owner) == Event.REQUESTED && now != Status.ALLIES;
+            case CONFIRMED -> events.get(other.id) == Event.REQUESTED && now != Status.ALLIES;
             case NEUTRAL -> now != Status.NEUTRAL;
         };
         if (!fits) return what == Event.CONFIRMED ? other.name + " isn't asking for an alliance any more." : "That changed while the menu was open.";
-        if (what != Event.REQUESTED) events.remove(other.owner, Event.REQUESTED); // answered
-        theirs.events.remove(colony.owner); // so it's the newest
-        theirs.events.put(colony.owner, what);
-        statuses.put(other.owner, to);
-        theirs.statuses.put(colony.owner, to);
+        if (what != Event.REQUESTED) events.remove(other.id, Event.REQUESTED); // answered
+        theirs.events.remove(colony.id); // so it's the newest
+        theirs.events.put(colony.id, what);
+        statuses.put(other.id, to);
+        theirs.statuses.put(colony.id, to);
         return null;
     }
 

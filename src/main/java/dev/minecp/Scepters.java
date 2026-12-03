@@ -82,7 +82,7 @@ public final class Scepters implements Listener {
 
     /** Hands the player a Forest or Hive Tool for this hut, or a Permission Tool for its colony, in place of any it has (the mod's GiveToolMessage). */
     public void give(Player p, Kind k, Colony c, Hut h) {
-        String target = k == Kind.PERMISSION ? c.owner.toString() : spot(h.block);
+        String target = k == Kind.PERMISSION ? c.id.toString() : spot(h.block);
         for (ItemStack i : p.getInventory().getContents()) if (kind(i) == k) p.getInventory().removeItemAnySlot(i);
         ItemStack item = item(k, target);
         if (p.getInventory().getItemInMainHand().isEmpty()) p.getInventory().setItemInMainHand(item);

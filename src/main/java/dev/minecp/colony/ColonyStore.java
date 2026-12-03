@@ -29,6 +29,10 @@ public final class ColonyStore {
 
     public static void save(Colony colony, ConfigurationSection s) {
         s.set("name", colony.name);
+        if (colony.owner != null) s.set("owner", colony.owner.toString());
+        else s.set("abandoned", true);
+        putLocation(s, "center", colony.center.getLocation());
+        if (!colony.hallSettings.isEmpty()) s.createSection("hall-settings", colony.hallSettings);
         s.set("style", colony.style);
         s.set("maps", List.of(colony.mapIds[0], colony.mapIds[1]));
         colony.flag.save(s.createSection("flag"));
@@ -134,10 +138,14 @@ public final class ColonyStore {
         colony.research.save(s.createSection("research"));
     }
 
-    /** @return null if the colony's world is not loaded. */
-    public static Colony load(UUID owner, ConfigurationSection s) {
+    /**
+     * {@code colonyId}: the colony's (its file's name). Files saved before owners could change have no owner, center or
+     * hall settings: the owner is the id, the center its town hall, saved first.
+     * @return null if the colony's world is not loaded.
+     */
+    public static Colony load(UUID colonyId, ConfigurationSection s) {
         var hutSections = s.getConfigurationSection("huts");
-        if (hutSections == null) return null;
+        if (hutSections == null) hutSections = s.createSection("huts"); // none left: its town hall broken, say
         List<Hut> huts = new ArrayList<>();
         for (String i : hutSections.getKeys(false)) {
             var hs = hutSections.getConfigurationSection(i);
@@ -162,9 +170,14 @@ public final class ColonyStore {
             h.dugOut = hs.getBoolean("dug-out");
             huts.add(h);
         }
-        Colony colony = new Colony(owner, s.getString("name"), huts.getFirst().block, huts.getFirst().level);
-        colony.huts.set(0, huts.getFirst()); // the loaded town hall itself: its rotation, mirror, version, style and settings
-        colony.huts.addAll(huts.subList(1, huts.size()));
+        Location center = s.isConfigurationSection("center") ? getLocation(s, "center")
+                : huts.isEmpty() ? null : huts.getFirst().block.getLocation();
+        if (center == null) return null;
+        UUID owner = s.getBoolean("abandoned") ? null : s.isString("owner") ? UUID.fromString(s.getString("owner")) : colonyId;
+        Colony colony = new Colony(colonyId, owner, s.getString("name"), center.getBlock());
+        colony.huts.addAll(huts); // the town hall first, as saved
+        var hall = s.getConfigurationSection("hall-settings");
+        if (hall != null) for (String k : hall.getKeys(false)) colony.hallSettings.put(k, hall.getString(k));
         for (String i : hutSections.getKeys(false)) { // a barracks tower's barracks, by its index
             int b = hutSections.getInt(i + ".barracks", -1);
             Hut tower = colony.hutByIndex(Integer.parseInt(i));
@@ -198,7 +211,7 @@ public final class ColonyStore {
         if (citizens != null) for (String id : citizens.getKeys(false)) {
             var cs = citizens.getConfigurationSection(id);
             Location at = getLocation(cs, "location");
-            if (at == null) at = colony.townHall().block.getLocation().toCenterLocation();
+            if (at == null) at = colony.hall().getLocation().toCenterLocation();
             Colonist c = new Colonist(UUID.fromString(id), cs.getString("name"), cs.getInt("skin"), at);
             if (cs.isInt("home")) c.home = colony.hutByIndex(cs.getInt("home"));
             c.saturation = cs.getDouble("saturation", Food.MAX_SATURATION);

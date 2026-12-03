@@ -70,7 +70,7 @@ public final class Leisure {
         if (v == null) {
             if (!c.child && (tick + c.id.hashCode()) % DECIDE == 0 && !c.isMoving() && rnd.nextInt(100) < CHANCE) {
                 Block site = pick();
-                if (site == null) site = (c.home != null ? c.home : colony.townHall()).block;
+                if (site == null) site = c.home != null ? c.home.block : colony.hall();
                 visits.put(c, v = new Visit(site));
             } else {
                 c.wander(around);
@@ -179,17 +179,17 @@ public final class Leisure {
      */
     private Block pick() {
         var rnd = ThreadLocalRandom.current();
-        boolean raining = colony.townHall().block.getWorld().hasStorm();
+        boolean raining = colony.world().hasStorm();
         Hut th = colony.townHall();
         int d = rnd.nextInt(4);
-        if (d < 1 && th.level >= 3) return th.block;
+        if (d < 1 && th != null && th.level >= 3) return th.block;
         Hut h = null;
         if (d < 2) {
             if (!raining && rnd.nextBoolean()) h = random(Hut.Type.MYSTICAL_SITE);
             else h = random(rnd.nextBoolean() ? Hut.Type.LIBRARY : Hut.Type.UNIVERSITY);
         }
         if (h != null) return h.block;
-        if (d < 3 || raining && th.level < 1) {
+        if (d < 3 || raining && (th == null || th.level < 1)) {
             h = random(Hut.Type.TAVERN);
             if (h != null) return h.block;
         }

@@ -69,7 +69,7 @@ final class Saves {
             if (colony == null) {
                 log.warning("Colony of " + owner + " is in a world that is not loaded; skipped.");
                 unloaded.add(owner);
-            } else into.put(colony.owner, colony);
+            } else into.put(colony.id, colony);
         }
     }
 
@@ -83,7 +83,7 @@ final class Saves {
         YamlConfiguration yaml = new YamlConfiguration();
         ColonyStore.save(c, yaml);
         String text = yaml.saveToString();
-        Path file = fileOf(c.owner);
+        Path file = fileOf(c.id);
         writer.execute(() -> write(file, text));
     }
 

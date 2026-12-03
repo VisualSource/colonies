@@ -25,7 +25,7 @@ class LeisureTest {
 
     @Test
     void freeTimeComesMoreOftenInABetterHome() {
-        Colony colony = new Colony(UUID.randomUUID(), "Test", null, 1);
+        Colony colony = Colony.withTownHall(UUID.randomUUID(), "Test", null, 1);
         Leisure l = new Leisure(colony);
         Colonist c = new Colonist(UUID.randomUUID(), "Bob", 0, new Location(null, 0, 0, 0));
 

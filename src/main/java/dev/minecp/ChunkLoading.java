@@ -54,8 +54,8 @@ final class ChunkLoading {
         }
         for (Iterator<Colony> it = ticketed.keySet().iterator(); it.hasNext(); ) { // colonies disbanded meanwhile
             Colony c = it.next();
-            if (plugin.colonyOwnedBy(c.owner) == c) continue;
-            World w = c.townHall().block.getWorld();
+            if (plugin.colonyOwnedBy(c.id) == c) continue;
+            World w = c.world();
             for (long k : ticketed.get(c)) w.removePluginChunkTicket(Claims.x(k), Claims.z(k), plugin);
             timers.remove(c);
             it.remove();
@@ -64,7 +64,7 @@ final class ChunkLoading {
 
     /** Its claimed chunks that are loaded and that at least {@link #strictness} of its huts claim stay loaded (the mod's keepChunkColonyLoaded). */
     private void keep(Colony c) {
-        World w = c.townHall().block.getWorld();
+        World w = c.world();
         Set<Long> held = ticketed.computeIfAbsent(c, k -> new HashSet<>());
         for (long k : c.claims()) {
             int x = Claims.x(k), z = Claims.z(k);
@@ -77,7 +77,7 @@ final class ChunkLoading {
     private void release(Colony c) {
         Set<Long> held = ticketed.remove(c);
         if (held == null) return;
-        World w = c.townHall().block.getWorld();
+        World w = c.world();
         for (long k : held) w.removePluginChunkTicket(Claims.x(k), Claims.z(k), plugin);
     }
 }

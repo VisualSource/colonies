@@ -330,7 +330,7 @@ public final class Items implements Listener {
         NamespacedKey key = isClipboard(item) ? clipboardKey : scrollKey;
         boolean scroll = !isClipboard(item);
         item.editMeta(m -> {
-            m.getPersistentDataContainer().set(key, PersistentDataType.STRING, c.owner.toString());
+            m.getPersistentDataContainer().set(key, PersistentDataType.STRING, c.id.toString());
             if (scroll) m.getPersistentDataContainer().set(SCROLL_HUT, PersistentDataType.STRING, place(hut));
             m.lore(List.of(Component.text((isClipboard(item) ? "Requests of " : "Builder of ") + c.name, NamedTextColor.GRAY)));
         });

@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MineHiringTest {
     @Test
     void aMineHasOneWorkerMinerOrQuarrier() {
-        Colony colony = new Colony(UUID.randomUUID(), "Test", null, 1);
+        Colony colony = Colony.withTownHall(UUID.randomUUID(), "Test", null, 1);
         Hut mine = new Hut(Hut.Type.MINER, null, 1);
         colony.huts.add(mine);
         colony.addJob(mine);

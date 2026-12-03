@@ -69,8 +69,8 @@ final class SlowBreaking implements Listener {
         Dig d = new Dig(e.getBlock(), needed(hut.type), attack ? c : null);
         digs.put(p.getUniqueId(), d);
         slowDown(p, d);
-        if (!attack || Bukkit.getCurrentTick() - toldStart.getOrDefault(c.owner, -START_PAUSE) < START_PAUSE) return;
-        toldStart.put(c.owner, Bukkit.getCurrentTick());
+        if (!attack || Bukkit.getCurrentTick() - toldStart.getOrDefault(c.id, -START_PAUSE) < START_PAUSE) return;
+        toldStart.put(c.id, Bukkit.getCurrentTick());
         c.tell(p.getName() + " is breaking the Town Hall of " + c.name + "."); // ours: the mod has a message for it but never sends it
     }
 

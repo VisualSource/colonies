@@ -333,7 +333,7 @@ public final class Raids {
 
     /** Raids on, not peaceful, and the owner or an officer online (the mod's canRaid). */
     private boolean canRaid() {
-        if (!enabled || colony.townHall().block.getWorld().getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (!enabled || colony.world().getDifficulty() == Difficulty.PEACEFUL) return false;
         for (Player p : Bukkit.getOnlinePlayers()) {
             Rank r = colony.permissions.rank(p.getUniqueId());
             if (r == Rank.OWNER || r == Rank.OFFICER) return true;
@@ -359,7 +359,7 @@ public final class Raids {
     }
 
     private double modifier() {
-        World w = colony.townHall().block.getWorld();
+        World w = colony.world();
         return (raidDifficulty / 10.0 + 0.2) * (difficulty / 5.0) * (w.getDifficulty().ordinal() / 2.0);
     }
 
@@ -436,7 +436,7 @@ public final class Raids {
         escaped = false;
         Horde first = hordes.getFirst();
         Location from = first.landed;
-        String dir = direction(colony.townHall().block.getLocation(), from);
+        String dir = direction(colony.hall().getLocation(), from);
         bar = BossBar.bossBar(Component.text(first.culture.title + " - " + dir), 1, BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
         // the mod's screen effects: darkness for mummies and pirates on land and drowned pirates, fog for norsemen and amazons
         if (first.culture == Culture.MUMMIES || first.culture == Culture.DROWNED || first.culture == Culture.PIRATES && first.ship == null)
@@ -596,7 +596,7 @@ public final class Raids {
     private Location centre() {
         double x = 0, y = 0, z = 0;
         int n = 0;
-        World w = colony.townHall().block.getWorld();
+        World w = colony.world();
         for (Hut h : colony.huts) {
             Block b = h.block;
             if (h.level < 1 || !w.isChunkLoaded(b.getX() >> 4, b.getZ() >> 4)) continue;
@@ -822,7 +822,7 @@ public final class Raids {
      * colony loads. Named for where it goes: plugins/Colonies/ships/(owner)/(world);(x);(y);(z).nbt.
      */
     private java.io.File backupFile(Location corner) {
-        java.io.File dir = new java.io.File(org.bukkit.plugin.java.JavaPlugin.getPlugin(dev.minecp.MineCP.class).getDataFolder(), "ships/" + colony.owner);
+        java.io.File dir = new java.io.File(org.bukkit.plugin.java.JavaPlugin.getPlugin(dev.minecp.MineCP.class).getDataFolder(), "ships/" + colony.id);
         return new java.io.File(dir, corner.getWorld().getName() + ";" + corner.getBlockX() + ";" + corner.getBlockY() + ";" + corner.getBlockZ() + ".nbt");
     }
 
@@ -838,7 +838,7 @@ public final class Raids {
 
     /** Ships left in the world by a crash sail off: what they cover comes back from the backups on disk. */
     private void restoreLeftovers() {
-        java.io.File[] files = new java.io.File(org.bukkit.plugin.java.JavaPlugin.getPlugin(dev.minecp.MineCP.class).getDataFolder(), "ships/" + colony.owner).listFiles();
+        java.io.File[] files = new java.io.File(org.bukkit.plugin.java.JavaPlugin.getPlugin(dev.minecp.MineCP.class).getDataFolder(), "ships/" + colony.id).listFiles();
         if (files == null) return;
         for (java.io.File f : files) {
             String[] p = f.getName().replace(".nbt", "").split(";");
@@ -902,7 +902,7 @@ public final class Raids {
         bar.progress(Math.clamp(progress / hordes.size(), 0, 1));
         for (Player p : Bukkit.getOnlinePlayers()) { // shown while in the colony's land
             Location l = p.getLocation();
-            if (l.getWorld().equals(colony.townHall().block.getWorld()) && colony.claims().contains(Claims.key(l.getBlockX() >> 4, l.getBlockZ() >> 4)))
+            if (l.getWorld().equals(colony.world()) && colony.claims().contains(Claims.key(l.getBlockX() >> 4, l.getBlockZ() >> 4)))
                 p.showBossBar(bar);
             else p.hideBossBar(bar);
         }
@@ -1030,7 +1030,7 @@ public final class Raids {
         double done = breaking.merge(m, 20.0 / chance, Double::sum);
         m.swingMainHand();
         if (ThreadLocalRandom.current().nextDouble() < 20.0 / chance) { // the guards nearest are called to just inside it
-            Location c = centre(), centre = c != null ? c : colony.townHall().block.getLocation();
+            Location c = centre(), centre = c != null ? c : colony.hall().getLocation();
             Vector in = centre.toVector().subtract(gateBlock.getLocation().toCenterLocation().toVector()).setY(0);
             Location to = gateBlock.getLocation().toCenterLocation().add(in.lengthSquared() > 0 ? in.normalize().multiply(3) : in);
             dev.minecp.job.Guard.alert(colony, to.getBlock(), 100);
@@ -1344,7 +1344,7 @@ public final class Raids {
     }
 
     private String describe(Past p) {
-        long hours = (colony.townHall().block.getWorld().getGameTime() - p.time) / 72_000; // the mod's: an hour is 72000 ticks
+        long hours = (colony.world().getGameTime() - p.time) / 72_000; // the mod's: an hour is 72000 ticks
         StringBuilder from = new StringBuilder();
         for (String s : p.spawns.split(" ")) {
             if (s.isEmpty()) continue;

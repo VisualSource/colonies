@@ -113,9 +113,9 @@ final class Commands implements TabExecutor {
         return false;
     }
 
-    /** The colony an argument names by its owner's name; null after saying so. */
+    /** The colony an argument names by its owner's name, or by its id (an abandoned one has no owner); null after saying so. */
     private Colony colonyNamed(Player p, String owner) {
-        for (Colony c : plugin.allColonies()) if (owner.equalsIgnoreCase(Bukkit.getOfflinePlayer(c.owner).getName())) return c;
+        for (Colony c : plugin.allColonies()) if (owner.equalsIgnoreCase(c.ownerName()) || owner.equalsIgnoreCase(c.id.toString())) return c;
         p.sendMessage(red("No colony is owned by " + owner + "."));
         return null;
     }
@@ -219,7 +219,7 @@ final class Commands implements TabExecutor {
             player.sendMessage(red("Only members of " + here.name + " can see its members."));
             return true;
         }
-        player.sendMessage(Component.text(here.name + ": owner " + Bukkit.getOfflinePlayer(here.owner).getName(), NamedTextColor.GOLD));
+        player.sendMessage(Component.text(here.name + ": owner " + here.ownerName(), NamedTextColor.GOLD));
         here.permissions.members().values().forEach(m -> player.sendMessage(m.name() + " — " + m.rank().title()));
         return true;
     }
@@ -303,9 +303,9 @@ final class Commands implements TabExecutor {
                 Colony c = a.length > 0 ? colonyNamed(p, a[0]) : here(p);
                 if (c == null) { if (a.length == 0) p.sendMessage("You aren't in a colony and don't have one."); return true; }
                 if (!officer(p, c) || !allowed(p, "colony-info")) return true;
-                Block th = c.townHall().block;
+                Block th = c.hall();
                 p.sendMessage(Component.text(c.name, NamedTextColor.GOLD));
-                p.sendMessage("Owner: " + Bukkit.getOfflinePlayer(c.owner).getName());
+                p.sendMessage("Owner: " + c.ownerName());
                 p.sendMessage("Citizens: " + c.colonists.size() + "/" + c.capacity());
                 p.sendMessage(Component.text("Town hall: x=" + th.getX() + " y=" + th.getY() + " z=" + th.getZ(), NamedTextColor.GREEN));
                 if (!dev.minecp.colony.Raids.enabled) p.sendMessage("This colony is unable to be raided");
@@ -374,7 +374,7 @@ final class Commands implements TabExecutor {
                 try { range = Integer.parseInt(a[1]); } catch (NumberFormatException e) { return false; }
                 if (range < 0 || range > CLAIM_RANGE) return false;
                 if (range > Claims.maxSize) { p.sendMessage(red("That range is larger than a colony may be (" + Claims.maxSize + " chunks).")); return true; }
-                if (p.getWorld() != c.townHall().block.getWorld()) { p.sendMessage(red(c.name + " is in another world.")); return true; }
+                if (p.getWorld() != c.world()) { p.sendMessage(red(c.name + " is in another world.")); return true; }
                 boolean add = a[2].equals("true");
                 c.claimByHand(p.getLocation().getBlockX() >> 4, p.getLocation().getBlockZ() >> 4, range, add);
                 plugin.save(c);
@@ -390,7 +390,7 @@ final class Commands implements TabExecutor {
                 p.sendMessage(Component.text("Claim data of chunk at: " + at.getBlockX() + "X " + at.getBlockZ() + "Z", NamedTextColor.DARK_AQUA));
                 p.sendMessage(Component.text("Owner: " + (owner == null ? "none" : owner.name), NamedTextColor.GOLD));
                 for (Colony c : plugin.allColonies()) {
-                    if (c.townHall().block.getWorld() != at.getWorld()) continue;
+                    if (c.world() != at.getWorld()) continue;
                     if (Claims.direct(c, key)) p.sendMessage("Direct claim: " + c.name);
                     for (Hut h : Claims.claimers(c, key))
                         p.sendMessage(c.name + ": " + h.type.title + " at " + h.block.getX() + " " + h.block.getY() + " " + h.block.getZ());
@@ -400,7 +400,7 @@ final class Commands implements TabExecutor {
                 if (a.length != 1) return false;
                 Colony c = colonyNamed(p, a[0]);
                 if (c == null || !officer(p, c)) return true;
-                var world = c.townHall().block.getWorld();
+                var world = c.world();
                 int loaded = 0, forced = 0;
                 java.util.Set<String> tickets = new java.util.TreeSet<>();
                 for (long k : c.claims()) {
@@ -449,7 +449,7 @@ final class Commands implements TabExecutor {
             Colony c = here(p);
             if (c == null) { p.sendMessage("You aren't in a colony and don't have one: /colonies citizens list <owner> [page]."); return true; }
             if (!officer(p, c)) return true;
-            list(p, c, Bukkit.getOfflinePlayer(c.owner).getName(), a.length > 0 ? Integer.parseInt(a[0]) : 1);
+            list(p, c, c.ownerName(), a.length > 0 ? Integer.parseInt(a[0]) : 1);
             return true;
         }
         if (a.length == 0) {
@@ -593,7 +593,7 @@ final class Commands implements TabExecutor {
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, String @NotNull [] args) {
         boolean admin = sender.hasPermission(ADMIN);
         List<String> options = new ArrayList<>();
-        List<String> owners = plugin.allColonies().stream().map(c -> Bukkit.getOfflinePlayer(c.owner).getName()).filter(java.util.Objects::nonNull).toList();
+        List<String> owners = plugin.allColonies().stream().filter(c -> c.owner != null).map(Colony::ownerName).toList();
         List<String> online = Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         String first = args[0];
         switch (args.length) {

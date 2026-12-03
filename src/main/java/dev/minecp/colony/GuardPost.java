@@ -283,7 +283,7 @@ public final class GuardPost {
     private boolean inRange(Location at, Colony colony) {
         if (!at.getWorld().equals(hut.block.getWorld())) return false;
         return colony.claims().contains(Claims.key(at.getBlockX() >> 4, at.getBlockZ() >> 4))
-                || colony.research.effect(Effects.TELESCOPE) > 0 && Colonist.flat(at, colony.townHall().block.getLocation()) <= TELESCOPE_RANGE;
+                || colony.research.effect(Effects.TELESCOPE) > 0 && Colonist.flat(at, colony.hall().getLocation()) <= TELESCOPE_RANGE;
     }
 
     // ---- saving ----------------------------------------------------------------------------------------------------

@@ -23,7 +23,7 @@ class HandClaimsTest {
 
     @Test
     void handClaimsAddAndLetGoOfDirectClaimsOnly() {
-        Colony c = new Colony(UUID.randomUUID(), "Test", origin(), 0);
+        Colony c = Colony.withTownHall(UUID.randomUUID(), "Test", origin(), 0);
         assertTrue(c.claims().contains(Claims.key(4, 4)), "a first chunk");
 
         c.claimByHand(4, 4, 0, false);

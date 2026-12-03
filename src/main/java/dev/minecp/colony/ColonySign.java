@@ -48,7 +48,7 @@ public final class ColonySign {
 
     public static void bind(ItemStack item, Colony c) {
         item.editMeta(m -> {
-            m.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, c.owner.toString());
+            m.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, c.id.toString());
             m.lore(List.of(Component.text("Colony: " + c.name, NamedTextColor.GRAY)));
         });
     }
@@ -70,7 +70,7 @@ public final class ColonySign {
     /** One was just placed at {@code b}. */
     public static void place(Block b, Colony c) {
         Sign s = (Sign) b.getState(false);
-        s.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, c.owner.toString());
+        s.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, c.id.toString());
         s.setWaxed(true);
         s.update(true, false);
         write(b, List.of(c.name));

@@ -58,7 +58,7 @@ public final class MapBorders extends MapRenderer implements Listener {
 
     /** Not by its number alone: after a crash the server can give a number the colony saved to another map. */
     private static boolean isMap(Colony c, int which, MapView map) {
-        Block hall = c.townHall().block;
+        Block hall = c.hall();
         return map.getId() == c.mapIds[which] && map.getScale() == SCALES[which] && hall.getWorld().equals(map.getWorld())
                 && map.getCenterX() == hall.getX() && map.getCenterZ() == hall.getZ();
     }
@@ -67,7 +67,7 @@ public final class MapBorders extends MapRenderer implements Listener {
     private MapView mapOf(Colony c, int which) {
         MapView map = c.mapIds[which] < 0 ? null : Bukkit.getMap(c.mapIds[which]);
         if (map != null && isMap(c, which, map)) return map;
-        Block hall = c.townHall().block;
+        Block hall = c.hall();
         map = Bukkit.createMap(hall.getWorld());
         map.setScale(SCALES[which]);
         map.setCenterX(hall.getX());
