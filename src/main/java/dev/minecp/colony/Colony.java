@@ -245,12 +245,21 @@ public final class Colony {
         return player.equals(owner);
     }
 
-    /** Its owner ({@code name}) steps down (the mod's setOwnerAbandoned): it has no owner from now on, and they stay as an officer. */
-    public void abandon(String name) {
-        UUID was = owner;
+    /**
+     * It has no owner from now on (the mod's setOwnerAbandoned): the old one keeps no rank. {@code keep} (null: nobody)
+     * stays as an officer: the owner abandoning from the founding dialog, or an owner or officer using setAbandoned, as the mod's.
+     */
+    public void abandon(UUID keep, String keepName) {
         owner = null;
         permissions.owner(null);
-        if (was != null) permissions.setRank(was, name, Rank.OFFICER);
+        if (keep != null) permissions.setRank(keep, keepName, Rank.OFFICER);
+    }
+
+    /** {@code player} owns it from now on (the mod's setOwner): the old owner keeps no rank, and the new one's old rank goes. */
+    public void setOwner(UUID player) {
+        permissions.setRank(player, "", Rank.NEUTRAL); // off the member list: the owner isn't on it
+        owner = player;
+        permissions.owner(player);
     }
 
     /** The chunks this colony claims, as {@link Claims#key} values in its town hall's world. */

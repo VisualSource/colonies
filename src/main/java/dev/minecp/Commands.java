@@ -46,7 +46,7 @@ final class Commands implements TabExecutor {
     private static final String ADMIN = "minecp.admin";
     private static final int CITIZENS_ON_PAGE = 9;             // the mod's CommandCitizenList
     private static final int WALK_TICKS = 20 * 60 * 3, CLAIM_RANGE = 10; // the mod's: a walk gives up after 3 minutes; claim's range 0 to 10
-    private static final List<String> COLONY = List.of("info", "addOfficer", "setRank", "raid", "raidhistory", "claim", "claiminfo", "chunkstatus", "reclaimchunks");
+    private static final List<String> COLONY = List.of("info", "addOfficer", "setRank", "setowner", "setAbandoned", "delete", "raid", "raidhistory", "claim", "claiminfo", "chunkstatus", "reclaimchunks");
     private static final List<String> CITIZENS = List.of("list", "info", "kill", "teleport", "walk", "spawnNew", "reload", "modify", "trackPath", "trackPathType");
     private static final List<String> RANKS = List.of("officer", "friend", "neutral", "hostile");
 
@@ -329,6 +329,52 @@ final class Commands implements TabExecutor {
                 if (!c.permissions.setRank(target.getUniqueId(), target.getName(), Rank.OFFICER)) { p.sendMessage(red("That's the owner.")); return true; }
                 plugin.save(c);
                 p.sendMessage(target.getName() + " is now an officer of " + c.name + ".");
+            }
+            case "setowner" -> { // <owner> <player> (CommandChangeOwner): officer command; the player must be online, as the mod's
+                if (a.length != 2) return false;
+                Colony c = colonyNamed(p, a[0]);
+                if (c == null || !officer(p, c)) return true;
+                Player target = Bukkit.getPlayerExact(a[1]);
+                if (target == null) { p.sendMessage(red("No player called " + a[1] + " is online.")); return true; }
+                Colony theirs = plugin.colonyOf(target);
+                if (theirs != null && theirs != c) { p.sendMessage(red(target.getName() + " owns " + theirs.name + " already: a player owns one colony.")); return true; } // ours
+                c.setOwner(target.getUniqueId());
+                plugin.save(c);
+                p.sendMessage("Owner of " + c.name + " changed to " + target.getName() + ".");
+            }
+            case "setAbandoned" -> { // <owner> (CommandSetAbandoned): officer command; an owner or officer using it stays an officer, as the mod's
+                if (a.length != 1) return false;
+                Colony c = colonyNamed(p, a[0]);
+                if (c == null || !officer(p, c)) return true;
+                c.abandon(c.isManager(p.getUniqueId()) ? p.getUniqueId() : null, p.getName());
+                plugin.save(c);
+                p.sendMessage("Owner of " + c.name + " changed to [abandoned]. Its id is " + c.id + ".");
+            }
+            case "delete" -> { // <owner> [keep|destroy] [true] (CommandDeleteColony): officer command, for players only with commands.delete-colony; asks twice, as the mod's
+                if (a.length < 1 || a.length > 3) return false;
+                Colony c = colonyNamed(p, a[0]);
+                if (c == null || !allowed(p, "delete-colony") || !officer(p, c)) return true;
+                String cmd = "/colonies colony delete " + a[0];
+                if (a.length == 1) {
+                    p.sendMessage(Component.text("Delete the buildings of " + c.name + " too? ", NamedTextColor.GRAY)
+                            .append(Component.text("[Keep buildings]", NamedTextColor.DARK_GREEN, net.kyori.adventure.text.format.TextDecoration.BOLD)
+                                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(cmd + " keep")))
+                            .append(Component.text(" "))
+                            .append(Component.text("[Delete buildings]", NamedTextColor.DARK_RED, net.kyori.adventure.text.format.TextDecoration.BOLD)
+                                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(cmd + " destroy"))));
+                    return true;
+                }
+                boolean destroy = a[1].equalsIgnoreCase("destroy");
+                if (!destroy && !a[1].equalsIgnoreCase("keep")) return false;
+                if (a.length == 2) {
+                    p.sendMessage(Component.text("Delete " + c.name + (destroy ? " and its buildings" : "") + "? Its citizens are gone for good. This can't be undone. ", NamedTextColor.GRAY)
+                            .append(Component.text("[Delete it]", NamedTextColor.DARK_RED, net.kyori.adventure.text.format.TextDecoration.BOLD)
+                                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(cmd + " " + a[1] + " true"))));
+                    return true;
+                }
+                if (!a[2].equals("true")) return true; // the mod's: false does nothing
+                plugin.delete(c, p.getName(), destroy);
+                p.sendMessage(c.name + " was deleted.");
             }
             case "setRank" -> { // <owner> <player> <rank> (CommandSetRank, operators)
                 if (a.length != 3) return false;
@@ -624,7 +670,8 @@ final class Commands implements TabExecutor {
             }
             case 4 -> {
                 if (first.equals("member") && args[1].equals("add")) options.addAll(List.of("officer", "friend", "hostile"));
-                else if (first.equals("colony") && (args[1].equals("addOfficer") || args[1].equals("setRank"))) options.addAll(online);
+                else if (first.equals("colony") && (args[1].equals("addOfficer") || args[1].equals("setRank") || args[1].equals("setowner"))) options.addAll(online);
+                else if (first.equals("colony") && args[1].equals("delete")) options.addAll(List.of("keep", "destroy"));
                 else if (first.equals("colony") && args[1].equals("raid")) options.addAll(List.of("now", "tonight"));
                 else if (first.equals("colony") && args[1].equals("claim")) options.addAll(List.of("0", "1", "2", "5", "10"));
             }

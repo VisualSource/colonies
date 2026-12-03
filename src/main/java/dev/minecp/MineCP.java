@@ -384,15 +384,29 @@ public final class MineCP extends JavaPlugin implements Listener {
     }
 
     /**
-     * Deletes a colony (the mod's deleteColony, keeping its buildings: they stand empty): its citizens go, what they and
-     * its jobs carried and its graves held drops, and its land is free.
+     * Deletes a colony (the mod's deleteColony): its citizens go, and what they and its jobs carried and its graves held
+     * drops; its hut blocks go, as the mod's, what their chests held dropping (ours: the mod's are just removed); with
+     * {@code buildings}, its huts' buildings are taken down too (the mod's deconstruct), else they stand empty. Its land is free.
      */
-    void delete(Colony c, String by) {
+    void delete(Colony c, String by, boolean buildings) {
         c.despawn(); // first: serving food and meals go back into their chests
         c.jobs.forEach(Job::dropCarried); // what jobs hold beyond their workers' inventories (a knight's armor, food on its way)
         for (var x : c.colonists) for (ItemStack i : x.takeInventory()) x.location().getWorld().dropItemNaturally(x.location(), i); // citizens' own
         c.graves.forEach(Grave::dropAll); // grave contents only live in the colony
-        getLogger().info("Colony " + c.where() + " deleted by " + by + " (" + c.colonists.size() + " citizens).");
+        for (Hut h : List.copyOf(c.huts)) {
+            if (buildings && h.level > 0 && !h.deconstructed && h.builtStyle != null) {
+                BuildOrder standing = h.built();
+                if (standing != null) for (BuildOrder.Step st : standing.removal().steps) {
+                    var where = st.block().getLocation().toCenterLocation(); // a chest's or rack's items drop first, as the builder's
+                    for (ItemStack i : Job.takeContents(st.block())) where.getWorld().dropItemNaturally(where, i);
+                    st.block().setType(Material.AIR, false);
+                }
+            }
+            var at = h.block.getLocation().toCenterLocation();
+            for (ItemStack i : Job.takeContents(h.block)) at.getWorld().dropItemNaturally(at, i);
+            h.block.setType(Material.AIR);
+        }
+        getLogger().info("Colony " + c.where() + " deleted by " + by + (buildings ? " with its buildings" : "") + " (" + c.colonists.size() + " citizens).");
         colonies.remove(c.id);
         for (Colony o : colonies.values()) o.connections.forget(c.id);
         saves.delete(c.id);
@@ -454,7 +468,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         }
         // The mod's PvP mode: breaking the town hall ends the colony.
         c.tell(p.getName() + " broke the Town Hall: " + c.name + " is lost.");
-        delete(c, p.getName());
+        delete(c, p.getName(), false);
         at.getWorld().dropItemNaturally(at, items.hutItem(Hut.Type.TOWN_HALL));
         p.sendMessage(Component.text(c.name + " was destroyed.", NamedTextColor.YELLOW));
     }

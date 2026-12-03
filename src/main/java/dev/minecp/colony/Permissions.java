@@ -40,7 +40,23 @@ public final class Permissions {
         // The owner can always reach the menus and these settings, whatever was saved (the mod's upgradePermissions).
         if (rank == Rank.OWNER && (action == Action.ACCESS_HUTS || action == Action.MANAGE_HUTS || action == Action.EDIT_PERMISSIONS)) return true;
         if (rank == Rank.NEUTRAL && (action == Action.EDIT_PERMISSIONS || action == Action.TELEPORT_TO_COLONY)) return false; // as the mod
-        return actions.get(rank).contains(action);
+        return actions.get(rank).contains(action) || fullyAbandoned() && !CLOSED_WHEN_ABANDONED.contains(action);
+    }
+
+    /**
+     * What stays closed in a fully abandoned colony: the mod's fullyAbandonedPermissionsFlag leaves out the first four
+     * (it has no map actions, as ours). Ours: messages too, as the mod sends a colony's only to players near it, and
+     * ours go to whoever online may receive them, which would be everyone.
+     */
+    static final Set<Action> CLOSED_WHEN_ABANDONED = EnumSet.of(Action.EDIT_PERMISSIONS, Action.MANAGE_HUTS,
+            Action.TELEPORT_TO_COLONY, Action.RALLY_GUARDS, Action.RECEIVE_MESSAGES);
+
+    /**
+     * Fully abandoned (the mod's): no owner and no officer left. Everyone, of any rank, may then do anything there but
+     * what {@link #CLOSED_WHEN_ABANDONED} keeps closed. Ours is worked out each time; the mod's flag is checked when ranks change.
+     */
+    public boolean fullyAbandoned() {
+        return owner == null && members.values().stream().noneMatch(m -> m.rank() == Rank.OFFICER);
     }
 
     /** Whether {@code p} may do this here; an operator in creative mode gets the mod's OP actions on top of their rank. */

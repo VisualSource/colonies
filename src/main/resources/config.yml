@@ -60,6 +60,8 @@ commands:
   kill-citizens: false
   # /colonies citizens modify, for a colony's owner and officers in creative mode.
   modify-citizens: false
+  # /colonies colony delete, for a colony's owner and officers (MineColonies' canPlayerUseDeleteColonyCommand).
+  delete-colony: false
 
 research:
   # Research a creative player starts is finished at once (as the mod's default).

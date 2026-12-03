@@ -163,7 +163,7 @@ final class Founding implements Listener {
                 pickUpButton(p, at));
         Dialogs.show(p, "You already lead a colony", List.of(Dialogs.text(Component.text("You lead " + own.name + " at " + c.getX() + " " + c.getY() + " " + c.getZ()
                 + ". To found another here, either:")),
-                Dialogs.text(Component.text("Delete it: its citizens are gone for good, and its buildings stand empty.")),
+                Dialogs.text(Component.text("Delete it: its citizens and hut blocks are gone for good, and its buildings stand empty.")),
                 Dialogs.text(Component.text("Abandon it: it goes on without an owner, and you stay on as one of its officers."))), List.of(), buttons, 1);
     }
 
@@ -173,10 +173,10 @@ final class Founding implements Listener {
         Dialogs.show(p, delete ? "Delete colony" : "Abandon colony", List.of(Dialogs.text(Component.text(what, NamedTextColor.RED))), List.of(),
                 List.of(Dialogs.button(plugin, delete ? "Delete it" : "Abandon it", 150, p, () -> plugin.colonyOf(p) == own, (player, view) -> {
                     if (delete) {
-                        plugin.delete(own, player.getName());
+                        plugin.delete(own, player.getName(), false); // the mod's: its buildings stay
                         player.sendMessage(Component.text(own.name + " was deleted.", NamedTextColor.YELLOW));
                     } else {
-                        own.abandon(player.getName());
+                        own.abandon(player.getUniqueId(), player.getName()); // the mod's: they stay as an officer
                         plugin.save(own);
                         plugin.getLogger().info("Colony " + own.where() + " abandoned by " + player.getName() + ".");
                         player.sendMessage(Component.text("You abandoned " + own.name + ". You are one of its officers now.", NamedTextColor.YELLOW));
