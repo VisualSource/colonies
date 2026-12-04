@@ -37,6 +37,7 @@ public final class Lumberjack extends Job {
     private static final int MAX_LEAVES = 600;
     private static final int LEAF_REACH = 4;      // how far past the trunk a leaf still counts as this tree's
     private static final int LEAVES_PER_SWING = 4;
+    private static final int SETTLE = 8;          // ticks for leaves' distance to update after the last log (vanilla's max distance 7, +1)
     private static final BlockFace[] FACES = {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
 
     private enum State { FIND, TO_TREE, CHOP, TO_HUT, REFETCH, SAPLINGS, REPLANT, GATHER }
@@ -46,12 +47,20 @@ public final class Lumberjack extends Job {
     private State state = State.FIND;
     private Block base;           // lowest log of the tree being cut
     private Material logType;     // its wood, for the sapling
-    private List<Block> logs = List.of(); // the tree, bottom up
+    private List<Block> logs = List.of(); // the tree, farthest from its base first
+    private Block resume;         // a tree to go back to first: its walk was cut short (night, rain) or the server restarted mid-tree
     private List<Block> leaves = List.of(); // its natural leaves, cleared after the logs for their saplings
     private int next;             // index into logs, then into leaves
     private boolean onLeaves;
     private final java.util.Map<Block, Long> unreachable = new java.util.HashMap<>(); // a tree it couldn't walk to -> game time it tries it again
     private static final long RETRY_UNREACHABLE = 20 * 60 * 5; // ours: each is skipped 5 minutes (a failed search is a big one)
+
+    /** Night or rain: a walk to the tree cut short is started again afterwards, not taken for an unreachable tree. */
+    @Override
+    public boolean leaveWork(Colonist w) {
+        if (state == State.TO_TREE) { resume = base; state = State.FIND; }
+        return true;
+    }
 
     private void skip(Block tree) {
         unreachable.put(tree, tree.getWorld().getGameTime() + RETRY_UNREACHABLE);
@@ -218,11 +227,15 @@ public final class Lumberjack extends Job {
                     onLeaves = true;
                     next = 0;
                     if (!hut.on(Settings.DEFOLIATE)) leaves = List.of(); // the mod's: the leaves are left to fall on their own
+                    cooldown = SETTLE; // vanilla spreads the logs' loss through the leaves one block a tick
+                    return;
                 }
                 int cleared = 0, ticks = 0;
                 while (next < leaves.size() && cleared < LEAVES_PER_SWING) {
                     Block leaf = leaves.get(next++);
                     if (!Tag.LEAVES.isTagged(leaf.getType())) continue; // decayed or gone already
+                    // ours: a neighbouring tree's log still holds it; clearing it would leave that tree a bare trunk it never cuts
+                    if (leaf.getBlockData() instanceof Leaves l && l.getDistance() < l.getMaximumDistance()) continue;
                     ticks += breakTicks(leaf, leafTool(), skill(0)); // each leaf's mining time
                     chop(leaf, leafTool(), w);
                     cleared++;
@@ -351,6 +364,10 @@ public final class Lumberjack extends Job {
         int r = radius();
         int x0 = zone ? Math.min(zoneA.getX(), zoneB.getX()) : hutBlock.getX() - r, x1 = zone ? Math.max(zoneA.getX(), zoneB.getX()) : hutBlock.getX() + r;
         int z0 = zone ? Math.min(zoneA.getZ(), zoneB.getZ()) : hutBlock.getZ() - r, z1 = zone ? Math.max(zoneA.getZ(), zoneB.getZ()) : hutBlock.getZ() + r;
+        Block back = resume;
+        resume = null;
+        List<Block> again = back != null && Tag.LOGS.isTagged(back.getType()) ? tree(back) : null;
+        if (again != null) { pick(back, again); return true; }
         Set<Block> bases = new LinkedHashSet<>();
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             if (!world.isChunkLoaded(x >> 4, z >> 4)) continue; // the mod's: trees in loaded chunks only
@@ -366,26 +383,29 @@ public final class Lumberjack extends Job {
         for (Block b : sorted) {
             List<Block> tree = tree(b);
             if (tree == null) continue;
-            base = b;
-            logs = tree;
-            leaves = leavesOf(tree);
-            next = 0;
-            onLeaves = false;
-            logType = b.getType();
+            pick(b, tree);
             return true;
         }
         return false;
     }
 
+    private void pick(Block b, List<Block> tree) {
+        base = b;
+        logs = tree;
+        leaves = leavesOf(tree);
+        next = 0;
+        onLeaves = false;
+        logType = b.getType();
+    }
+
     /** Natural leaves connected to the tree's logs, within a few blocks of them (not the neighbours' canopy). */
     private static List<Block> leavesOf(List<Block> logs) {
-        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, lowY = Integer.MAX_VALUE;
         for (Block l : logs) {
             minX = Math.min(minX, l.getX()); maxX = Math.max(maxX, l.getX());
             minZ = Math.min(minZ, l.getZ()); maxZ = Math.max(maxZ, l.getZ());
-            maxY = Math.max(maxY, l.getY());
+            maxY = Math.max(maxY, l.getY()); lowY = Math.min(lowY, l.getY());
         }
-        int lowY = logs.getFirst().getY();
         Set<Block> seen = new LinkedHashSet<>();
         ArrayDeque<Block> todo = new ArrayDeque<>();
         for (Block l : logs) for (BlockFace f : FACES) todo.add(l.getRelative(f));
@@ -402,7 +422,10 @@ public final class Lumberjack extends Job {
         return list;
     }
 
-    /** The connected logs from {@code base}, bottom up, or null if it isn't a natural tree. */
+    /**
+     * The connected logs from {@code base}, farthest first, or null if it isn't a natural tree. The mod's order (Tree's
+     * woodBlocks, sorted by distance and taken from the far end): the base goes last, so a tree left half cut is still found.
+     */
     private static List<Block> tree(Block base) {
         Set<Block> seen = new LinkedHashSet<>();
         ArrayDeque<Block> todo = new ArrayDeque<>(List.of(base));
@@ -420,7 +443,7 @@ public final class Lumberjack extends Job {
         }
         if (leaves < MIN_LEAVES) return null;
         List<Block> list = new ArrayList<>(seen);
-        list.sort(Comparator.comparingInt(Block::getY));
+        list.sort(Comparator.comparingDouble((Block l) -> l.getLocation().distanceSquared(base.getLocation())).reversed());
         return list;
     }
 
@@ -431,6 +454,8 @@ public final class Lumberjack extends Job {
             dev.minecp.colony.ColonyStore.putLocation(s, "zone-a", zoneA.getLocation());
             dev.minecp.colony.ColonyStore.putLocation(s, "zone-b", zoneB.getLocation());
         }
+        Block tree = resume != null ? resume : state == State.TO_TREE || state == State.CHOP || state == State.REFETCH ? base : null;
+        if (tree != null) dev.minecp.colony.ColonyStore.putLocation(s, "tree", tree.getLocation()); // the mod's job saves its tree too
     }
 
     @Override
@@ -439,5 +464,7 @@ public final class Lumberjack extends Job {
         var a = dev.minecp.colony.ColonyStore.getLocation(s, "zone-a");
         var b = dev.minecp.colony.ColonyStore.getLocation(s, "zone-b");
         if (a != null && b != null) { zoneA = a.getBlock(); zoneB = b.getBlock(); }
+        var tree = dev.minecp.colony.ColonyStore.getLocation(s, "tree"); // older saves have none
+        if (tree != null) resume = tree.getBlock();
     }
 }

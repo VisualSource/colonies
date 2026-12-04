@@ -499,6 +499,8 @@ public final class MineCP extends JavaPlugin implements Listener {
         }
         if (items.isColonyMap(held)) {
             e.setCancelled(true);
+            Integer last = mapClicks.put(p.getUniqueId(), getServer().getCurrentTick());
+            if (last != null && getServer().getCurrentTick() - last <= MAP_CLICK_GAP) return; // still held down: one switch per click
             if (!mayAccess(p, c)) return;
             var map = mapBorders.next(c, held);
             p.getInventory().setItemInMainHand(items.colonyMap(c, map).asQuantity(held.getAmount()));
@@ -517,6 +519,10 @@ public final class MineCP extends JavaPlugin implements Listener {
         if (!mayAccess(p, c)) return;
         menus.hut(p, c, hut);
     }
+
+    /** Ours: a held right-click repeats every 4 ticks, which would flip a Colony Map back and forth; the button must be let go first. */
+    private static final int MAP_CLICK_GAP = 6;
+    private final Map<UUID, Integer> mapClicks = new HashMap<>(); // each player's last right-click of a hut with a Colony Map, by server tick
 
     /** Hut menus, citizens and the clipboard and scroll need ACCESS_HUTS; says so if not. */
     private boolean mayAccess(Player p, Colony c) {
