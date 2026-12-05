@@ -26,6 +26,7 @@ public final class Grave implements InventoryHolder {
     public final String name, job; // who lies here, for the undertaker's named grave
     final int skin;                // for a citizen the undertaker brings back
     public final Inventory items;
+    String citizen;                // the citizen as saved (YAML), for the undertaker; null in graves from before v1.3.0
     public boolean reserved;       // an undertaker is working on it (not saved: the undertaker saves its grave)
     int timer = DECAY_TICKS;
     boolean decayed;

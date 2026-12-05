@@ -38,6 +38,7 @@ Do these first, because they are committed but have never been run in game.
 - [ ] Saving (#13): a colony saved before this update loads with its owner, town hall and claims as before. (Load and re-save checked on a headless server, 2026-12-02: same file, owner = file id, center = its town hall, officers and town hall settings kept; a colony in a missing world is skipped and its file left alone.)
 - [x] `/colonies colony info` shows the colony. `/colonies colony claiminfo` on a border chunk names A's colony.
 - [x] `/colonies resetsupplies B` lets B take a camp again.
+- [ ] New commands: `/colonies colony list` shows every colony; clicking a name shows its info. `/colonies whereami` inside and outside the border, `whoami` as A and as B (no colony). `/colonies home` is refused until `commands.home-teleport` is on, then lands by the town hall. As A, `getRanks B` lists B's ranks. `colony canSpawnRaiders <you> false`: `colony info` says it can't be raided and no raid comes at night; `true` and a restart keep it. `/colonies help` shows two clickable links.
 
 ## 3. Citizens and growth
 
@@ -55,6 +56,7 @@ Do these first, because they are committed but have never been run in game.
 - [ ] Health: a citizen loses at most 4 health per hit, heals over time, and is moved out when stuck in a wall.
 - [x] Death: a grave appears. Its inventory can be opened. It turns mossy, then goes away.
 - [ ] `citizens walk`, `teleport`, `reload` and `trackPath` each do what they say.
+- [ ] Citizen numbers: note `/colonies citizens list`, kill citizen #1 with `citizens kill`. The others keep their numbers; the next citizen to move in takes #1.
 
 ## 4. Permissions and claims
 
@@ -95,8 +97,13 @@ Do these first, because they are committed but have never been run in game.
 For each job: hire a worker, give it tools, and check that it works, asks for what it needs, and stores its output.
 
 - [x] Lumberjack, with the scepter's area and replanting.
+- [ ] Lumberjack again: with Defoliate on in a dense forest, neighbouring trees keep their leaves and get cut later; it cuts from the top down; restart mid-tree and it goes back to the same tree.
+- [ ] Lumberjack trips: it cuts a few small trees before going home (32 blocks, trees and plantings counted). Add oak sapling to its Sapling list: it leaves oaks standing and sends oak saplings to the warehouse.
 - [ ] Farmer and fields, with the scarecrow and each crop.
+- [ ] Farmer crafting: teach it a hay bale; order carved pumpkins (give it shears) and mud (water bottles in its chest) from a postbox.
+- [ ] Lumberjack: huge mushrooms, crimson and warped fungi (also in the Nether) and a mangrove get cut, caps and all, and replanted. Order stripped logs and wood from a postbox: it makes them between trees, with an axe.
 - [ ] Miner, through levels and shafts.
+- [ ] Miner: break a few ladders in the middle of its shaft. It puts them back, top down, before going on.
 - [ ] Quarrier, with the simple and medium quarry.
 - [ ] Fisherman.
 - [ ] Composter, using barrels and making compost.
@@ -104,19 +111,23 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 - [ ] Flower Shop, with composted dirt.
 - [ ] Beekeeper, with the hive tool.
 - [ ] All five herders.
+- [ ] A herder leaves drops on the ground for a while after a kill (it picks them up 1 time in 10 every 4 s).
 - [ ] Stable, with cavalry horses.
 - [ ] Nether Mine: a trip, the supplies it asks for, the finds it brings back, and the food on its menu.
 
 ## 8. Crafter jobs
 
 - [ ] Teach a crafter a recipe. The recipe limit follows the hut level. Recipes outside its kind are refused.
-- [ ] Each crafter makes what its entry says: Cook, Sawmill, Stonemason, Stone Smeltery, Blacksmith, Smeltery, Mechanic, Bakery, Fletcher, Dyer, Glassblower, Crusher, Concrete Mixer, Sifter (with meshes), Alchemist and Enchanter. They use furnaces where the entry says so.
+- [ ] Each crafter makes what its entry says: Cook, Sawmill, Stonemason, Stone Smeltery, Blacksmith, Smeltery, Mechanic, Bakery, Chef's Kitchen, Fletcher, Dyer, Glassblower, Crusher, Concrete Mixer, Sifter (with meshes), Alchemist and Enchanter. They use furnaces where the entry says so.
+- [ ] Concrete Mixer: it fetches a stack of powder per trip, not a few.
+- [ ] Chef's Kitchen: craft its hut (smoker in the middle) and build it. Teach it cooked beef (furnace list) and mushroom stew; bread and cake aren't offered. A food request from the Cook's Hut is cooked in its furnaces. While it cooks beef, it doesn't eat the raw or cooked beef in its chest.
 
 ## 9. Education and research
 
 - [ ] School: children sit at seats and take recess.
 - [ ] Library: students study with paper, with books and with nothing. Intelligence rises, capped by happiness. The odds are the mod's, as decided.
 - [x] University: start research, check the costs are taken, and that research finishes after its time. Unlocked buildings and effects apply, for example a hut that research unlocks becomes craftable.
+- [ ] University level 2 hires 2 researchers. With 3 researches started, 2 move on at a time; the menu shows the researchers.
 
 ## 10. Military and raids
 
@@ -129,6 +140,9 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 - [ ] Gatehouse and gates: iron and wooden gates open for citizens. Raiders break wooden gates, as the Gates entry says.
 - [ ] Raids: `/colonies colony raid A now` with each raid type, both land and ship. Raiders come, guards fight, buildings may be damaged, and `raidhistory` records it. Try `tonight` too.
 - [ ] Mercenaries can be hired.
+- [ ] Druids throw potions for a player a zombie hit within the last 30 s.
+- [ ] Undo the Ranger research with a ranger tower unfilled: auto hiring doesn't put a ranger there.
+- [ ] Guards called by a scroll reappear at their hut when it ends, not walking back.
 
 ## 11. Health, sickness and the graveyard
 
@@ -138,6 +152,8 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 - [ ] Healer's food: put carrots and potatoes in the Hospital chest and let the healer get hungry. It eats something else, not them.
 - [ ] Cure timing: a sick citizen that has waited a while in a hospital bed holds its cure items for a full minute after the healer brings them, not at once.
 - [ ] Graveyard: the undertaker digs graves and can bring a citizen back. The Mystical Site raises the undertaker's cap.
+- [ ] A revived citizen has the skills and happiness it died with (compare `citizens info` before and after), but no job or home until it is given new ones.
+- [ ] Sick or hurt: a sick worker goes by its own work hut first, then to the Hospital.
 
 ## 12. Colony connections
 
@@ -152,6 +168,7 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 
 - [ ] Declare war by setting the other colony's owner hostile. The strength check holds: you can attack a colony at most twice as strong as yours.
 - [ ] Enter the enemy's land with guards that follow or rally to you. You may break and place there, and the guards of both colonies fight.
+- [ ] A worker mining a block that needs a tool takes about 12.5 s per block (a builder about 6 s).
 - [ ] Break the enemy's Town Hall. Breaking takes time, the colony is warned, and finishing ends that colony.
 - [ ] Set `pvp.enabled: false` again and check that none of the above works any more.
 
@@ -162,5 +179,5 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 
 ## 15. Saving
 
-- [x] Restart the server mid-game, with builds, trips, research and raids in progress. Everything comes back as it was, except what the parity notes say isn't kept, such as the tavern's visitor timer.
+- [x] Restart the server mid-game, with builds, trips, research and raids in progress. Everything comes back as it was, except what the parity notes say isn't kept. Also kept now: a tavern's time to its next visitor, a hurt visitor's health, academy sparring partners, the Miner's last tunnel, citizen numbers.
 - [ ] `/colonies forceunloadchunks`, then return to the colony. Citizens and huts come back and carry on working.

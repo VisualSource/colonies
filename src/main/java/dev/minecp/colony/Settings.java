@@ -114,7 +114,7 @@ public final class Settings {
     private static final Setting RECIPE = words(RECIPE_MODE, "Recipe to use when several make it (most in warehouse: research)", "PRIORITY", "MAX_STOCK");
     /** The huts with the mod's recipe mode (BuildingModules' crafter settings): crafters that can be taught, and the crusher's and nether mine's. */
     private static final java.util.Set<Hut.Type> RECIPE_HUTS = java.util.EnumSet.of(Hut.Type.PLANTATION, Hut.Type.SAWMILL, Hut.Type.STONEMASON, Hut.Type.STONE_SMELTERY,
-            Hut.Type.BLACKSMITH, Hut.Type.MECHANIC, Hut.Type.GLASSBLOWER, Hut.Type.BAKER, Hut.Type.FLETCHER, Hut.Type.DYER, Hut.Type.CONCRETE_MIXER, Hut.Type.CRUSHER, Hut.Type.NETHER_WORKER);
+            Hut.Type.BLACKSMITH, Hut.Type.MECHANIC, Hut.Type.GLASSBLOWER, Hut.Type.BAKER, Hut.Type.KITCHEN, Hut.Type.FLETCHER, Hut.Type.DYER, Hut.Type.CONCRETE_MIXER, Hut.Type.CRUSHER, Hut.Type.NETHER_WORKER);
 
     /** The settings a hut of this type has, in menu order. */
     public static List<Setting> of(Hut.Type t) {
@@ -157,7 +157,7 @@ public final class Settings {
             case CRUSHER -> List.of(choice(CRUSHER_MODE, "Crush each day", org.bukkit.Material.GRAVEL, org.bukkit.Material.SAND,
                             org.bukkit.Material.CLAY, org.bukkit.Material.CLAY_BALL, org.bukkit.Material.BONE_MEAL,
                             org.bukkit.Material.COBBLESTONE, org.bukkit.Material.TUFF),
-                    number(DAILY_LIMIT, "How many a day (0: only what huts ask for)", 0, 0, 4096));
+                    number(DAILY_LIMIT, "How many a day (0: only what huts ask for)", 0, 0, Integer.MAX_VALUE));
             // ours: the mod picks the guard type with its hiring modules (knight, ranger, druid), here a choice
             case GUARD_TOWER -> TOWER;
             case BARRACKS_TOWER -> BARRACKS_TOWER;

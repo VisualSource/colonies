@@ -36,6 +36,7 @@ public final class Builder extends Job {
     // The mod's (EntityAIStructureBuilder.walkToConstructionSite):
     private static final double REACH = 5;        // places anything within 5 blocks across, at any height
     private static final double CLOSE = 4;        // PathJobMoveCloseToXNearY: walks to within 4 of the block (the mod: dx+dy+dz)
+    private static final double SPEED_BUFF = 0.5; // builder SPEED_BUFF_0: it mines in half the time
     // Ours, not the mod's:
     private static final double LONG_REACH = 12;  // fallback when no walkable spot is near the block
     private int breaking; // ticks of mining what this step cleared
@@ -422,7 +423,7 @@ public final class Builder extends Job {
         Tool convert = step.convertWith();
         if (convert != null) wear(convert, w); // flattened or tilled where it lies
         else if (!b.isEmpty()) { // clear whatever is in the way, into its inventory
-            breaking += breakTicks(b, toolFor(b.getType()), skill(1)); // the mod's mining time, with its athletics
+            breaking += (int) (breakTicks(b, toolFor(b.getType()), skill(1)) * SPEED_BUFF); // the mod's mining time, with its athletics, halved
             gather(takeContents(b), w); // emptied first, or its contents would be lost
             Block other = otherPart(b); // read before b goes
             gather(breakWith(toolFor(b.getType()), b, w), w);

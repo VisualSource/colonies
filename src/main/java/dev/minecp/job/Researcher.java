@@ -38,9 +38,10 @@ public final class Researcher extends Job {
     @Override
     public List<Component> info(Colony c) {
         var on = c.research.inProgress();
+        int here = c.research.researchers(hut);
         return List.of(Component.text(hut.level == 0 ? "The researcher starts once level 1 is built."
-                : on.isEmpty() ? "Nothing to study: start a research." : "Studying up to " + hut.level + " researches at a time (more with each level).",
-                NamedTextColor.GRAY));
+                : on.isEmpty() ? "Nothing to study: start a research." : here + " researcher" + (here == 1 ? "" : "s") + " here, each moving one research on ("
+                + hut.level + " at this level).", NamedTextColor.GRAY));
     }
 
     @Override

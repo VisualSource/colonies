@@ -179,6 +179,7 @@ public final class Colony {
     public final Attackers attackers = new Attackers(this);
     public final dev.minecp.research.Studies research = new dev.minecp.research.Studies(this);
     public ClaimMap claimMap; // every colony's claims, set by the plugin: raids don't spawn on another colony's land
+    public boolean raidable = true; // canSpawnRaiders: an admin can keep raids off one colony; saved
     public long founded; // when, in ms: where two colonies' buildings claim the same chunk, the older one keeps it
     public Runnable onClaimsChanged = () -> {}; // the plugin re-reads every colony's claims
     /** What the colony reports as it grows, for advancements; the plugin sets it. */
@@ -444,8 +445,17 @@ public final class Colony {
         return c;
     }
 
+    /** The lowest citizen number no citizen has (the mod reuses a dead citizen's id the same way). */
+    int freeNumber() {
+        for (int n = 1; ; n++) {
+            int k = n;
+            if (colonists.stream().noneMatch(c -> c.number == k)) return n;
+        }
+    }
+
     /** {@code c} becomes a citizen (a starting citizen, a newborn, or a recruited visitor). */
     void join(Colonist c) {
+        if (c.number == 0) c.number = freeNumber();
         colonists.add(c);
         reindexWorkers();
         c.setStatus("Unemployed");
@@ -748,6 +758,7 @@ public final class Colony {
         boolean promoted = false;
         for (Job j : jobs) {
             if (worker(j) != null || !canHire(j) || !autoAssigns(j.hut, Settings.AUTO_HIRING)) continue;
+            if (j instanceof dev.minecp.job.Guard g && !g.typeResearched()) continue; // the mod's: no auto-hiring without its research
             Job trainee = j instanceof dev.minecp.job.Guard g && Settings.has(g.hut.type, Settings.HIRE_TRAINEE) && g.hut.on(Settings.HIRE_TRAINEE) ? mostSkilled(g::trainedBy, g.skills()[0]) : null;
             if (trainee != null) {
                 j.worker = trainee.worker;
@@ -1057,7 +1068,7 @@ public final class Colony {
         if (colonyTick % 20 == 0) requests.refresh(); // who fills what each hut is waiting for
         if (colonyTick % 20 == 0) for (Job j : jobs) j.everySecond();
         if (colonyTick % WAYPOINT_CHECK == 0) checkWaypoint();
-        if (colonyTick % 20 == 0) for (Hut h : huts) if (h.post != null) h.post.checkFollow();
+        if (colonyTick % 20 == 0) for (Hut h : huts) if (h.post != null) h.post.checkFollow(this);
         if (colonyTick % 20 == 0) connections.tick();
         if (colonyTick % 20 == 0) attackers.everySecond();
         if (colonyTick % 20 == 0) visitors.everySecond();
@@ -1286,8 +1297,7 @@ public final class Colony {
 
     /** The undertaker brought {@code g}'s citizen back: a citizen again where the grave was, mourned no more. */
     public void revive(Grave g) {
-        Colonist c = new Colonist(UUID.randomUUID(), g.name, g.skin, g.block.getLocation().toCenterLocation());
-        c.skills.roll((int) happiness.overall() * 2); // ours: rolled again, as a new citizen (the mod keeps them)
+        Colonist c = revived(g);
         for (Colonist o : colonists) { // no more mourning for them, today or tomorrow
             int i = o.mourns.indexOf(g.name);
             if (i < 0) continue;
@@ -1297,6 +1307,30 @@ public final class Colony {
         join(c);
         tell(g.name + " was brought back to life by the undertaker!");
         milestones.resurrected();
+    }
+
+    /**
+     * The grave's citizen as it died, its skills, happiness and the rest kept; as the mod's onResurrect, without its
+     * job or home, at full health, and numbered anew. A grave from before graves kept citizens gives a new one.
+     */
+    private Colonist revived(Grave g) {
+        Location at = g.block.getLocation().toCenterLocation();
+        if (g.citizen != null) {
+            var y = new org.bukkit.configuration.file.YamlConfiguration();
+            try {
+                y.loadFromString(g.citizen);
+                Colonist c = ColonyStore.loadCitizen(y, UUID.randomUUID().toString(), this, at);
+                c.home = null;
+                c.number = 0;
+                c.health = Colonist.MAX_HEALTH;
+                return c;
+            } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+                log.warning(where() + ": " + g.name + "'s grave has an unreadable citizen; bringing back a new one. " + e.getMessage());
+            }
+        }
+        Colonist c = new Colonist(UUID.randomUUID(), g.name, g.skin, at);
+        c.skills.roll((int) happiness.overall() * 2);
+        return c;
     }
 
     public Grave graveAt(Block b) {

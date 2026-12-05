@@ -50,7 +50,7 @@ public final class Miner extends Job {
     private static final int BLOCK_STOCK = 64, LADDER_STOCK = 16; // ours, of cobblestone and the fill block: the mod requests 32 cobblestone and 10 ladders at a time
     private static final int DELIVER_AT = 256;     // ours: loot carried before a trip up
     private static final int SHAFT_BASE_DEPTH = 8;  // the mod's: a shaft this close to the world's bottom counts as reaching it
-    private static final double LUCKY_CHANCE = 0.01; // the mod's luckyBlockChance default: 1% of the stone it mines
+    public static int luckyChance = 1; // config.yml's miner.lucky-ore-chance, the mod's luckyBlockChance: percent of the stone it mines (0 to 100)
     // The mod's ore chance blocks (forge:stone, base_stone_overworld and base_stone_nether), as vanilla blocks.
     private static final Set<Material> LUCKY_BLOCKS = EnumSet.of(Material.STONE, Material.GRANITE, Material.DIORITE,
             Material.ANDESITE, Material.POLISHED_GRANITE, Material.POLISHED_DIORITE, Material.POLISHED_ANDESITE, Material.DEEPSLATE,
@@ -110,7 +110,7 @@ public final class Miner extends Job {
     private BlockFace facing;    // from the wall the ladder hangs on toward the shaft
     BuildOrder order;            // a level or node being dug and built
     private Node orderNode;      // null while that is a level
-    private Node lastNode;       // the node dug last, for the random pick (not saved: the oldest open node comes first again)
+    private Node lastNode;       // the node dug last, for the random pick; saved
     private int orderDepth;
     private Tool neededTool;
     private boolean delivering;
@@ -263,6 +263,7 @@ public final class Miner extends Job {
             delivering = false;
         }
         w.setStatus("Miner: working");
+        if (repairLadder(w)) return;
         if (order != null) { workOrder(w); return; }
         int last = lastLadder();
         if (last < w.location().getWorld().getMinHeight() + SHAFT_BASE_DEPTH) colony.milestones.deepMine();
@@ -301,6 +302,25 @@ public final class Miner extends Job {
             data.setFacing(facing);
             place(w, nextLadder, data, Material.LADDER);
         }
+    }
+
+    /**
+     * The mod's repairLadder, before any other work: where the spot under the lowest ladder is neither solid nor a ladder
+     * (a ladder broken off, or a cave), it puts the cobblestone backing and a ladder there, a block at a time, so a broken
+     * column is mended from the top down. @return true while it is at it.
+     */
+    private boolean repairLadder(Colonist w) {
+        Block next = ladderAt(lastLadder() - 1);
+        if (next.getType().isSolid() || next.getY() < next.getWorld().getMinHeight()) return false;
+        Block back = cobbleAt(next.getY());
+        if (!back.getType().isSolid()) { fill(w, back, Material.COBBLESTONE); return true; }
+        if (!next.isEmpty() && !next.isLiquid() && !next.isReplaceable()) { mine(w, next); return true; }
+        if (!supply(w, Material.LADDER, LADDER_STOCK)) return true;
+        if (!near(w, next)) return true;
+        Ladder data = (Ladder) Material.LADDER.createBlockData();
+        data.setFacing(facing);
+        place(w, next, data, Material.LADDER);
+        return true;
     }
 
     /** Puts {@code m} at {@code b}, digging out what is there first (keeping its drops). */
@@ -614,7 +634,7 @@ public final class Miner extends Job {
     /** The mod's lucky ore: mining stone may also turn up an ore block, 1% of the time, more with research. @return it, or null. */
     private Material luckyOre(Material mined) {
         var rnd = ThreadLocalRandom.current();
-        if (!LUCKY_BLOCKS.contains(mined) || rnd.nextDouble() >= LUCKY_CHANCE * (1 + colony.research.effect(Effects.MORE_ORES))) return null;
+        if (!LUCKY_BLOCKS.contains(mined) || rnd.nextDouble() * 100 >= luckyChance * (1 + colony.research.effect(Effects.MORE_ORES))) return null;
         int kinds = LUCKY_KINDS[Math.min(hut.level, Hut.MAX_LEVEL)], total = 0;
         for (int i = 0; i < kinds; i++) total += LUCKY_WEIGHTS[i];
         if (total == 0) return null;
@@ -685,6 +705,8 @@ public final class Miner extends Job {
             s.set("levels." + i + ".nodes", l.nodes.values().stream()
                     .map(n -> n.x + "," + n.z + "," + n.px + "," + n.pz + "," + n.style.name() + "," + n.done).toList());
         }
+        for (Level l : levels) if (lastNode != null && l.nodes.get(key(lastNode.x, lastNode.z)) == lastNode)
+            s.set("last-node", List.of(l.depth, lastNode.x, lastNode.z));
     }
 
     @Override
@@ -703,5 +725,7 @@ public final class Miner extends Job {
             }
             levels.add(l);
         }
+        List<Integer> last = s.getIntegerList("last-node");
+        if (last.size() == 3) for (Level l : levels) if (l.depth == last.get(0)) lastNode = l.nodes.get(key(last.get(1), last.get(2)));
     }
 }

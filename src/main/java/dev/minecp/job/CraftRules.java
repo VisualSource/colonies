@@ -155,12 +155,22 @@ public final class CraftRules {
 
     // the mod's plantation tags: books, paper and sugar made; anything made from bamboo
     static final Rule PLANTATION_TAGS = new Rule(of(Material.BOOK, Material.PAPER, Material.SUGAR, Material.WRITABLE_BOOK), NONE, of(Material.BAMBOO), NONE);
+    // the mod's farmer tags (its composted dirt has no stand-in here; forge:seeds are the four vanilla seeds)
+    static final Rule FARMER_TAGS = new Rule(of(Material.HAY_BLOCK, Material.WHEAT_SEEDS, Material.MELON_SEEDS, Material.PUMPKIN_SEEDS,
+            Material.BEETROOT_SEEDS, Material.MELON, Material.COARSE_DIRT, Material.FERMENTED_SPIDER_EYE, Material.GLISTERING_MELON_SLICE,
+            Material.MUD_BRICKS, Material.PACKED_MUD, Material.MUDDY_MANGROVE_ROOTS), NONE, of(Material.HAY_BLOCK, Material.SHORT_GRASS, Material.FERN), NONE);
     static final Rule MECHANIC_TAGS = new Rule(MECHANIC_PRODUCT, of(Material.SPECTRAL_ARROW, Material.HAY_BLOCK, Material.LEAD),
             MECHANIC_INGREDIENT, NONE);
 
     // Its product tag lists only the mod's own foods; its own recipes make bread, cake, cookies and pumpkin pie (Hut.Type.BAKER).
     static final Rule BAKER_TAGS = new Rule(NONE, of(Material.BREAD, Material.CAKE, Material.COOKIE, Material.PUMPKIN_PIE,
             Material.PACKED_MUD), of(Material.WHEAT), NONE);
+
+    // the mod's cook tags (crafting_cook, the Kitchen's): its products are all the mod's own foods; minecraft:fishes and the
+    // vanilla items of cook_ingredient (its milk and water bottles have no stand-in); not bread, cake, cookies, pumpkin pie, or wheat
+    static final Rule COOK_TAGS = new Rule(NONE, of(Material.BREAD, Material.CAKE, Material.COOKIE, Material.PUMPKIN_PIE),
+            any(tagged(Tag.ITEMS_FISHES), of(Material.BEEF, Material.MUTTON, Material.CHICKEN, Material.PORKCHOP, Material.RABBIT, Material.POTATO,
+                    Material.KELP, Material.DRIED_KELP, Material.DRIED_KELP_BLOCK, Material.EGG, Material.MILK_BUCKET)), of(Material.WHEAT));
 
     static final Rule FLETCHER_TAGS = new Rule(of(Material.STRING, Material.MOSS_CARPET), of(Material.BOOK, Material.ITEM_FRAME),
             any(tagged(Tag.LEAVES, Tag.WOOL), of(Material.STRING, Material.RABBIT_HIDE, Material.LEATHER, Material.FISHING_ROD)), DYES);
@@ -210,11 +220,32 @@ public final class CraftRules {
         return tags != null ? tags : out.name().endsWith("MINECART") || out == Material.HOPPER;
     };
 
+    /** The Farmer (BuildingFarmer.CraftingModule): only what its tags allow (the mod's farmer_product and _ingredient). */
+    static final Predicate<Recipe> FARMER = r -> crafting(r) && Boolean.TRUE.equals(FARMER_TAGS.decide(r));
+
     /** The Plantation (BuildingPlantation.CraftingModule): only what its tags allow (the mod's plantation_product and _ingredient). */
     public static final Predicate<Recipe> PLANTATION = r -> crafting(r) && Boolean.TRUE.equals(PLANTATION_TAGS.decide(r));
 
     /** The Bakery (BuildingBaker): crafting recipes its tags allow (anything else made from wheat). */
     public static final Predicate<Recipe> BAKER = r -> crafting(r) && Boolean.TRUE.equals(BAKER_TAGS.decide(r));
+
+    /** Food a citizen eats as it is, not raw food waiting to be cooked (the mod's FoodUtils.EDIBLE). */
+    static boolean edible(Material m) {
+        return m.isEdible() && !dev.minecp.citizen.Food.cooked().containsKey(m);
+    }
+
+    /**
+     * The Kitchen (BuildingKitchen's crafting and smelting modules): its tags, else crafting what is food or smelts into
+     * food, and smelting into food.
+     */
+    public static final Predicate<Recipe> KITCHEN = r -> {
+        boolean crafting = crafting(r);
+        if (!crafting && !(r instanceof FurnaceRecipe)) return false;
+        Boolean tags = COOK_TAGS.decide(r);
+        if (tags != null) return tags;
+        Material out = r.getResult().getType();
+        return edible(out) || crafting && dev.minecp.citizen.Food.cooked().containsKey(out);
+    };
 
     /** The Fletcher (BuildingFletcher): its tags, else arrows and leather armor. */
     public static final Predicate<Recipe> FLETCHER = r -> {

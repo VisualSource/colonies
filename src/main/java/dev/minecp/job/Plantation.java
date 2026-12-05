@@ -470,6 +470,7 @@ public final class Plantation extends Crafter {
                 at.getWorld().playSound(at.getLocation(), Sound.ITEM_CROP_PLANT, SoundCategory.BLOCKS, 1, 1);
             }
             case CLEAR -> {
+                cooldown += breakTicks(at, Tool.forBlock(at.getType(), false), skill(0)); // the mod's mining time, with its strength
                 gather(breakWith(Tool.forBlock(at.getType(), false), at, w), w);
                 at.setType(empty);
             }
@@ -479,6 +480,7 @@ public final class Plantation extends Crafter {
                     Block end = at;
                     while (k.grown(end.getRelative(0, dir, 0))) end = end.getRelative(0, dir, 0);
                     for (Block b = end; ; b = b.getRelative(0, -dir, 0)) {
+                        cooldown += breakTicks(b, k.tool(), skill(0));
                         gather(breakWith(k.tool(), b, w), w);
                         b.setType(empty, false);
                         if (b.equals(at)) break;
@@ -486,6 +488,7 @@ public final class Plantation extends Crafter {
                     Block stump = at.getRelative(0, -dir, 0);
                     if (stump.getType().name().endsWith("_PLANT")) stump.setType(k.planted, false); // a vine's middle becomes its tip again
                 } else {
+                    cooldown += breakTicks(at, k.tool(), skill(0));
                     gather(breakWith(k.tool(), at, w), w);
                     if (at.getType() == Material.TALL_SEAGRASS && at.getRelative(BlockFace.UP).getType() == Material.TALL_SEAGRASS) at.getRelative(BlockFace.UP).setType(empty, false);
                     at.setType(empty, false);

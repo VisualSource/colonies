@@ -183,7 +183,8 @@ public final class Sifter extends Job {
     /** Keeps what it sifts and a few meshes; what it finds goes to the warehouse. */
     @Override
     int keep(ItemStack item) {
-        if (Mesh.of(item) != null) return KEEP_MESHES;
+        Mesh mesh = Mesh.of(item);
+        if (mesh != null) return Math.max(0, KEEP_MESHES - inChest(i -> Mesh.of(i) != null && Mesh.of(i).ordinal() > mesh.ordinal())); // 4 in all, as the mod's: the best kept first
         for (Material b : BLOCKS) if (item.getType() == b) return Integer.MAX_VALUE;
         return 0;
     }

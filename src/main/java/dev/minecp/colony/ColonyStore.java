@@ -38,6 +38,7 @@ public final class ColonyStore {
         colony.flag.save(s.createSection("flag"));
         s.set("day", colony.day);
         s.set("founded", colony.founded);
+        if (!colony.raidable) s.set("raidable", false);
         colony.permissions.save(s.createSection("permissions"));
         for (int i = 0; i < colony.graves.size(); i++) {
             Grave g = colony.graves.get(i);
@@ -48,6 +49,7 @@ public final class ColonyStore {
             gs.set("skin", g.skin);
             gs.set("timer", g.timer);
             gs.set("decayed", g.decayed);
+            if (g.citizen != null) gs.set("citizen", g.citizen);
             gs.set("items", java.util.Arrays.stream(g.items.getContents()).filter(java.util.Objects::nonNull).toList());
         }
         for (int i = 0; i < colony.huts.size(); i++) {
@@ -88,35 +90,7 @@ public final class ColonyStore {
         }
         for (Job j : colony.jobs) j.save(s.createSection(jobKey(colony, j)), colony);
         colony.requests.save(s.createSection("requests")); // crafters keep the requests they took
-        for (Colonist c : colony.colonists) {
-            var cs = s.createSection("citizens." + c.id);
-            cs.set("name", c.name);
-            cs.set("skin", c.skin);
-            putLocation(cs, "location", c.location());
-            if (c.home != null) cs.set("home", colony.huts.indexOf(c.home));
-            cs.set("saturation", c.saturation);
-            cs.set("health", c.health);
-            if (c.child) cs.set("child-time", c.childTime);
-            cs.set("diet", c.diet.stream().map(Material::name).toList());
-            cs.set("mood-days", List.of(c.homelessDays, c.joblessDays, c.sleeplessDays, c.hurtDays, c.griefDays, c.defendedDays));
-            if (c.disease != null) cs.set("disease", c.disease.name());
-            cs.set("immunity", c.immunity);
-            cs.set("sick-days", c.sickDays);
-            cs.set("skills", c.skills.save());
-            var inv = c.inventory();
-            if (inv != null) {
-                cs.set("inventory-size", inv.getSize());
-                List<String> items = new ArrayList<>();
-                for (int i = 0; i < inv.getSize(); i++) {
-                    ItemStack it = inv.getItem(i);
-                    if (it != null && !it.isEmpty()) items.add(i + ":" + Base64.getEncoder().encodeToString(it.serializeAsBytes()));
-                }
-                cs.set("inventory", items);
-            }
-            if (!c.mourns.isEmpty()) cs.set("mourns", c.mourns);
-            if (c.mourning > 0) cs.set("mourning", c.mourning);
-            if (c.leisureTime > 0) cs.set("leisure", c.leisureTime);
-        }
+        for (Colonist c : colony.colonists) saveCitizen(s.createSection("citizens." + c.id), colony, c);
         s.set("child-pool", colony.childPool);
         colony.visitors.save(s.createSection("visitors"));
         colony.raids.save(s.createSection("raids"));
@@ -136,6 +110,83 @@ public final class ColonyStore {
         if (!colony.claimsRemoved.isEmpty()) s.set("claims-removed", List.copyOf(colony.claimsRemoved));
         colony.connections.save(s.createSection("connections"));
         colony.research.save(s.createSection("research"));
+    }
+
+    /** A citizen's own state; also a grave's copy of it, for the undertaker to bring back (the mod's grave keeps its data). */
+    static void saveCitizen(ConfigurationSection cs, Colony colony, Colonist c) {
+        cs.set("name", c.name);
+        if (c.number > 0) cs.set("number", c.number);
+        cs.set("skin", c.skin);
+        putLocation(cs, "location", c.location());
+        if (c.home != null) cs.set("home", colony.huts.indexOf(c.home));
+        cs.set("saturation", c.saturation);
+        cs.set("health", c.health);
+        if (c.child) cs.set("child-time", c.childTime);
+        cs.set("diet", c.diet.stream().map(Material::name).toList());
+        cs.set("mood-days", List.of(c.homelessDays, c.joblessDays, c.sleeplessDays, c.hurtDays, c.griefDays, c.defendedDays));
+        if (c.disease != null) cs.set("disease", c.disease.name());
+        cs.set("immunity", c.immunity);
+        cs.set("sick-days", c.sickDays);
+        cs.set("skills", c.skills.save());
+        var inv = c.inventory();
+        if (inv != null) {
+            cs.set("inventory-size", inv.getSize());
+            List<String> items = new ArrayList<>();
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack it = inv.getItem(i);
+                if (it != null && !it.isEmpty()) items.add(i + ":" + Base64.getEncoder().encodeToString(it.serializeAsBytes()));
+            }
+            cs.set("inventory", items);
+        }
+        if (!c.mourns.isEmpty()) cs.set("mourns", c.mourns);
+        if (c.mourning > 0) cs.set("mourning", c.mourning);
+        if (c.leisureTime > 0) cs.set("leisure", c.leisureTime);
+        if (c.justAte) cs.set("just-ate", true);
+    }
+
+    /** A citizen as saved, at {@code at} (null: where it was saved). */
+    static Colonist loadCitizen(ConfigurationSection cs, String id, Colony colony, Location at) {
+        if (at == null) at = getLocation(cs, "location");
+        if (at == null) at = colony.hall().getLocation().toCenterLocation();
+        Colonist c = new Colonist(UUID.fromString(id), cs.getString("name"), cs.getInt("skin"), at);
+        c.number = cs.getInt("number"); // 0 in saves before numbers: given one on load
+        if (cs.isInt("home")) c.home = colony.hutByIndex(cs.getInt("home"));
+        c.saturation = cs.getDouble("saturation", Food.MAX_SATURATION);
+        c.health = cs.getDouble("health", Colonist.MAX_HEALTH);
+        if (cs.contains("child-time")) {
+            c.setChild(true);
+            c.childTime = cs.getInt("child-time");
+        }
+        for (String food : cs.getStringList("diet")) {
+            Material m = Material.matchMaterial(food);
+            if (m != null) c.ate(m);
+        }
+        List<Integer> days = cs.getIntegerList("mood-days");
+        if (days.size() == 6) {
+            c.homelessDays = days.get(0);
+            c.joblessDays = days.get(1);
+            c.sleeplessDays = days.get(2);
+            c.hurtDays = days.get(3);
+            c.griefDays = days.get(4);
+            c.defendedDays = days.get(5);
+        }
+        String disease = cs.getString("disease");
+        if (disease != null) c.disease = Disease.valueOf(disease);
+        c.immunity = cs.getInt("immunity");
+        c.sickDays = cs.getInt("sick-days");
+        c.skills.load(cs.getStringList("skills"));
+        if (cs.contains("inventory-size")) {
+            var inv = c.inventory(cs.getInt("inventory-size"));
+            for (String it : cs.getStringList("inventory")) {
+                int colon = it.indexOf(':');
+                inv.setItem(Integer.parseInt(it.substring(0, colon)), ItemStack.deserializeBytes(Base64.getDecoder().decode(it.substring(colon + 1))));
+            }
+        }
+        c.mourns.addAll(cs.getStringList("mourns"));
+        c.mourning = Math.min(cs.getInt("mourning"), c.mourns.size());
+        c.leisureTime = cs.getInt("leisure");
+        c.justAte = cs.getBoolean("just-ate");
+        return c;
     }
 
     /**
@@ -193,6 +244,7 @@ public final class ColonyStore {
         if (s.isConfigurationSection("flag")) colony.flag.load(s.getConfigurationSection("flag"));
         colony.day = s.getInt("day");
         colony.founded = s.getLong("founded");
+        colony.raidable = s.getBoolean("raidable", true);
         if (s.isConfigurationSection("permissions")) colony.permissions.load(s.getConfigurationSection("permissions"));
         var graveSections = s.getConfigurationSection("graves");
         if (graveSections != null) for (String i : graveSections.getKeys(false)) {
@@ -204,52 +256,15 @@ public final class ColonyStore {
             Grave g = new Grave(at.getBlock(), gs.getString("name"), gs.getString("job"), gs.getInt("skin"), items);
             g.timer = gs.getInt("timer", Grave.DECAY_TICKS);
             g.decayed = gs.getBoolean("decayed");
+            g.citizen = gs.getString("citizen");
             colony.graves.add(g);
         }
 
         var citizens = s.getConfigurationSection("citizens");
         if (citizens != null) for (String id : citizens.getKeys(false)) {
-            var cs = citizens.getConfigurationSection(id);
-            Location at = getLocation(cs, "location");
-            if (at == null) at = colony.hall().getLocation().toCenterLocation();
-            Colonist c = new Colonist(UUID.fromString(id), cs.getString("name"), cs.getInt("skin"), at);
-            if (cs.isInt("home")) c.home = colony.hutByIndex(cs.getInt("home"));
-            c.saturation = cs.getDouble("saturation", Food.MAX_SATURATION);
-            c.health = cs.getDouble("health", Colonist.MAX_HEALTH);
-            if (cs.contains("child-time")) {
-                c.setChild(true);
-                c.childTime = cs.getInt("child-time");
-            }
-            for (String food : cs.getStringList("diet")) {
-                Material m = Material.matchMaterial(food);
-                if (m != null) c.ate(m);
-            }
-            List<Integer> days = cs.getIntegerList("mood-days");
-            if (days.size() == 6) {
-                c.homelessDays = days.get(0);
-                c.joblessDays = days.get(1);
-                c.sleeplessDays = days.get(2);
-                c.hurtDays = days.get(3);
-                c.griefDays = days.get(4);
-                c.defendedDays = days.get(5);
-            }
-            String disease = cs.getString("disease");
-            if (disease != null) c.disease = Disease.valueOf(disease);
-            c.immunity = cs.getInt("immunity");
-            c.sickDays = cs.getInt("sick-days");
-            c.skills.load(cs.getStringList("skills"));
-            if (cs.contains("inventory-size")) {
-                var inv = c.inventory(cs.getInt("inventory-size"));
-                for (String it : cs.getStringList("inventory")) {
-                    int colon = it.indexOf(':');
-                    inv.setItem(Integer.parseInt(it.substring(0, colon)), ItemStack.deserializeBytes(Base64.getDecoder().decode(it.substring(colon + 1))));
-                }
-            }
-            c.mourns.addAll(cs.getStringList("mourns"));
-            c.mourning = Math.min(cs.getInt("mourning"), c.mourns.size());
-            c.leisureTime = cs.getInt("leisure");
-            colony.colonists.add(c);
+            colony.colonists.add(loadCitizen(citizens.getConfigurationSection(id), id, colony, null));
         }
+        for (Colonist c : colony.colonists) if (c.number == 0) c.number = colony.freeNumber(); // saved before numbers: list order, as before
         colony.childPool = s.getInt("child-pool");
 
         var orders = s.getConfigurationSection("work-orders");

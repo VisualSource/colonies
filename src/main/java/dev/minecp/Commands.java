@@ -15,6 +15,7 @@ import dev.minecp.logistics.Rack;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -45,8 +46,10 @@ import java.util.UUID;
 final class Commands implements TabExecutor {
     private static final String ADMIN = "minecp.admin";
     private static final int CITIZENS_ON_PAGE = 9;             // the mod's CommandCitizenList
+    private static final int COLONIES_ON_PAGE = 9, RANKS_ON_PAGE = 10; // the mod's CommandListColonies, CommandGetRanks
+    private static final String WIKI = "https://wiki.minecolonies.ldtteam.com", PROJECT = "https://github.com/VisualSource/colonies";
     private static final int WALK_TICKS = 20 * 60 * 3, CLAIM_RANGE = 10; // the mod's: a walk gives up after 3 minutes; claim's range 0 to 10
-    private static final List<String> COLONY = List.of("info", "addOfficer", "setRank", "setowner", "setAbandoned", "delete", "raid", "raidhistory", "claim", "claiminfo", "chunkstatus", "reclaimchunks");
+    private static final List<String> COLONY = List.of("info", "addOfficer", "setRank", "setowner", "setAbandoned", "delete", "raid", "raidhistory", "claim", "claiminfo", "chunkstatus", "reclaimchunks", "list", "home", "canSpawnRaiders");
     private static final List<String> CITIZENS = List.of("list", "info", "kill", "teleport", "walk", "spawnNew", "reload", "modify", "trackPath", "trackPathType");
     private static final List<String> RANKS = List.of("officer", "friend", "neutral", "hostile");
 
@@ -81,6 +84,11 @@ final class Commands implements TabExecutor {
             case "citizens" -> rest.length > 0 && citizens(player, rest[0], Arrays.copyOfRange(rest, 1, rest.length));
             case "forceunloadchunks" -> forceUnload(player);
             case "resetsupplies" -> resetSupplies(player, rest);
+            case "home" -> home(player);
+            case "whereami" -> whereAmI(player);
+            case "whoami" -> whoAmI(player);
+            case "getRanks" -> getRanks(player, rest);
+            case "help" -> help(player);
             default -> false;
         };
     }
@@ -124,7 +132,7 @@ final class Commands implements TabExecutor {
     private static Colonist citizen(Player p, Colony c, String number) {
         try {
             int i = Integer.parseInt(number);
-            if (i >= 1 && i <= c.colonists.size()) return c.colonists.get(i - 1);
+            for (Colonist w : c.colonists) if (w.number == i) return w;
         } catch (NumberFormatException ignored) {}
         p.sendMessage(red("No citizen " + number + " in " + c.name + ": see /colonies citizens list."));
         return null;
@@ -295,6 +303,75 @@ final class Commands implements TabExecutor {
         return true;
     }
 
+    /** home (CommandHomeTeleport): to your own colony's town hall, when commands.home-teleport allows it (off, as the mod's). */
+    private boolean home(Player p) {
+        if (!allowed(p, "home-teleport")) return true;
+        Colony c = plugin.colonyOf(p);
+        if (c == null) p.sendMessage(red("You don't have a colony."));
+        else if (!Scrolls.teleport(p, c)) p.sendMessage(red("There's no room by " + c.name + "'s town hall."));
+        return true;
+    }
+
+    /** whereami (CommandWhereAmI): the closest colony in this world, and how far its center is across the ground. */
+    private boolean whereAmI(Player p) {
+        Location at = p.getLocation();
+        Colony closest = plugin.closestColony(at);
+        double best = closest == null ? 0 : MineCP.groundDistance(closest, at);
+        if (closest == null) p.sendMessage("No close colony.");
+        else if (plugin.claims.colonyAt(at) == null) p.sendMessage(String.format("You're not inside any colony. The closest colony is approx %.2f blocks away.", best));
+        else p.sendMessage(String.format("You're inside colony %s. The colony center is approx %.2f blocks away.", closest.name, best));
+        return true;
+    }
+
+    /** whoami (CommandWhoAmI): your name, and your colony with its center. */
+    private boolean whoAmI(Player p) {
+        Colony c = plugin.colonyOf(p);
+        if (c == null) { p.sendMessage("You are " + p.getName() + ". You do not have a colony."); return true; }
+        p.sendMessage("You are " + p.getName() + ". Your colony is " + c.name + " at position x: " + c.center.getX() + " y: " + c.center.getY() + " z: " + c.center.getZ() + ".");
+        return true;
+    }
+
+    /** getRanks <player> [page] (CommandGetRanks, operators): an online player's rank in each colony where it isn't neutral. */
+    private boolean getRanks(Player p, String[] a) {
+        if (a.length < 1 || a.length > 2) return false;
+        if (!admin(p)) return true;
+        Player target = Bukkit.getPlayerExact(a[0]);
+        if (target == null) { p.sendMessage(red("No player called " + a[0] + " is online.")); return true; }
+        int page = 1;
+        if (a.length > 1) try { page = Integer.parseInt(a[1]); } catch (NumberFormatException e) { return false; }
+        List<Colony> ranked = plugin.allColonies().stream().filter(c -> c.permissions.rank(target.getUniqueId()) != Rank.NEUTRAL).toList();
+        page(p, ranked, page, RANKS_ON_PAGE, "/colonies getRanks " + target.getName() + " ",
+                c -> List.of(Component.text("Name: " + c.name + "  Rank: " + c.permissions.rank(target.getUniqueId()).name().toLowerCase())));
+        return true;
+    }
+
+    /** help (CommandHelp): where to read more. Ours: the mod's wiki for how colonies work, and this plugin's page for its differences. */
+    private static boolean help(Player p) {
+        p.sendMessage("Check out the wiki to learn more: ");
+        p.sendMessage(Component.text(WIKI, NamedTextColor.AQUA).clickEvent(ClickEvent.openUrl(WIKI)));
+        p.sendMessage("How this server's colonies differ from the mod: ");
+        p.sendMessage(Component.text(PROJECT, NamedTextColor.AQUA).clickEvent(ClickEvent.openUrl(PROJECT)));
+        return true;
+    }
+
+    /** The mod's paged list: a page header, each entry's lines, and prev/next buttons that run {@code command} + page. */
+    private static <T> void page(Player p, List<T> all, int page, int perPage, String command, java.util.function.Function<T, List<Component>> lines) {
+        int pages = Math.max(1, (all.size() + perPage - 1) / perPage);
+        if (page < 1 || page > pages) page = 1;
+        p.sendMessage("   ------------------ page " + page + " of " + pages + " ------------------");
+        for (T t : all.subList((page - 1) * perPage, Math.min(page * perPage, all.size()))) lines.apply(t).forEach(p::sendMessage);
+        p.sendMessage(Component.text(" ----------------")
+                .append(Component.text(" <- prev", NamedTextColor.GOLD, TextDecoration.BOLD).clickEvent(ClickEvent.runCommand(command + Math.max(1, page - 1))))
+                .append(Component.text(" | "))
+                .append(Component.text("next -> ", NamedTextColor.GOLD, TextDecoration.BOLD).clickEvent(ClickEvent.runCommand(command + Math.min(pages, page + 1))))
+                .append(Component.text(" ----------------")));
+    }
+
+    /** How commands name a colony: its owner, or its id when it has none. */
+    private static String key(Colony c) {
+        return c.owner != null ? c.ownerName() : c.id.toString();
+    }
+
     // ---- colony --------------------------------------------------------------------------------------------------
 
     private boolean colony(Player p, String sub, String[] a) {
@@ -308,9 +385,29 @@ final class Commands implements TabExecutor {
                 p.sendMessage("Owner: " + c.ownerName());
                 p.sendMessage("Citizens: " + c.colonists.size() + "/" + c.capacity());
                 p.sendMessage(Component.text("Town hall: x=" + th.getX() + " y=" + th.getY() + " z=" + th.getZ(), NamedTextColor.GREEN));
-                if (!dev.minecp.colony.Raids.enabled) p.sendMessage("This colony is unable to be raided");
+                if (!dev.minecp.colony.Raids.enabled || !c.raidable) p.sendMessage("This colony is unable to be raided");
                 String last = c.raids.lastRaid();
                 if (last != null) p.sendMessage("Last raid: " + last);
+            }
+            case "list" -> { // [page] (CommandListColonies, any player): a click on a colony shows its info
+                int page = 1;
+                if (a.length > 1) return false;
+                if (a.length == 1) try { page = Integer.parseInt(a[0]); } catch (NumberFormatException e) { return false; }
+                page(p, List.copyOf(plugin.allColonies()), page, COLONIES_ON_PAGE, "/colonies colony list ", c -> List.of(
+                        Component.text("Name: " + c.name + " Mayor: " + (c.owner != null ? c.ownerName() : "none"))
+                                .clickEvent(ClickEvent.runCommand("/colonies colony info " + key(c))),
+                        Component.text("Citizens:" + c.colonists.size() + " ").append(Component.text("Coordinates: x=" + c.center.getX()
+                                + " y=" + c.center.getY() + " z=" + c.center.getZ(), NamedTextColor.GOLD, TextDecoration.BOLD))));
+            }
+            case "home" -> home(p);
+            case "canSpawnRaiders" -> { // <owner> <true|false> (CommandCanRaiderSpawn, operators): saved with the colony
+                if (a.length != 2 || !(a[1].equals("true") || a[1].equals("false"))) return false;
+                if (!admin(p)) return true;
+                Colony c = colonyNamed(p, a[0]);
+                if (c == null) return true;
+                c.raidable = Boolean.parseBoolean(a[1]);
+                plugin.save(c);
+                p.sendMessage("Colony " + c.name + " can spawn raiders: " + c.raidable);
             }
             case "raidhistory" -> { // <owner> (CommandRaidHistory): ours, for whoever may see the colony's info, newest first
                 if (a.length != 1) return false;
@@ -579,19 +676,14 @@ final class Commands implements TabExecutor {
 
     /** A page of the colony's citizens, each a link to its info, with page links (the mod's 9 a page). */
     private static void list(Player p, Colony c, String owner, int page) {
-        int pages = Math.max(1, (c.colonists.size() + CITIZENS_ON_PAGE - 1) / CITIZENS_ON_PAGE);
-        if (page < 1 || page > pages) page = 1;
-        p.sendMessage(Component.text("Citizens of " + c.name + ", page " + page + " of " + pages, NamedTextColor.GOLD));
-        for (int i = (page - 1) * CITIZENS_ON_PAGE; i < Math.min(page * CITIZENS_ON_PAGE, c.colonists.size()); i++) {
-            Colonist w = c.colonists.get(i);
-            Location at = w.location();
-            p.sendMessage(Component.text("#" + (i + 1) + " " + w.name, NamedTextColor.YELLOW)
-                    .clickEvent(ClickEvent.runCommand("/colonies citizens info " + owner + " " + (i + 1)))
-                    .append(Component.text(" at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ(), NamedTextColor.GRAY)));
-        }
-        p.sendMessage(Component.text("<- Prev", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/colonies citizens list " + owner + " " + Math.max(1, page - 1)))
-                .append(Component.text(" | ", NamedTextColor.GRAY))
-                .append(Component.text("Next ->", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/colonies citizens list " + owner + " " + Math.min(pages, page + 1)))));
+        p.sendMessage(Component.text("Citizens of " + c.name, NamedTextColor.GOLD));
+        page(p, c.colonists.stream().sorted(java.util.Comparator.comparingInt(w -> w.number)).toList(), page, CITIZENS_ON_PAGE,
+                "/colonies citizens list " + owner + " ", w -> {
+                    Location at = w.location();
+                    return List.of(Component.text("#" + w.number + " " + w.name, NamedTextColor.YELLOW)
+                            .clickEvent(ClickEvent.runCommand("/colonies citizens info " + owner + " " + w.number))
+                            .append(Component.text(" at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ(), NamedTextColor.GRAY)));
+                });
     }
 
     /** One citizen (CommandCitizenInfo): position, health, home, work, job and what it is doing, stuck count, food. */
@@ -644,14 +736,14 @@ final class Commands implements TabExecutor {
         String first = args[0];
         switch (args.length) {
             case 1 -> {
-                options.addAll(List.of("buildtool", "members", "member", "build", "movement", "colony", "citizens", "forceunloadchunks"));
-                if (admin) options.addAll(List.of("give", "resetsupplies"));
+                options.addAll(List.of("buildtool", "members", "member", "build", "movement", "colony", "citizens", "forceunloadchunks", "home", "whereami", "whoami", "help"));
+                if (admin) options.addAll(List.of("give", "resetsupplies", "getRanks"));
             }
             case 2 -> {
                 switch (first) {
                     case "member" -> options.addAll(List.of("add", "remove"));
                     case "give" -> { if (admin) { options.addAll(Hut.Type.commands()); options.add("rack"); } }
-                    case "resetsupplies" -> { if (admin) options.addAll(online); }
+                    case "resetsupplies", "getRanks" -> { if (admin) options.addAll(online); }
                     case "colony" -> options.addAll(COLONY);
                     case "citizens" -> options.addAll(CITIZENS);
                     case "build" -> {
@@ -666,7 +758,7 @@ final class Commands implements TabExecutor {
                 if (first.equals("member")) options.addAll(online);
                 else if (first.equals("citizens") && args[1].equals("trackPathType")) options.add("clear");
                 else if (first.equals("citizens") && args[1].equals("walk")) { options.add("stop"); options.addAll(owners); }
-                else if (first.equals("colony") && !args[1].equals("claiminfo") || first.equals("citizens")) options.addAll(owners);
+                else if (first.equals("colony") && !List.of("claiminfo", "list", "home").contains(args[1]) || first.equals("citizens")) options.addAll(owners);
             }
             case 4 -> {
                 if (first.equals("member") && args[1].equals("add")) options.addAll(List.of("officer", "friend", "hostile"));
@@ -674,6 +766,7 @@ final class Commands implements TabExecutor {
                 else if (first.equals("colony") && args[1].equals("delete")) options.addAll(List.of("keep", "destroy"));
                 else if (first.equals("colony") && args[1].equals("raid")) options.addAll(List.of("now", "tonight"));
                 else if (first.equals("colony") && args[1].equals("claim")) options.addAll(List.of("0", "1", "2", "5", "10"));
+                else if (first.equals("colony") && args[1].equals("canSpawnRaiders")) options.addAll(List.of("true", "false"));
             }
             case 5 -> {
                 if (first.equals("colony") && args[1].equals("setRank")) options.addAll(RANKS);

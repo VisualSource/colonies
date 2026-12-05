@@ -179,6 +179,10 @@ public final class Menus {
             buttons.add(button("Fuel list (" + fuel.size() + ")", p, c, h, player -> itemList(player, c, h, "fuel list",
                     "What it burns in its furnaces, and asks couriers for. Other fuel in its chest goes to the warehouse.",
                     fuel, dev.minecp.job.Furnaces::burns, Job::name, "doesn't burn in a furnace.")));
+        if (job instanceof dev.minecp.job.Lumberjack lj && h.level > 0) // the mod's itemlist_sapling
+            buttons.add(button("Sapling list (" + lj.noCut.size() + " not cut)", p, c, h, player -> itemList(player, c, h, "trees not cut",
+                    "Trees it leaves standing, by their sapling (or fungus, mushroom or propagule). It cuts every other kind, and keeps no saplings of these.",
+                    lj.noCut, i -> dev.minecp.job.Lumberjack.isSapling(i.getType()), Job::name, "isn't something a tree grows from.")));
         if (job instanceof dev.minecp.job.Beekeeper bk && h.level > 0)
             buttons.add(button("Flower list (" + bk.flowers.size() + ")", p, c, h, player -> itemList(player, c, h, "flower list",
                     "It asks for these and feeds them to its bees to breed them.", bk.flowers, i -> dev.minecp.job.Beekeeper.flower(i.getType()), Job::name,

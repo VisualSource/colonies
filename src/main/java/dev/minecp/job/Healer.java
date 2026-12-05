@@ -198,10 +198,12 @@ public final class Healer extends Job {
         return wants;
     }
 
-    /** It keeps 10 of each cure item for later patients (the mod's 10, of all its cure items together). */
+    /** It keeps 10 cure items in all for later patients, as the mod's: which kinds stay goes by a fixed order of kinds. */
     @Override
     int keep(ItemStack item) {
-        return cure(item) ? KEEP : 0;
+        if (!cure(item)) return 0;
+        int before = item.getType().ordinal();
+        return Math.max(0, KEEP - inChest(i -> cure(i) && i.getType().ordinal() < before));
     }
 
     /** It doesn't eat its patients' cures, carrots and potatoes included (the mod's BuildingHospital.canEat). */

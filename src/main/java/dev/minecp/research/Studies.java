@@ -345,14 +345,17 @@ public final class Studies {
         return null;
     }
 
-    /** One colony tick: each built University with its researcher moves on as many researches as its level. */
+    /** The researchers hired at a University (the mod's assigned citizens). */
+    public int researchers(Hut university) {
+        return (int) colony.jobsAt(university).stream().filter(j -> colony.worker(j) != null).count();
+    }
+
+    /** One colony tick: each built University moves on as many researches as it has researchers (one per level), the oldest first. */
     public void colonyTick() {
         unlockables();
         for (Hut u : List.copyOf(colony.huts)) {
             if (u.type != Hut.Type.UNIVERSITY || u.level < 1) continue;
-            var job = colony.jobAt(u);
-            if (job == null || colony.worker(job) == null) continue;
-            int n = u.level; // shortcut: the mod's university has one researcher per level; ours has one doing the work of them all
+            int n = researchers(u); // one research a researcher
             for (Research r : inProgress()) {
                 if (n-- <= 0) break;
                 Entry e = started.get(r.id());

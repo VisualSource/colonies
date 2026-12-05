@@ -66,6 +66,7 @@ public final class Colonist {
     public final UUID id;
     public final String name;
     public final int skin;
+    public int number; // its number in commands, kept while it lives (the mod's citizen id); 0 until it joins a colony
 
     public boolean female() {
         return skin % SKINS.length < FEMALE_SKINS;
@@ -146,8 +147,7 @@ public final class Colonist {
     public int sickDays;           // nightfalls it has been sick, for happiness
     public int cureTicks;          // applying its cure (not saved)
     public int interactCooldown;   // after a player's golden apple, poison or food (not saved)
-    // the mod's justAte: it had a meal and its saturation hasn't dropped since, so it doesn't go for another.
-    // shortcut: not saved (the mod's is); after a restart a citizen that ate but is still low may eat again at once
+    // the mod's justAte: it had a meal and its saturation hasn't dropped since, so it doesn't go for another. Saved.
     public boolean justAte;
     /** Its own inventory (the mod's citizen inventory), which players open from its menu: cures and gifts. Saved. */
     private Inventory inventory;

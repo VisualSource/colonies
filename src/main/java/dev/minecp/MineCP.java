@@ -89,6 +89,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         chunkLoading.minutes = Math.clamp(cfg.getInt("chunk-loading.minutes", 20), 1, 1440);
         chunkLoading.strictness = Math.clamp(cfg.getInt("chunk-loading.strictness", 3), 1, 15);
         dev.minecp.colony.Attackers.pvp = cfg.getBoolean("pvp.enabled", false);
+        dev.minecp.job.Miner.luckyChance = Math.clamp(cfg.getInt("miner.lucky-ore-chance", 1), 0, 100);
         dev.minecp.colony.Attackers.colonyOf = this::colonyOfCitizen;
         dev.minecp.colony.Raids.enabled = cfg.getBoolean("raids.enabled", true);
         dev.minecp.colony.Raids.breakDoors = cfg.getBoolean("raids.break-doors", true);
@@ -247,6 +248,23 @@ public final class MineCP extends JavaPlugin implements Listener {
     /** The colony with this id (Colony.id), or null. */
     public Colony colony(UUID id) {
         return colonies.get(id);
+    }
+
+    /** How far {@code at} is from the colony's center across the ground. */
+    static double groundDistance(Colony c, Location at) {
+        return Math.hypot(c.center.getX() - at.getBlockX(), c.center.getZ() - at.getBlockZ());
+    }
+
+    /** The colony whose center is nearest across the ground in this world, or null (the mod's getClosestColony). */
+    Colony closestColony(Location at) {
+        Colony closest = null;
+        double best = Double.MAX_VALUE;
+        for (Colony c : colonies.values()) {
+            if (c.world() != at.getWorld()) continue;
+            double d = groundDistance(c, at);
+            if (d < best) { best = d; closest = c; }
+        }
+        return closest;
     }
 
     /** The colony {@code p} owns, or null. */

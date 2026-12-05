@@ -113,7 +113,7 @@ public final class Guard extends Job {
     private static final double POTION_WOBBLE = 99;        // their wobble: 99 / its focus level
     private static final double XP_PER_POTION = 0.05;      // PER_POTION_XP
     private static final double POTION_SPEED = 0.5, POTION_AIM_HIGHER = 0.2, POTION_DROP = 1.1;
-    private static final int HUNTED_RANGE = 16, HUNTED_HEIGHT = 8; // ours: how near a monster after a player must be
+    private static final int HELP_TICKS = 20 * 30; // a druid helps a player hurt in the last 30 s
     private static final int POTIONS_TAKEN = 32, POTIONS_LOW = 8, POTIONS_ASKED = 16, POTIONS_KEPT = 32; // ours: the kept amount
     private static final org.bukkit.potion.PotionEffectType[] ADVERSE = {org.bukkit.potion.PotionEffectType.SLOWNESS,
             org.bukkit.potion.PotionEffectType.WEAKNESS};
@@ -212,6 +212,11 @@ public final class Guard extends Job {
         if (hut.type == Hut.Type.STABLE) return Type.CAVALRY; // a Stable's guards are all cavalry
         if (slot < 0) slot = colony.jobsAt(hut).indexOf(this); // stays -1 until it is one of the colony's jobs
         return Type.valueOf(hut.setting(Settings.guardTypeKey(Math.max(slot, 0))));
+    }
+
+    /** Whether its slot's type is researched, for auto-hiring (the mod's WorkerBuildingModule researchRequirement); one already hired stays. */
+    public boolean typeResearched() {
+        return Settings.unlocked(type().name(), colony);
     }
 
     /** A knight, a huscarl or cavalry (the mod's CavalryCombatAI is the knight's melee). */
@@ -417,7 +422,7 @@ public final class Guard extends Job {
         List<Want> wants = new ArrayList<>();
         if (hut.level < 1) return wants;
         if (weapon() != null) wantTool(wants, weapon());
-        if (wantsPotions() && inChest(Alchemist::isMagicPotion) == 0)
+        if (wantsPotions() && has(Alchemist::isMagicPotion) + inChest(Alchemist::isMagicPotion) < POTIONS_LOW) // the mod's: under 8 once it took what the hut had
             wants.add(new Want(PostBox.label(Alchemist.magicPotion()), Alchemist::isMagicPotion, POTIONS_ASKED, POTIONS_LOW));
         if (wantsArrows() && inChest(Guard::isArrow) == 0) wants.add(new Want("arrows", Guard::isArrow, ARROWS_TAKEN, ARROWS_LOW));
         for (EquipmentSlot slot : SLOTS) // the mod's guards ask for each missing piece; one the tower no longer allows counts as missing
@@ -914,7 +919,7 @@ public final class Guard extends Job {
     }
 
     /**
-     * The nearest monster, or player a monster is after, that it sees and no druid's effect is on yet; none once more
+     * The nearest monster, or player hurt in the last 30 s, that it sees and no druid's effect is on yet; none once more
      * than 2 a tower level around it are under one (the mod's druid searchNearbyTarget).
      */
     private LivingEntity druidTarget(Colonist w) {
@@ -933,10 +938,9 @@ public final class Guard extends Job {
         return under <= towerLevel() * 2 ? best : null;
     }
 
-    /** A monster nearby is after this player (ours: the mod helps players a monster hurt in the last 30 s). */
-    private boolean hunted(org.bukkit.entity.Player p) {
-        for (Entity e : p.getNearbyEntities(HUNTED_RANGE, HUNTED_HEIGHT, HUNTED_RANGE)) if (e instanceof Mob m && e instanceof Enemy && m.getTarget() == p) return true;
-        return false;
+    /** Hurt by a living attacker in the last 30 s (the mod's druid isAttackableTarget). */
+    private static boolean hunted(org.bukkit.entity.Player p) {
+        return dev.minecp.citizen.Nms.hurtByMobWithin(p, HELP_TICKS);
     }
 
     /** Tag on a guard's arrows: they pass through citizens, players and tame animals (MineCP). */

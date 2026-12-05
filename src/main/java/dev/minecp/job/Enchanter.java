@@ -111,25 +111,23 @@ public final class Enchanter extends Crafter {
     private record Entry(Enchantment enchantment, int level, int weight) {}
 
     /**
-     * The table for a hut level: the tiers' entries, plus Fortune I (level 3) and II (level 4) at 1, Infinity in tiers 4
-     * and 5, tier 5's Mending, Multishot, Silk Touch and Fortune III, and Raider's Bane I at 15 from level 3 and II at 1
-     * at level 5 (when the original style's pack, which adds it, is installed). Ours: each tier as "level t or the
-     * enchantment's highest" for all 22 (the mod leaves a few out of some tiers).
+     * The table for a hut level: the tiers' entries (tier 4 without Protection, as the mod's), Infinity in tiers 4 and 5,
+     * tier 5's Mending, Multishot and Silk Touch, Fortune I up to Fortune (level - 2) at 1 each from level 3, and Raider's
+     * Bane I at 15 from level 3 and II at 1 at level 5 (when the original style's pack, which adds it, is installed).
      */
     static List<Entry> table(int hutLevel) {
         List<Entry> out = new ArrayList<>();
-        int[] weights = TIER_WEIGHTS[Math.clamp(hutLevel, 1, 5) - 1];
+        hutLevel = Math.clamp(hutLevel, 1, 5);
+        int[] weights = TIER_WEIGHTS[hutLevel - 1];
         for (int t = 1; t <= weights.length; t++) {
             if (weights[t - 1] == 0) continue;
-            for (String k : TIERED) add(out, k, t, weights[t - 1]);
+            for (String k : TIERED) if (t != 4 || !k.equals("protection")) add(out, k, t, weights[t - 1]);
             if (t >= 4) add(out, "infinity", 1, weights[t - 1]);
             if (t == 5) for (String k : new String[]{"mending", "multishot", "silk_touch"}) add(out, k, 1, weights[t - 1]);
-            if (t == 5) add(out, "fortune", 3, weights[t - 1]);
         }
+        for (int f = 1; f <= hutLevel - 2; f++) add(out, "fortune", f, 1);
         if (hutLevel >= 3) add(out, "minecp:raiders_bane", 1, 15); // Raider's Bane, from the original style's pack
         if (hutLevel == 5) add(out, "minecp:raiders_bane", 2, 1);
-        if (hutLevel == 3) add(out, "fortune", 1, 1);
-        if (hutLevel == 4) add(out, "fortune", 2, 1);
         return out;
     }
 

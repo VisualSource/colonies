@@ -65,7 +65,7 @@ public final class Visitors {
         public final Material item;
         public final int count;
         int stay;
-        double health = MAX_HEALTH; // shortcut: not saved and never heals; save and heal it if visitors die of old wounds
+        double health = MAX_HEALTH; // saved; never heals, as the mod's visitors (only its citizens heal)
         LivingEntity target;        // what hurt it, which it fights
         int fightTicks, attackIn;
         Activity activity = Activity.IDLE;
@@ -86,7 +86,7 @@ public final class Visitors {
     private final Colony colony;
     private final Map<Hut, Map.Entry<Integer, List<Block>>> seats = new HashMap<>(); // per tavern: its level, its seats
     public final List<Visitor> list = new ArrayList<>();
-    // shortcut: not saved, so a restart waits FIRST_VISITOR again; save it if restarts turn out to starve taverns
+    private static final String TIMERS = "tavern-timers"; // beside the visitors, which are keyed by id
     private final Map<Hut, Integer> timers = new HashMap<>();
 
     Visitors(Colony colony) {
@@ -361,6 +361,7 @@ public final class Visitors {
     }
 
     void save(ConfigurationSection s) {
+        timers.forEach((h, t) -> { int i = colony.huts.indexOf(h); if (i >= 0) s.set(TIMERS + "." + i, t); });
         for (Visitor v : list) {
             var vs = s.createSection(v.colonist.id.toString());
             vs.set("name", v.colonist.name);
@@ -371,11 +372,18 @@ public final class Visitors {
             vs.set("item", v.item.name());
             vs.set("count", v.count);
             vs.set("stay", v.stay);
+            if (v.health < MAX_HEALTH) vs.set("health", v.health);
         }
     }
 
     void load(ConfigurationSection s) {
+        var ts = s.getConfigurationSection(TIMERS);
+        if (ts != null) for (String i : ts.getKeys(false)) {
+            Hut h = colony.hutByIndex(Integer.parseInt(i));
+            if (h != null) timers.put(h, ts.getInt(i));
+        }
         for (String id : s.getKeys(false)) {
+            if (id.equals(TIMERS)) continue;
             var vs = s.getConfigurationSection(id);
             Hut tavern = colony.hutByIndex(vs.getInt("tavern", -1));
             Material item = Material.matchMaterial(vs.getString("item", ""));
@@ -383,7 +391,9 @@ public final class Visitors {
             if (tavern == null || tavern.type != Hut.Type.TAVERN || item == null || at == null) continue;
             Colonist c = new Colonist(UUID.fromString(id), vs.getString("name"), vs.getInt("skin"), at);
             c.skills.load(vs.getStringList("skills"));
-            list.add(new Visitor(c, tavern, item, vs.getInt("count"), vs.getInt("stay", STAY_TICKS)));
+            Visitor v = new Visitor(c, tavern, item, vs.getInt("count"), vs.getInt("stay", STAY_TICKS));
+            v.health = vs.getDouble("health", MAX_HEALTH);
+            list.add(v);
         }
     }
 }

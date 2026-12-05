@@ -37,9 +37,10 @@ public final class Route {
         boolean accepts(int x, int y, int z);
     }
 
-    // Costs from the mod's PathingOptions defaults (dropCost is |dy|^3); onPath is 1/2 here, the mod's 1/6 with an
-    // adaptive heuristic we don't have.
-    private static final double JUMP = 2, TOGGLE = 2, WADE = 4, ON_PATH = 0.5, DIAGONAL = Math.sqrt(2);
+    // Costs from the mod's PathingOptions defaults (dropCost is |dy|^3; swimCost 4 a step in water, swimCostEnter 24 for
+    // the step into it); onPath is 1/2 here, the mod's 1/6 with an adaptive heuristic we don't have. Diagonals are ours:
+    // the mod searches the 4 straight ways and smooths the path after.
+    private static final double JUMP = 2, TOGGLE = 2, SWIM = 4, SWIM_ENTER = 24, ON_PATH = 0.5, DIAGONAL = Math.sqrt(2);
     private static final int MAX_DROP = 10;           // the mod scans 2..10 blocks down for a floor
     private static final double MAX_JUMP = 1.25;      // vanilla jump height (the mod allows < 1.3)
     private static final double STEP_UP = 0.6;        // what the legs step up without jumping
@@ -288,8 +289,8 @@ public final class Route {
         if (n.ladder) { // up and down the ladder
             for (int dy : new int[]{1, -1}) {
                 int y = n.y + dy;
-                if (info(w, n.x, y, n.z).climb && !Double.isNaN(stand(w, n.x, y, n.z))) add(out, n, n.x, y, n.z, y, true, 1);
-                else if (dy < 0) { double h = stand(w, n.x, y, n.z); if (!Double.isNaN(h)) add(out, n, n.x, y, n.z, h, false, 1); }
+                if (info(w, n.x, y, n.z).climb && !Double.isNaN(stand(w, n.x, y, n.z))) add(w, out, n, n.x, y, n.z, y, true, 1);
+                else if (dy < 0) { double h = stand(w, n.x, y, n.z); if (!Double.isNaN(h)) add(w, out, n, n.x, y, n.z, h, false, 1); }
             }
         }
         boolean[] clear = new boolean[4];
@@ -303,18 +304,18 @@ public final class Route {
             boolean jump = h - n.h > STEP_UP;
             int headTop = n.y + (jump ? 2 : 1); // the highest block its head passes through on the way out
             if (!Double.isNaN(h) && h - n.h <= MAX_JUMP && (!jump || roomToJump(w, n)) && !crossesPanel(w, n.x, n.y, headTop, n.z, n.y, dx, dz)) {
-                add(out, n, x, n.y, z, h, info(w, x, n.y, z).climb, here + (h - n.h > STEP_UP ? JUMP : 0) + toggle(w, x, n.y, z));
+                add(w, out, n, x, n.y, z, h, info(w, x, n.y, z).climb, here + (h - n.h > STEP_UP ? JUMP : 0) + toggle(w, x, n.y, z));
                 continue;
             }
             h = stand(w, x, n.y + 1, z); // up a block
             if (!Double.isNaN(h) && h - n.h <= MAX_JUMP && roomToJump(w, n) && !crossesPanel(w, n.x, n.y, n.y + 2, n.z, n.y + 1, dx, dz)) {
-                add(out, n, x, n.y + 1, z, h, info(w, x, n.y + 1, z).climb, here + (h - n.h > STEP_UP ? JUMP : 0) + toggle(w, x, n.y + 1, z));
+                add(w, out, n, x, n.y + 1, z, h, info(w, x, n.y + 1, z).climb, here + (h - n.h > STEP_UP ? JUMP : 0) + toggle(w, x, n.y + 1, z));
                 continue;
             }
             if (!clear[i] || n.ladder || crossesPanel(w, n.x, n.y, n.y + 1, n.z, n.y, dx, dz)) continue; // the mod doesn't drop from ladders
             for (int k = 1; k <= MAX_DROP; k++) { // down: the column must be open all the way
                 h = stand(w, x, n.y - k, z);
-                if (!Double.isNaN(h)) { add(out, n, x, n.y - k, z, h, info(w, x, n.y - k, z).climb, here + k * k * k); break; }
+                if (!Double.isNaN(h)) { add(w, out, n, x, n.y - k, z, h, info(w, x, n.y - k, z).climb, here + k * k * k); break; }
                 if (!info(w, x, n.y - k, z).body) break;
             }
         }
@@ -324,20 +325,24 @@ public final class Route {
             int x = n.x + sides[i][0] + sides[j][0], z = n.z + sides[i][1] + sides[j][1];
             double h = stand(w, x, n.y, z);
             if (!Double.isNaN(h) && Math.abs(h - n.h) <= STEP_UP && !info(w, x, n.y, z).climb && noPanel(w, x, n.y, z)) // doors have panels
-                add(out, n, x, n.y, z, h, false, here * DIAGONAL);
+                add(w, out, n, x, n.y, z, h, false, here * DIAGONAL);
         }
         return out;
     }
 
-    private static void add(List<Node> out, Node from, int x, int y, int z, double h, boolean ladder, double cost) {
+    private static void add(World w, List<Node> out, Node from, int x, int y, int z, double h, boolean ladder, double cost) {
         Node n = new Node(x, y, z, h, ladder);
+        if (wet(w, x, y, z)) cost += wet(w, from.x, from.y, from.z) ? SWIM : SWIM_ENTER; // the mod's: water at the feet or head is swimming
         n.g = from.g + cost;
         out.add(n);
     }
 
-    /** Base cost of a step from here: cheaper on path blocks, dearer wading. */
+    private static boolean wet(World w, int x, int y, int z) {
+        return info(w, x, y, z).water || info(w, x, y + 1, z).water;
+    }
+
+    /** Base cost of a step from here: cheaper on path blocks. */
     private static double moveCost(World w, Node n) {
-        if (info(w, n.x, n.y, n.z).water) return WADE;
         Info floor = info(w, n.x, n.h > n.y ? n.y : n.y - 1, n.z);
         return floor.onPath ? ON_PATH : 1;
     }

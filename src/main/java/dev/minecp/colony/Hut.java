@@ -126,6 +126,10 @@ public final class Hut {
                 () -> new RecipeChoice.MaterialChoice(Material.BARREL), false),
         BAKER("Bakery", Material.CHEST, "craftsmanship/luxury/baker", "baker", "A baker bakes bread, cookies, pumpkin pie and cake",
                 () -> new RecipeChoice.MaterialChoice(Material.WHEAT), "Baker", Type::baker, false),
+        // The mod's recipe: a smoker in the middle; no research needed. Its structure is the mod's "cookery"
+        KITCHEN("Chef's Kitchen", Material.CHEST, "craftsmanship/luxury/cookery", "kitchen", "A chef cooks food on demand",
+                () -> new RecipeChoice.MaterialChoice(Material.SMOKER), "Chef",
+                (h, c) -> new Crafter(h, c, CraftRules.KITCHEN, "food: cooked in its furnaces or crafted (not bread, cake, cookies or pie)", Crafter.Kind.BOTH), false),
         // Unlocked by research; the mod's recipe: a cactus in the middle
         PLANTATION("Plantation", Material.CHEST, "agriculture/horticulture/plantation", "plantation", "A planter works plantation fields: sugar cane, cactus, kelp, vines and more",
                 () -> new RecipeChoice.MaterialChoice(Material.CACTUS), "Planter", Plantation::new, false),
@@ -351,9 +355,9 @@ public final class Hut {
             return isBuilding() && this != TOWN_HALL && this != BUILDER && this != BARRACKS_TOWER;
         }
 
-        /** How many work here at {@code level}: a barracks tower's guards, one per level (the mod's); one elsewhere. */
+        /** How many work here at {@code level}: a barracks tower's guards or a university's researchers, one per level (the mod's); one elsewhere. */
         int workers(int level) {
-            return this == GATE_HOUSE ? 2 : this == STABLE ? level : this == BARRACKS_TOWER || this == ARCHERY || this == COMBAT_ACADEMY ? level : this == LIBRARY ? 2 * level : 1; // the mod's: a library's students 2 a level
+            return this == GATE_HOUSE ? 2 : this == STABLE ? level : this == BARRACKS_TOWER || this == ARCHERY || this == COMBAT_ACADEMY || this == UNIVERSITY ? level : this == LIBRARY ? 2 * level : 1; // the mod's: a library's students 2 a level
         }
 
         /** Where some styles keep a hut instead: medieval birch's enchanter, cavern's gatehouse. */

@@ -49,6 +49,7 @@ public final class Sickness {
             Material.ROTTEN_FLESH); // the mod's poisonous_food tag
 
     private final Colony colony;
+    private final java.util.Set<Colonist> seenHut = new java.util.HashSet<>(); // patients that went by their work hut first (the mod's GO_TO_HUT; not saved: after a restart they go by it again)
     private final Map<Colonist, Block> beds = new HashMap<>(); // patients in hospital beds (not saved: they lie down again)
     private int ticks;
 
@@ -134,20 +135,29 @@ public final class Sickness {
         if (job instanceof dev.minecp.job.Guard && (!job.interruptible() || c.meal != null)) return false;
         Hut hospital = hospital(c);
         if (c.disease == null) { // hurt: to a hospital bed, if there is a hospital, until it is above 6 (the mod's FIND_EMPTY_BED)
-            if (hospital == null || !hurt(c, job)) return false;
+            if (hospital == null || !hurt(c, job)) { seenHut.remove(c); return false; }
             c.setStatus("Hurt: at the hospital");
-            rest(c, hospital);
+            if (byWorkHut(c, job)) rest(c, hospital);
             return true;
         }
         c.setStatus("Sick: " + c.disease.label);
         if (hasCure(c)) { applyCure(c); return true; }
-        if (hospital == null) { // it wanders near its work; its status and menu say what it needs (the mod's NO_HOSPITAL interaction)
+        if (hospital == null) { // by its work hut first, then it wanders near it; its status and menu say what it needs (the mod's GO_TO_HUT, then NO_HOSPITAL)
+            if (!byWorkHut(c, job)) return true;
             Block near = job != null ? job.hut.block : c.home != null ? c.home.block : colony.hall();
             c.wander(near.getLocation().toCenterLocation());
             return true;
         }
-        if (rest(c, hospital)) selfCure(c); // waiting for the healer
+        if (byWorkHut(c, job) && rest(c, hospital)) selfCure(c); // waiting for the healer
         return true;
+    }
+
+    /** The mod's GO_TO_HUT: a patient with a job goes by its work hut on the way to the hospital. @return true once it has. */
+    private boolean byWorkHut(Colonist c, Job job) {
+        if (job == null || seenHut.contains(c) || beds.containsKey(c)) return true;
+        if (near(c, job.hut)) { seenHut.add(c); return true; }
+        if (!c.isMoving()) c.goBeside(job.hut.block);
+        return false;
     }
 
     /**
@@ -234,6 +244,7 @@ public final class Sickness {
 
     /** Well again: immune for 90 minutes after a hospital bed (x10 with Vaccines), half that otherwise. */
     public void cure(Colonist c) {
+        seenHut.remove(c);
         boolean inBed = beds.remove(c) != null && c.bed() != null;
         c.immunity = inBed ? IMMUNITY * (colony.research.effect(Effects.VACCINES) > 0 ? VACCINE : 1) : IMMUNITY / 2;
         if (inBed) c.wake();
@@ -245,6 +256,7 @@ public final class Sickness {
 
     /** It died or left: its hospital bed is free. */
     void forget(Colonist c) {
+        seenHut.remove(c);
         beds.remove(c);
     }
 

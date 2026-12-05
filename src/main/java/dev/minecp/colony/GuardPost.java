@@ -176,11 +176,17 @@ public final class GuardPost {
         followUntil = hut.block.getWorld().getGameTime() + ticks;
     }
 
-    /** Once a second: a scroll's time to follow is up. */
-    void checkFollow() {
+    /** Once a second: a scroll's time to follow is up; its guards vanish and reappear by the hut, as the mod's timed despawn. */
+    void checkFollow(Colony colony) {
         if (followUntil <= 0 || hut.block.getWorld().getGameTime() < followUntil) return;
         followUntil = 0;
-        if (task() == Task.FOLLOW) hut.set(Settings.GUARD_TASK, "PATROL");
+        if (task() != Task.FOLLOW) return;
+        hut.set(Settings.GUARD_TASK, "PATROL");
+        org.bukkit.block.Block spot = dev.minecp.Scrolls.spotAround(hut.block);
+        for (var j : colony.jobsAt(hut)) {
+            var g = colony.worker(j);
+            if (g != null && g.disease == null && spot != null) g.teleportTo(spot);
+        }
     }
 
     public UUID followed() {

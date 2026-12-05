@@ -35,6 +35,11 @@ pvp:
   # MineColonies' default.
   enabled: false
 
+miner:
+  # 0 to 100: the percent chance that each stone-type block a miner digs also gives a random ore, from a list that grows
+  # with the Miner's Hut level. The More Ores research raises it. MineColonies' default.
+  lucky-ore-chance: 1
+
 # Raids: hordes of hostile mobs attack colonies at night. The numbers are MineColonies' defaults.
 raids:
   enabled: true
@@ -62,6 +67,8 @@ commands:
   modify-citizens: false
   # /colonies colony delete, for a colony's owner and officers (MineColonies' canPlayerUseDeleteColonyCommand).
   delete-colony: false
+  # /colonies home and /colonies colony home: teleport to your own colony's town hall (MineColonies' canPlayerUseHomeTPCommand).
+  home-teleport: false
 
 research:
   # Research a creative player starts is finished at once (as the mod's default).

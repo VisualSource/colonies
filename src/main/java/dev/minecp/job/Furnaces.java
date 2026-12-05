@@ -19,6 +19,7 @@ import java.util.function.Supplier;
 
 /** The furnaces in a hut's building, tended by its worker: the cook's furnaces and smokers, the smelters' furnaces. */
 public final class Furnaces {
+    static final int FUEL_PER_FURNACE = 64; // the mod's fuel and ore requests: STACKSIZE a furnace
     private static final int LOAD = 16;   // ours: input or fuel put in a furnace at a time
 
     private Furnaces() {}

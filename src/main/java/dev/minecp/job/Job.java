@@ -54,12 +54,14 @@ public abstract class Job {
     private static final int BUILD_BLOCK_DELAY = 15, PROGRESS_MULTIPLIER = 10; // AbstractEntityAIStructure, AbstractEntityAICrafting
 
     /**
-     * Ticks to break {@code b} with its tool of this kind (null: by hand) at a break-speed skill {@code level} (the
-     * mod's calculateWorkerMiningDelay): 500 x 0.85^(level / 2) x the block's hardness / the tool's speed on it (1 by
-     * hand or with the wrong tool), less the break-speed research.
+     * Ticks to break {@code b} with its tool of this kind at a break-speed skill {@code level} (the mod's
+     * getBlockMiningTime): a block no tool is for (null) takes its hardness in ticks, by hand; in PvP mode any other takes
+     * 250 (BLOCK_MINING_DELAY / 2); else calculateWorkerMiningDelay: 500 x 0.85^(level / 2) x the block's hardness / the
+     * tool's speed on it (1 without the tool), less the break-speed research.
      */
     int breakTicks(Block b, Tool kind, int level) {
         if (b.isLiquid()) return 0; // flowed over, not mined: vanilla's hardness 100 would stall a build for minutes
+        if (dev.minecp.colony.Attackers.pvp) return BLOCK_MINING_DELAY / 2;
         int slot = kind == null ? -1 : toolSlot(kind, b);
         ItemStack tool = slot < 0 ? null : bag().getItem(slot);
         double ticks = BLOCK_MINING_DELAY * Math.pow(LEVEL_MODIFIER, level / 2.0) * Math.max(0, b.getType().getHardness()) / Tool.speed(tool, b.getType());
@@ -88,6 +90,7 @@ public abstract class Job {
             case COURIER -> sk(AGILITY, ADAPTABILITY);
             case MINER -> sk(STRENGTH, STAMINA); // its quarrier's too (the mod's)
             case SAWMILL, BAKER -> sk(KNOWLEDGE, DEXTERITY);
+            case KITCHEN -> sk(CREATIVITY, KNOWLEDGE);
             case STONEMASON, DYER -> sk(CREATIVITY, DEXTERITY);
             case STONE_SMELTERY -> sk(ATHLETICS, DEXTERITY);
             case BLACKSMITH -> sk(STRENGTH, FOCUS);
@@ -483,9 +486,9 @@ public abstract class Job {
 
     private static final int FOOD_PER_LEVEL = 2; // the mod's keepFood: 2 food a hut level
 
-    /** The mod's keepFood: its worker keeps food to eat, except the cook's and the baker's (theirs is for others). */
+    /** The mod's keepFood: its worker keeps food to eat, except the cook's, the baker's and the chef's (theirs is for others). */
     boolean keepsFood() {
-        return hut.type != Hut.Type.COOK && hut.type != Hut.Type.BAKER;
+        return hut.type != Hut.Type.COOK && hut.type != Hut.Type.BAKER && hut.type != Hut.Type.KITCHEN;
     }
 
     /**

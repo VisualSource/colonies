@@ -333,7 +333,7 @@ public final class Raids {
 
     /** Raids on, not peaceful, and the owner or an officer online (the mod's canRaid). */
     private boolean canRaid() {
-        if (!enabled || colony.world().getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (!enabled || !colony.raidable || colony.world().getDifficulty() == Difficulty.PEACEFUL) return false;
         for (Player p : Bukkit.getOnlinePlayers()) {
             Rank r = colony.permissions.rank(p.getUniqueId());
             if (r == Rank.OWNER || r == Rank.OFFICER) return true;
@@ -1277,8 +1277,8 @@ public final class Raids {
 
     /**
      * Every horde is beaten, the colony lost, or the raiders left (timed out, gave up after their nights, or unloaded):
-     * what is left of them goes and the colony hears how it went. Ours: a raid the raiders left gives no reward and
-     * doesn't change the difficulty.
+     * what is left of them goes and the colony hears how it went. As the mod's onRaidEventFinished, a raid the raiders
+     * left ends as a beaten one: the difficulty changes at the next nightfall, and with nobody lost everyone is happier.
      */
     private void finish(End end) {
         Colony.log.info(colony.where() + ": raid ended, " + end.name().toLowerCase() + "; " + lost + " citizens lost.");
@@ -1287,10 +1287,6 @@ public final class Raids {
         if (bar != null) Bukkit.getOnlinePlayers().forEach(p -> p.hideBossBar(bar));
         bar = null;
         target = null;
-        if (end == End.LEFT) {
-            colony.tell("The raiders around " + colony.name + " have left.");
-            return;
-        }
         lastLost = lost;
         lastMax = colony.capacity();
         adaptPending = true;
@@ -1299,7 +1295,7 @@ public final class Raids {
             colony.tell("Defeat! The raiders did what they came for, and will be back another day.");
             return;
         }
-        colony.tell("The raid on " + colony.name + " is over: the raiders are beaten!");
+        colony.tell(end == End.LEFT ? "The raiders around " + colony.name + " have left." : "The raid on " + colony.name + " is over: the raiders are beaten!");
         if (lost == 0) colony.happiness.defended();
         for (Player p : Bukkit.getOnlinePlayers()) // ours: the mod plays its own victory sound
             if (colony.permissions.isMember(p.getUniqueId())) p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.HOSTILE, 1, 1);

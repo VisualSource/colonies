@@ -257,14 +257,18 @@ public final class Scrolls implements Listener {
         p.sendActionBar(Component.text("The scroll's magic went wrong!", NamedTextColor.GOLD)); // ours: one line for the mod's ten
     }
 
-    /** To a free spot by the colony's town hall (the mod's colonyTeleport), in its world. Ours: a spot with ground under it. */
     private static void teleport(Player p, Colony c, Sound sound, float volume) {
+        if (teleport(p, c)) p.playSound(p, sound, SoundCategory.PLAYERS, volume, 1);
+    }
+
+    /** To a free spot by the colony's town hall (the mod's colonyTeleport), in its world. Ours: a spot with ground under it. */
+    static boolean teleport(Player p, Colony c) {
         Block spot = spotAround(c.hall());
-        if (spot == null) return;
+        if (spot == null) return false;
         p.leaveVehicle();
         p.teleport(spot.getLocation().add(0.5, 0, 0.5));
-        p.playSound(p, sound, SoundCategory.PLAYERS, volume, 1);
         p.sendMessage(Component.text("Teleported to " + c.name + ".", NamedTextColor.GREEN));
+        return true;
     }
 
     /** A failed teleport: 10 blocks off in the first direction with room, and 7 seconds of nausea. */
@@ -295,7 +299,7 @@ public final class Scrolls implements Listener {
 
     /**
      * The mod's guard help: every guard of the hut (not the sick) comes to you, fed, and follows you for 15 minutes; then
-     * the hut goes back to patrolling. Ours: they walk back rather than vanish and reappear at the hut.
+     * the hut goes back to patrolling and they vanish and reappear by the hut (GuardPost.checkFollow).
      */
     private void callGuards(Player p, Colony c, Hut h) {
         h.set(Settings.GUARD_TASK, "FOLLOW");

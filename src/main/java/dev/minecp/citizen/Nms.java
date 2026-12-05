@@ -17,11 +17,18 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Server internals (Mojang names via paperweight-userdev), for what the API can't do. The only other use is
- * {@code dev.minecp.ChestNames#send} (a block entity update with just a chest's name). Raids use keepActive, the Alchemist brewsFrom, the Smeltery drops, the Builder reshape. Re-check all against each new
+ * {@code dev.minecp.ChestNames#send} (a block entity update with just a chest's name). Raids use keepActive, druids hurtByMobWithin, the Alchemist brewsFrom, the Smeltery drops, the Builder reshape. Re-check all against each new
  * Minecraft/Paper release.
  */
 public final class Nms {
     private Nms() {}
+
+    /** Whether a living attacker hurt {@code e} in the last {@code ticks} ticks (vanilla's lastHurtByMobTimestamp, which the API doesn't show). */
+    public static boolean hurtByMobWithin(LivingEntity e, int ticks) {
+        var h = ((CraftLivingEntity) e).getHandle();
+        int at = h.getLastHurtByMobTimestamp();
+        return at != 0 && h.tickCount > at && h.tickCount - at < ticks;
+    }
 
     /**
      * Keeps a mob's AI running for the next {@code ticks} ticks even with no player within Spigot's entity activation

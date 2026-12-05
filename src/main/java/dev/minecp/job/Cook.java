@@ -35,7 +35,7 @@ public final class Cook extends Job {
         super(hut, colony);
     }
 
-    private static final int STOCK = 32; // ours: food, raw food and fuel it keeps on hand
+    private static final int STOCK = 32; // ours: food and raw food it keeps on hand
 
 
     @Override
@@ -51,14 +51,16 @@ public final class Cook extends Job {
         int meals = inChest(Food::isMeal), raw = inChest(i -> Food.cooked().containsKey(i.getType()));
         if (meals < STOCK / 2) wants.add(new Want("food", Food::isMeal, STOCK - meals, 1)); // the mod's Food request: minimum 1
         if (raw < STOCK / 2) wants.add(new Want("raw food to cook", i -> Food.cooked().containsKey(i.getType()), STOCK - raw, 1)); // ours
-        if (!furnaces.isEmpty() && !fuel.isEmpty() && inChest(this::isFuel) < STOCK / 2) wants.add(new Want("fuel", this::isFuel, STOCK / 2, 1)); // the mod's fuel request: minimum 1
+        if (!furnaces.isEmpty() && !fuel.isEmpty() && inChest(this::isFuel) + has(this::isFuel) == 0) // the mod's: out of fuel (chest and worker), a stack a furnace, minimum 1
+            wants.add(new Want("fuel", this::isFuel, Furnaces.FUEL_PER_FURNACE * furnaces.size(), 1));
         return wants;
     }
 
-    /** Food, raw food and fuel stay; anything else goes to the warehouse. */
+    /** Food and raw food stay, and a stack of fuel a hut level (the mod's FurnaceUserModule); anything else goes to the warehouse. */
     @Override
     int keep(ItemStack item) {
-        return Food.isMeal(item) || Food.cooked().containsKey(item.getType()) || isFuel(item) ? Integer.MAX_VALUE : 0;
+        if (isFuel(item)) return Furnaces.FUEL_PER_FURNACE * hut.level;
+        return Food.isMeal(item) || Food.cooked().containsKey(item.getType()) ? Integer.MAX_VALUE : 0;
     }
 
     @Override

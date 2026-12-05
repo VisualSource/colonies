@@ -272,7 +272,6 @@ public final class Herder extends Job {
                 w.hold(tool(Tool.AXE)); // its own axe back in hand
                 if (target.isValid() && !target.isDead()) return;
                 actions++;
-                pickUp(w); // ours: what it dropped, at once (the mod leaves it for its 1 in 10 pick-up)
                 act = Act.NONE;
             }
             case BREED -> {

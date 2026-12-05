@@ -119,9 +119,9 @@ public final class ConcreteMixer extends Crafter {
         Block free = water.stream().filter(b -> b.getType() == Material.WATER).findFirst().orElse(null);
         if (want != null && free != null) {
             Material powder = powderOf(want);
-            if (has(powder) == 0) { // the powder for one trip: as many as there is water for
+            if (has(powder) == 0) { // the powder for one trip: a stack, as the mod's placePowder
                 if (!atHut(w)) { w.setStatus(hut.type.worker + ": working"); goToHut(w); return true; }
-                fetch(i -> i.getType() == powder, (int) water.stream().filter(b -> b.getType() == Material.WATER).count());
+                fetch(i -> i.getType() == powder, POWDER_TRIP);
                 return true;
             }
             if (!w.isBeside(free)) { w.setStatus(hut.type.worker + ": setting concrete"); w.goBeside(free); return true; }
@@ -138,6 +138,8 @@ public final class ConcreteMixer extends Crafter {
         if (!deliver()) idle(w, "The hut chest is full.", 100, hut.block);
         return true;
     }
+
+    private static final int POWDER_TRIP = 64; // the mod's STACKSIZE
 
     @Override
     public List<Want> wants() {

@@ -151,6 +151,8 @@ public final class Health {
         if (c.meal != null) { c.meal.abandon(); c.meal = null; }
         List<ItemStack> items = new java.util.ArrayList<>(job != null ? job.takeCarried() : List.of());
         items.addAll(c.takeInventory()); // its own inventory too
+        var copy = new org.bukkit.configuration.file.YamlConfiguration(); // the mod's grave keeps the citizen's data
+        ColonyStore.saveCitizen(copy, colony, c);
         colony.sickness.forget(c);
         if (job != null) colony.releaseWork(job); // a builder's build, for another builder
         Location at = c.location();
@@ -181,6 +183,7 @@ public final class Health {
         }
         spot.setType(Grave.BLOCK);
         Grave g = new Grave(spot, c.name, job != null ? job.hut.type.worker : null, c.skin, items);
+        g.citizen = copy.saveToString();
         g.timer += (int) (colony.research.effect(Effects.GRAVE_DECAY) * 60 * 20); // research: minutes more before it decays
         colony.graves.add(g);
         colony.tell(c.name + " " + how + where + ". Their grave is at "

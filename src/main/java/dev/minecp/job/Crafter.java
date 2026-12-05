@@ -45,8 +45,6 @@ public class Crafter extends Job {
     private static final int HIT_TICKS = 10; // the mod's HIT_DELAY
     private static final int EXTRA_RECIPES = 5; // the mod's EXTRA_RECIPE_MULTIPLIER
 
-    private static final int FUEL = 16; // ours, as the cook: fuel it keeps on hand, asked for once below this
-    private static final int ORES = 32; // ours: ores the Smeltery asks the warehouse for at a time
 
     /**
      * What it works at: a crafting table, furnaces, both, (the Smeltery) furnaces with every ore recipe known, or (the
@@ -88,6 +86,14 @@ public class Crafter extends Job {
         this.oreSmelter = kind == Kind.ORES;
         this.taught = kind != Kind.ORES && kind != Kind.OWN;
         if (oreSmelter) for (Recipe r : teachable()) recipes.add(((Keyed) r).getKey());
+    }
+
+    /** The chef doesn't eat what its current task needs or makes (the mod's BuildingKitchen.canEat). */
+    @Override
+    public boolean canEat(ItemStack item) {
+        if (hut.type != Hut.Type.KITCHEN || tasks.isEmpty()) return true;
+        Recipe r = recipeFor(tasks.getFirst().test());
+        return r == null || r.getResult().getType() != item.getType() && ingredients(r).keySet().stream().noneMatch(c -> c.test(item));
     }
 
     /** Every recipe on the server it could be taught and doesn't know yet. */
@@ -204,12 +210,33 @@ public class Crafter extends Job {
         for (var e : builtIn.entrySet()) if (hut.level >= e.getValue() && knows(e.getKey()) && makes(e.getKey(), want)) found.add(e.getKey());
         if (found.isEmpty()) return null;
         var warehouse = colony.warehouse();
-        if (found.size() > 1 && warehouse != null && Settings.has(hut.type, Settings.RECIPE_MODE)
-                && hut.setting(Settings.RECIPE_MODE).equals("MAX_STOCK") && colony.research.effect(Effects.RECIPE_MODE) > 0)
+        if (found.size() > 1 && warehouse != null && maxStock())
             return found.stream().max(java.util.Comparator.comparingInt(r -> ingredients(r).entrySet().stream().max(Map.Entry.comparingByValue())
                     // the hut chest counts too: what a courier brings over mustn't change the choice mid-job
                     .map(e -> warehouse.count(e.getKey()::test) + inChest(e.getKey()::test)).orElse(0))).get();
         return found.getFirst();
+    }
+
+    /** Its recipe mode is "most in warehouse" (research; the mod's CrafterRecipeSetting MAX_STOCK). */
+    private boolean maxStock() {
+        return Settings.has(hut.type, Settings.RECIPE_MODE) && hut.setting(Settings.RECIPE_MODE).equals("MAX_STOCK") && colony.research.effect(Effects.RECIPE_MODE) > 0;
+    }
+
+    /**
+     * For an ingredient any of several items will do, in "most in warehouse" mode, the one the warehouse (and its chest)
+     * has most of, else null: the mod's taught recipes each name one item, and that mode picks the recipe whose
+     * ingredient is most in stock (the dyer's undyeing of any wool, say).
+     */
+    private Material mostStocked(RecipeChoice c) {
+        var warehouse = colony.warehouse();
+        if (!(c instanceof RecipeChoice.MaterialChoice mc) || mc.getChoices().size() < 2 || warehouse == null || !maxStock()) return null;
+        Material best = null;
+        int most = 0;
+        for (Material m : mc.getChoices()) {
+            int n = warehouse.count(i -> i.getType() == m) + inChest(i -> i.getType() == m);
+            if (n > most) { most = n; best = m; }
+        }
+        return best;
     }
 
     /**
@@ -330,12 +357,14 @@ public class Crafter extends Job {
         List<Want> wants = new ArrayList<>();
         need.forEach((c, n) -> {
             int more = n - inChest(c::test);
-            if (more > 0) wants.add(new Want(label(c), c::test, more));
+            Material only = more > 0 ? mostStocked(c) : null;
+            if (only != null) wants.add(new Want(name(only), i -> i.getType() == only, more));
+            else if (more > 0) wants.add(new Want(label(c), c::test, more));
         });
-        if (oreSmelter && hut.level >= 1 && inChest(Crafter::isOre) < ORES / 2) // the mod's smelter asks for any ore, minimum 1
-            wants.add(new Want("ores to smelt", Crafter::isOre, ORES - inChest(Crafter::isOre), Math.max(1, hut.number(Settings.MIN_ORE))));
-        if (smelts && !furnaces.isEmpty() && !fuel.isEmpty() && (toSmelt(true) || oreSmelter) && inChest(this::isFuel) < FUEL / 2)
-            wants.add(new Want("fuel", this::isFuel, FUEL - inChest(this::isFuel), 1)); // as the mod's fuel request: minimum 1
+        if (oreSmelter && hut.level >= 1 && inChest(Crafter::isOre) == 0) // the mod's requestSmeltable: out of ore, a stack a furnace, minimum its setting
+            wants.add(new Want("ores to smelt", Crafter::isOre, Math.max(1, Furnaces.FUEL_PER_FURNACE * furnaces.size()), Math.max(1, hut.number(Settings.MIN_ORE))));
+        if (smelts && !furnaces.isEmpty() && !fuel.isEmpty() && inChest(this::isFuel) + has(this::isFuel) == 0) // the mod's checkFurnaceFuel: out of fuel (chest and worker), a stack a furnace, minimum 1
+            wants.add(new Want("fuel", this::isFuel, Furnaces.FUEL_PER_FURNACE * furnaces.size(), 1));
         return wants;
     }
 
@@ -374,8 +403,8 @@ public class Crafter extends Job {
         long keep = 0;
         for (var e : needed().entrySet()) if (e.getKey().test(item)) keep += e.getValue(); // the whole ingredient, any log it takes
         for (Requests.Request t : tasks) if (t.test().test(item)) keep += owed(t);
-        if (oreSmelter && isFuel(item)) keep += FUEL; // the rest of the coal it broke goes to the warehouse
-        else if (smelts && isFuel(item) || oreSmelter && isOre(item)) return Integer.MAX_VALUE;
+        if (smelts && isFuel(item)) keep += (long) Furnaces.FUEL_PER_FURNACE * hut.level; // the mod's FurnaceUserModule: a stack a hut level
+        else if (oreSmelter && isOre(item)) return Integer.MAX_VALUE;
         return (int) Math.min(Integer.MAX_VALUE, keep);
     }
 
@@ -554,11 +583,20 @@ public class Crafter extends Job {
 
     /**
      * Swings per craft (the mod's getRequiredProgressForMakingRawMaterial): 10 / (its crafting skill / 2 + 1) x 3, in
-     * whole numbers: 30 at level 1, 3 from level 8, none from level 20. The crafting skill is its main one (the baker's dexterity).
+     * whole numbers: 30 at level 1, 3 from level 8, none from level 20. The crafting skill is its main one, or the second
+     * where the mod's work module names that (CraftingWorkerBuildingModule's craftingSpeedSkill).
      */
+    private static final java.util.Set<Hut.Type> SECOND_SKILL_SPEED = java.util.EnumSet.of(Hut.Type.BAKER, Hut.Type.DYER, Hut.Type.FLETCHER,
+            Hut.Type.GLASSBLOWER, Hut.Type.STONE_SMELTERY, Hut.Type.KITCHEN);
+
     private int hits() {
-        int speed = hut.type == Hut.Type.BAKER ? skill(1) : skill(0);
+        int speed = SECOND_SKILL_SPEED.contains(hut.type) ? skill(1) : skill(0);
         return PROGRESS_MULTIPLIER / Math.min(speed / 2 + 1, MAX_PROGRESS) * HITTING_TIME;
+    }
+
+    /** Whether its menu lists the recipes it knows without teaching (the lumberjack's are too many). */
+    boolean listsBuiltIn() {
+        return true;
     }
 
     @Override
@@ -572,7 +610,7 @@ public class Crafter extends Job {
                 : !taught ? "Makes what the colony's huts ask for from its own recipes: " + makes + "."
                 : (brews ? "Brews" : crafts && smelts ? "Crafts and smelts" : smelts ? "Smelts" : "Crafts") + " what the colony's huts ask for, from the recipes it was taught: " + recipes.size() + " of "
                 + maxRecipes() + ". It makes " + makes + "." + (smelts ? " Needs fuel and furnaces in its building." : ""), NamedTextColor.GRAY));
-        if (!builtIn.isEmpty()) {
+        if (!builtIn.isEmpty() && listsBuiltIn()) {
             List<String> now = new ArrayList<>(), later = new ArrayList<>();
             builtIn.forEach((r, level) -> { if (knows(r)) (hut.level >= level ? now : later)
                     .add(PostBox.label(r.getResult()) + (hut.level >= level ? "" : " (level " + level + ")")); });

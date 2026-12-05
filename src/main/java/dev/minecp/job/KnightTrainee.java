@@ -34,7 +34,7 @@ public final class KnightTrainee extends Trainee {
     private static final double PARTNER_REACH = 5, STEP_BACK = 4; // MIN_DISTANCE_TO_TRAIN; walkAwayFrom
     private static final double XP = 2;             // XP_BASE_RATE
 
-    private KnightTrainee partner; // not saved
+    private KnightTrainee partner; // saved, as the mod's trainingPartners
     private List<Block> dummies = List.of();
     private Block dummy;
     private int strikes, delay, tries;
@@ -92,6 +92,20 @@ public final class KnightTrainee extends Trainee {
     @Override
     String lacks() {
         return standing().isEmpty() && partner() == null && freePartner() == null ? "No dummies in its building and nobody free to spar with." : null;
+    }
+
+    @Override
+    public void save(org.bukkit.configuration.ConfigurationSection s, Colony c) {
+        super.save(s, c);
+        if (partner() != null) s.set("partner", c.jobsAt(hut).indexOf(partner));
+    }
+
+    @Override
+    public void load(org.bukkit.configuration.ConfigurationSection s, Colony c) {
+        super.load(s, c);
+        int i = s.getInt("partner", -1);
+        List<Job> here = c.jobsAt(hut);
+        if (i >= 0 && i < here.size() && here.get(i) instanceof KnightTrainee t) partner = t; // both save it, so both link up
     }
 
     @Override

@@ -24,9 +24,10 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Works the colony's fields: tills soil with a hoe, plants the crop chosen by the seed in each field's barrel,
  * harvests ripe crops, and brings the harvest to the hut chest. Seeds to plant come from what it harvested,
- * then from the hut chest. A Farmer's Hut works one field per level.
+ * then from the hut chest. A Farmer's Hut works one field per level. It is also a crafter, as the mod's: taught
+ * recipes of its tags (CraftRules.FARMER), and it knows carved pumpkins (with shears) and mud without teaching.
  */
-public final class Farmer extends Job {
+public final class Farmer extends Crafter {
     /** A field is the soil around its block, at the level the block stands on, up to this far out each way (as in the mod). */
     public static final int MAX_EXTENT = 5;
     /** Seed item -> crop block, for the crops a farmer plants. */
@@ -61,7 +62,47 @@ public final class Farmer extends Job {
     private final Set<Block> fertilized = new java.util.HashSet<>(); // fertilized this harvest pass: once each, as the mod's one pass over the field
 
     public Farmer(Hut hut, Colony colony) {
-        super(hut, colony);
+        super(hut, colony, CraftRules.FARMER, "hay bales, seeds, melons, coarse dirt, packed mud, mud bricks and glistering melon slices");
+        builtIn.put(Own.CARVE, 1);
+        builtIn.put(Own.MUD, 1);
+    }
+
+    /** The mod's crafterrecipes/farmer, made on first use (unit tests load this class without a server). */
+    private static final class Own {
+        /** A pumpkin carved with shears. */
+        static final org.bukkit.inventory.Recipe CARVE = own("farmer_carved_pumpkin", Material.CARVED_PUMPKIN, 1, Map.of(Material.PUMPKIN, 1));
+        /** Dirt and a water bottle (the mod's large one); the bottle comes back half the time (its large_bottle loot table). */
+        static final org.bukkit.inventory.Recipe MUD = mud();
+
+        private static org.bukkit.inventory.Recipe mud() {
+            var r = new OwnRecipe(new org.bukkit.NamespacedKey(dev.minecp.MineCP.NAMESPACE, "farmer_mud"), new ItemStack(Material.MUD));
+            r.addIngredient(new org.bukkit.inventory.RecipeChoice.MaterialChoice(Material.DIRT));
+            r.addIngredient(new org.bukkit.inventory.RecipeChoice.ExactChoice(Alchemist.waterBottle()));
+            return r;
+        }
+    }
+
+    /** Carving needs shears, in hand or in the hut chest (the mod's required tool). */
+    @Override
+    boolean hasIngredients(Inventory chest, org.bukkit.inventory.Recipe r) {
+        return super.hasIngredients(chest, r) && (r != Own.CARVE || hasTool(Tool.SHEARS, null) || inChest(i -> fits(Tool.SHEARS, i, null)) > 0);
+    }
+
+    @Override
+    void craft(Inventory chest, org.bukkit.inventory.Recipe r) {
+        if (r == Own.CARVE && !hasTool(Tool.SHEARS, null)) fetchTool(Tool.SHEARS, null); // it crafts at the hut chest
+        super.craft(chest, r);
+    }
+
+    @Override
+    List<ItemStack> extras(org.bukkit.inventory.Recipe r) {
+        return r == Own.MUD && ThreadLocalRandom.current().nextBoolean() ? List.of(new ItemStack(Material.GLASS_BOTTLE)) : List.of();
+    }
+
+    /** Whether a task waits on a recipe that needs shears. */
+    private boolean carving() {
+        for (var t : tasks) if (recipeFor(t.test()) == Own.CARVE) return true;
+        return false;
     }
 
     /** The seed the field is planted with, chosen in its menu; null if none. */
@@ -129,8 +170,9 @@ public final class Farmer extends Job {
 
     @Override
     public List<Want> wants() {
-        List<Want> wants = new java.util.ArrayList<>();
+        List<Want> wants = new java.util.ArrayList<>(super.wants()); // a crafter's ingredients
         if (hut.level < 1) return wants;
+        if (carving()) wantTool(wants, Tool.SHEARS);
         for (Material seed : seeds()) {
             int have = inChest(i -> i.getType() == seed) + has(seed);
             // Ask once below half, for a full stock: not a courier trip for every few seeds planted.
@@ -160,8 +202,10 @@ public final class Farmer extends Job {
     @Override
     int keep(ItemStack item) {
         if (fits(Tool.HOE, item, null)) return Integer.MAX_VALUE;
-        if (Compost.fertilizer(item)) return FERTILIZER_STACK;
-        return seeds().contains(item.getType()) ? SEED_STOCK : 0;
+        int crafting = super.keep(item); // a crafter's ingredients
+        if (fits(Tool.SHEARS, item, null)) return Math.max(crafting, 1);
+        if (Compost.fertilizer(item)) return Math.max(crafting, FERTILIZER_STACK);
+        return Math.max(crafting, seeds().contains(item.getType()) ? SEED_STOCK : 0);
     }
 
     private Set<Material> seeds() {
@@ -172,9 +216,12 @@ public final class Farmer extends Job {
 
     @Override
     public List<Component> info(Colony c) {
-        return List.of(Component.text(hut.level == 0 ? "The farmer starts once level 1 is built."
-                : "Works " + c.fieldsOf(this).size() + " of up to " + hut.level + " fields (one per level). Seeds to plant go in this chest.",
+        if (hut.level == 0) return List.of(Component.text("The farmer starts once level 1 is built.", NamedTextColor.GRAY));
+        List<Component> lines = new java.util.ArrayList<>();
+        lines.add(Component.text("Works " + c.fieldsOf(this).size() + " of up to " + hut.level + " fields (one per level). Seeds to plant go in this chest.",
                 NamedTextColor.GRAY));
+        lines.addAll(super.info(c)); // what it crafts
+        return lines;
     }
 
     /** The mod's getLevelDelay: 40 ticks less half its stamina (main skill), at least 1. */
@@ -182,14 +229,14 @@ public final class Farmer extends Job {
         return (int) Math.max(1, 40 - skill(0) / 2.0);
     }
 
+    /** Its fields, when no crafting request is ready (the mod's farmer crafts first, as its crafting AI decides). @return true: it always does something or waits here. */
     @Override
-    public void tick(Colonist w) {
-        if (hut.level < 1) {
-            w.setStatus("Farmer: idle"); // the hut menu says it starts at level 1
-            w.wander(hut.block.getLocation().toCenterLocation());
-            return;
-        }
-        if (w.isMoving() || --cooldown > 0) return;
+    boolean otherWork(Colonist w, Inventory chest) {
+        farm(w);
+        return true;
+    }
+
+    private void farm(Colonist w) {
         if (delivering || holding().values().stream().mapToInt(Integer::intValue).sum() >= DELIVER_AT || bagFull() && loaded()) {
             delivering = true;
             if (!atHut(w)) { goToHut(w); return; }
