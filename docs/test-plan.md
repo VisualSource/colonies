@@ -120,6 +120,7 @@ For each job: hire a worker, give it tools, and check that it works, asks for wh
 - [ ] Teach a crafter a recipe. The recipe limit follows the hut level. Recipes outside its kind are refused.
 - [ ] Each crafter makes what its entry says: Cook, Sawmill, Stonemason, Stone Smeltery, Blacksmith, Smeltery, Mechanic, Bakery, Chef's Kitchen, Fletcher, Dyer, Glassblower, Crusher, Concrete Mixer, Sifter (with meshes), Alchemist and Enchanter. They use furnaces where the entry says so.
 - [ ] Concrete Mixer: it fetches a stack of powder per trip, not a few.
+- [ ] Built-in recipes: a Stonemason fills a sandstone request untaught; a level 3 Mechanic makes rails and scrapes oxidized copper with an axe (the axe wears); a level 4 Blacksmith makes a netherite pickaxe and the template goes back in its chest.
 - [ ] Chef's Kitchen: craft its hut (smoker in the middle) and build it. Teach it cooked beef (furnace list) and mushroom stew; bread and cake aren't offered. A food request from the Cook's Hut is cooked in its furnaces. While it cooks beef, it doesn't eat the raw or cooked beef in its chest.
 
 ## 9. Education and research

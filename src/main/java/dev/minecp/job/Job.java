@@ -250,9 +250,11 @@ public abstract class Job {
         return n;
     }
 
-    /** A want for one tool of this kind, unless the worker holds one or the chest has one. */
+    /** A want for one tool of this kind, unless the worker holds one, the chest has one, or it is wanted already. */
     void wantTool(List<Want> wants, Tool kind) {
-        if (!hasTool(kind, null) && inChest(i -> fits(kind, i, null)) == 0) wants.add(new Want(toolLabel(kind), i -> fits(kind, i, null), 1));
+        String label = toolLabel(kind);
+        if (!hasTool(kind, null) && inChest(i -> fits(kind, i, null)) == 0 && wants.stream().noneMatch(w -> w.label().equals(label)))
+            wants.add(new Want(label, i -> fits(kind, i, null), 1));
     }
 
     Job(Hut hut, Colony colony) {

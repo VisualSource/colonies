@@ -196,6 +196,22 @@ public class Crafter extends Job {
         needs.put(r, when);
     }
 
+    /** The tool a built-in recipe needs (the mod's crafter recipe "tool"): held or in the hut chest; each craft wears it once. */
+    final Map<Recipe, Tool> tools = new java.util.HashMap<>();
+    /** What a built-in recipe gives back besides its result (the mod's "additional-output": the blacksmith's smithing template). */
+    private final Map<Recipe, List<ItemStack>> givesBack = new java.util.HashMap<>();
+
+    /** A built-in recipe also gives back {@code item}. */
+    public void givesBack(Recipe r, ItemStack item) {
+        givesBack.computeIfAbsent(r, k -> new ArrayList<>()).add(item);
+    }
+
+    /** Knows {@code r} without teaching from hut {@code level}, made with a {@code tool}. */
+    public void learn(Recipe r, int level, Tool tool) {
+        builtIn.put(r, level);
+        tools.put(r, tool);
+    }
+
     /**
      * A taught recipe, or a built-in one its hut level allows, that makes something matching {@code want}, or null: the
      * first found, or with its recipe mode on "most in warehouse" (research) the one whose biggest ingredient the
@@ -265,9 +281,9 @@ public class Crafter extends Job {
         return inFurnaces(r);
     }
 
-    /** What a craft gives besides the result (the crusher's flint from gravel). */
+    /** What a craft gives besides the result (the crusher's flint from gravel; what a recipe gives back). */
     List<ItemStack> extras(Recipe r) {
-        return List.of();
+        return givesBack.getOrDefault(r, List.of()).stream().map(ItemStack::clone).toList();
     }
 
     /** Work of its own when no task is ready to craft (the crusher's daily crushing). @return true if it did some. */
@@ -363,6 +379,10 @@ public class Crafter extends Job {
         });
         if (oreSmelter && hut.level >= 1 && inChest(Crafter::isOre) == 0) // the mod's requestSmeltable: out of ore, a stack a furnace, minimum its setting
             wants.add(new Want("ores to smelt", Crafter::isOre, Math.max(1, Furnaces.FUEL_PER_FURNACE * furnaces.size()), Math.max(1, hut.number(Settings.MIN_ORE))));
+        for (Requests.Request t : tasks) { // the tool a waiting task's recipe needs
+            Tool tool = tools.get(recipeFor(t.test()));
+            if (tool != null) wantTool(wants, tool);
+        }
         if (smelts && !furnaces.isEmpty() && !fuel.isEmpty() && inChest(this::isFuel) + has(this::isFuel) == 0) // the mod's checkFurnaceFuel: out of fuel (chest and worker), a stack a furnace, minimum 1
             wants.add(new Want("fuel", this::isFuel, Furnaces.FUEL_PER_FURNACE * furnaces.size(), 1));
         return wants;
@@ -374,7 +394,10 @@ public class Crafter extends Job {
         return false;
     }
 
-    /** Ingredients for every craft its tasks still need, a few crafts at a time where they don't stack. */
+    /**
+     * Ingredients for every craft its tasks still need, a few crafts at a time where they don't stack. One a recipe
+     * gives back (the smithing template) is needed once in all, as the mod makes it one of the recipe's tools.
+     */
     private Map<RecipeChoice, Integer> needed() {
         Map<RecipeChoice, Integer> need = new LinkedHashMap<>();
         for (Requests.Request t : tasks) {
@@ -385,7 +408,11 @@ public class Crafter extends Job {
             Map<RecipeChoice, Integer> one = ingredients(r);
             int single = one.entrySet().stream().mapToInt(e -> e.getKey().getItemStack().getMaxStackSize() == 1 ? e.getValue() : 0).sum();
             int batch = r instanceof BrewingRecipe ? 1 : batch(crafts, single); // ours: a chain of brews piles up bottles at each step
-            one.forEach((c, n) -> need.merge(c, n * batch, Integer::sum));
+            List<ItemStack> back = givesBack.getOrDefault(r, List.of());
+            one.forEach((c, n) -> {
+                if (back.stream().anyMatch(c::test)) need.merge(c, n, Math::max);
+                else need.merge(c, n * batch, Integer::sum);
+            });
         }
         return need;
     }
@@ -403,6 +430,7 @@ public class Crafter extends Job {
         long keep = 0;
         for (var e : needed().entrySet()) if (e.getKey().test(item)) keep += e.getValue(); // the whole ingredient, any log it takes
         for (Requests.Request t : tasks) if (t.test().test(item)) keep += owed(t);
+        for (Tool t : tools.values()) if (fits(t, item, null)) keep = Math.max(keep, 1); // a recipe's tool waits for its ingredients
         if (smelts && isFuel(item)) keep += (long) Furnaces.FUEL_PER_FURNACE * hut.level; // the mod's FurnaceUserModule: a stack a hut level
         else if (oreSmelter && isOre(item)) return Integer.MAX_VALUE;
         return (int) Math.min(Integer.MAX_VALUE, keep);
@@ -561,11 +589,18 @@ public class Crafter extends Job {
 
     boolean hasIngredients(Inventory chest, Recipe r) {
         for (var e : ingredients(r).entrySet()) if (inChest(e.getKey()::test) < e.getValue()) return false;
-        return true;
+        Tool t = tools.get(r);
+        return t == null || hasTool(t, null) || inChest(i -> fits(t, i, null)) > 0;
     }
 
     /** Uses up one craft's ingredients from the chest and puts the result (and what's left, like empty buckets) in. */
     void craft(Inventory chest, Recipe r) {
+        Tool t = tools.get(r);
+        if (t != null) { // it crafts at the hut chest: takes the tool from it if it has none, and uses it once (the mod's)
+            if (!hasTool(t, null)) fetchTool(t, null);
+            Colonist w = colony.worker(this);
+            if (w != null) wear(t, w);
+        }
         List<ItemStack> used = new ArrayList<>();
         ingredients(r).forEach((c, n) -> Warehouse.take(chest, c::test, n, Integer.MAX_VALUE, used));
         List<ItemStack> out = new ArrayList<>();

@@ -63,7 +63,7 @@ public final class Farmer extends Crafter {
 
     public Farmer(Hut hut, Colony colony) {
         super(hut, colony, CraftRules.FARMER, "hay bales, seeds, melons, coarse dirt, packed mud, mud bricks and glistering melon slices");
-        builtIn.put(Own.CARVE, 1);
+        learn(Own.CARVE, 1, Tool.SHEARS); // carved with shears (the mod's required tool)
         builtIn.put(Own.MUD, 1);
     }
 
@@ -82,27 +82,9 @@ public final class Farmer extends Crafter {
         }
     }
 
-    /** Carving needs shears, in hand or in the hut chest (the mod's required tool). */
-    @Override
-    boolean hasIngredients(Inventory chest, org.bukkit.inventory.Recipe r) {
-        return super.hasIngredients(chest, r) && (r != Own.CARVE || hasTool(Tool.SHEARS, null) || inChest(i -> fits(Tool.SHEARS, i, null)) > 0);
-    }
-
-    @Override
-    void craft(Inventory chest, org.bukkit.inventory.Recipe r) {
-        if (r == Own.CARVE && !hasTool(Tool.SHEARS, null)) fetchTool(Tool.SHEARS, null); // it crafts at the hut chest
-        super.craft(chest, r);
-    }
-
     @Override
     List<ItemStack> extras(org.bukkit.inventory.Recipe r) {
         return r == Own.MUD && ThreadLocalRandom.current().nextBoolean() ? List.of(new ItemStack(Material.GLASS_BOTTLE)) : List.of();
-    }
-
-    /** Whether a task waits on a recipe that needs shears. */
-    private boolean carving() {
-        for (var t : tasks) if (recipeFor(t.test()) == Own.CARVE) return true;
-        return false;
     }
 
     /** The seed the field is planted with, chosen in its menu; null if none. */
@@ -172,7 +154,6 @@ public final class Farmer extends Crafter {
     public List<Want> wants() {
         List<Want> wants = new java.util.ArrayList<>(super.wants()); // a crafter's ingredients
         if (hut.level < 1) return wants;
-        if (carving()) wantTool(wants, Tool.SHEARS);
         for (Material seed : seeds()) {
             int have = inChest(i -> i.getType() == seed) + has(seed);
             // Ask once below half, for a full stock: not a courier trip for every few seeds planted.
@@ -203,7 +184,6 @@ public final class Farmer extends Crafter {
     int keep(ItemStack item) {
         if (fits(Tool.HOE, item, null)) return Integer.MAX_VALUE;
         int crafting = super.keep(item); // a crafter's ingredients
-        if (fits(Tool.SHEARS, item, null)) return Math.max(crafting, 1);
         if (Compost.fertilizer(item)) return Math.max(crafting, FERTILIZER_STACK);
         return Math.max(crafting, seeds().contains(item.getType()) ? SEED_STOCK : 0);
     }

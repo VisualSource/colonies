@@ -14,7 +14,7 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 
 | Gap | Where | Size |
 |---|---|---|
-| **Pre-taught recipes**: the mod's `crafterrecipes` give crafters recipes without teaching. Ours have to be taught every recipe | Crafters | M |
+| **Crafter recipes from data packs**: the mod reads `crafterrecipes` from data packs, so servers can add their own. Ours are written into the plugin (all the mod's with vanilla results are in) | Crafters | M |
 | **Special crafting types** other than brewing (the mod's custom crafter types) | Crafters | M |
 | **Research effects that do nothing yet**: Rails (citizens riding minecarts), Assistant Hammers, Knowledge of the End's chorus bread | Research | M each |
 | **Research advancements** | Research | S |

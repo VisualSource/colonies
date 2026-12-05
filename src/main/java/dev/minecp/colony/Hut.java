@@ -80,6 +80,11 @@ public final class Hut {
                     // the mod's crafterrecipes/stonemason/end_stone, with Knowledge of the End
                     s.learn(Crafter.own("stonemason_end_stone", Material.END_STONE, 8, java.util.Map.of(Material.SANDSTONE, 8, Material.ENDER_PEARL, 1)), 1,
                             st -> st.effect(dev.minecp.research.Effects.END_KNOWLEDGE) > 0);
+                    // and the rest of crafterrecipes/stonemason: one cobblestone (stone bricks) and one sand or shard
+                    s.builtIn.put(Crafter.own("stonemason_sandstone", Material.SANDSTONE, 1, java.util.Map.of(Material.COBBLESTONE, 1, Material.SAND, 1)), 1);
+                    s.builtIn.put(Crafter.own("stonemason_red_sandstone", Material.RED_SANDSTONE, 1, java.util.Map.of(Material.COBBLESTONE, 1, Material.RED_SAND, 1)), 1);
+                    s.builtIn.put(Crafter.own("stonemason_prismarine", Material.PRISMARINE, 1, java.util.Map.of(Material.COBBLESTONE, 1, Material.PRISMARINE_SHARD, 1)), 1);
+                    s.builtIn.put(Crafter.own("stonemason_prismarine_bricks", Material.PRISMARINE_BRICKS, 1, java.util.Map.of(Material.STONE_BRICKS, 1, Material.PRISMARINE_SHARD, 1)), 1);
                     return s;
                 }, false),
         STONE_SMELTERY("Stone Smeltery", Material.CHEST, "craftsmanship/masonry/stonesmeltery", "stonesmeltery", "A stone smelter fires stone, bricks and terracotta",
@@ -87,13 +92,13 @@ public final class Hut {
                 (h, c) -> new Crafter(h, c, CraftRules.STONE_SMELTERY, "stone, smooth stone, bricks, terracotta and charcoal in a furnace", Crafter.Kind.FURNACE), false),
         BLACKSMITH("Blacksmith's Hut", Material.CHEST, "craftsmanship/metallurgy/blacksmith", "blacksmith", "A blacksmith makes tools, weapons and armor",
                 () -> new RecipeChoice.MaterialChoice(Material.IRON_INGOT), () -> new RecipeChoice.MaterialChoice(Material.IRON_INGOT), "Blacksmith",
-                (h, c) -> Mesh.IRON.teachTo(new Crafter(h, c, CraftRules.BLACKSMITH, "tools, weapons, armor and things of metal (nothing with leather)")), false),
+                (h, c) -> netherite(Mesh.IRON.teachTo(new Crafter(h, c, CraftRules.BLACKSMITH, "tools, weapons, armor and things of metal (nothing with leather)"))), false),
         SMELTERY("Smeltery", Material.CHEST, "craftsmanship/metallurgy/smeltery", "smeltery", "A smelter turns the miner's ores into ingots",
                 () -> new RecipeChoice.MaterialChoice(Material.IRON_INGOT), null, "Smelter",
                 (h, c) -> new Crafter(h, c, CraftRules.SMELTERY, "ingots from ores", Crafter.Kind.ORES), false),
         MECHANIC("Mechanic's Hut", Material.CHEST, "craftsmanship/metallurgy/mechanic", "mechanic", "A mechanic makes torches, lanterns, rails and redstone things",
                 () -> new RecipeChoice.MaterialChoice(Material.REDSTONE_BLOCK), null, "Mechanic",
-                (h, c) -> gates(Mesh.DIAMOND.teachTo(new Crafter(h, c, CraftRules.MECHANIC, "torches, lanterns, rails, redstone parts, storage blocks and gates"))), false),
+                (h, c) -> mechanic(Mesh.DIAMOND.teachTo(new Crafter(h, c, CraftRules.MECHANIC, "torches, lanterns, rails, redstone parts, storage blocks and gates"))), false),
         // Unlocked by research; the mod's recipes: planks, the Build Tool on top, and string, a red dye or glass in the middle
         FLETCHER("Fletcher's Hut", Material.CHEST, "craftsmanship/carpentry/fletcher", "fletcher", "A fletcher makes arrows, string, leather armor and wool things",
                 () -> new RecipeChoice.MaterialChoice(Material.STRING), "Fletcher", Type::fletcher, false),
@@ -276,10 +281,37 @@ public final class Hut {
             if (r != null) c.builtIn.put(r, level);
         }
 
-        /** The mechanic's gates (the mod's crafterrecipes/mechanic): a wooden gate from 5 oak logs, an iron gate from 5 iron nuggets. */
-        private static Crafter gates(Crafter c) {
+        /**
+         * The mechanic's built-in recipes (the mod's crafterrecipes/mechanic): a wooden gate from 5 oak logs, an iron gate
+         * from 5 iron nuggets; copper scraped one stage back with an axe; from level 3, lanterns (3 iron nuggets, a glass
+         * bottle and a torch or soul torch) and 16 rails from 5 sticks and 2 iron ingots.
+         */
+        private static Crafter mechanic(Crafter c) {
             c.learn(Crafter.own("gate_wood", dev.minecp.Gates.Kind.WOOD.item(), java.util.Map.of(Material.OAK_LOG, 5)), 1, s -> true);
             c.learn(Crafter.own("gate_iron", dev.minecp.Gates.Kind.IRON.item(), java.util.Map.of(Material.IRON_NUGGET, 5)), 1, s -> true);
+            Material[][] scrape = {{Material.EXPOSED_COPPER, Material.COPPER_BLOCK}, {Material.WEATHERED_COPPER, Material.EXPOSED_COPPER},
+                    {Material.OXIDIZED_COPPER, Material.WEATHERED_COPPER}, {Material.EXPOSED_CUT_COPPER, Material.CUT_COPPER},
+                    {Material.WEATHERED_CUT_COPPER, Material.EXPOSED_CUT_COPPER}, {Material.OXIDIZED_CUT_COPPER, Material.WEATHERED_CUT_COPPER}};
+            for (Material[] s : scrape)
+                c.learn(Crafter.own("mechanic_deoxidize_" + s[0].name().toLowerCase(), s[1], 1, java.util.Map.of(s[0], 1)), 1, dev.minecp.job.Tool.AXE);
+            c.builtIn.put(Crafter.own("mechanic_lantern", Material.LANTERN, 1, java.util.Map.of(Material.IRON_NUGGET, 3, Material.GLASS_BOTTLE, 1, Material.TORCH, 1)), 3);
+            c.builtIn.put(Crafter.own("mechanic_soul_lantern", Material.SOUL_LANTERN, 1, java.util.Map.of(Material.IRON_NUGGET, 3, Material.GLASS_BOTTLE, 1, Material.SOUL_TORCH, 1)), 3);
+            c.builtIn.put(Crafter.own("mechanic_rails", Material.RAIL, 16, java.util.Map.of(Material.STICK, 5, Material.IRON_INGOT, 2)), 3);
+            return c;
+        }
+
+        /**
+         * The blacksmith's netherite gear (the mod's crafterrecipes/blacksmith), from level 4: the diamond piece, a
+         * netherite upgrade template (given back), a netherite ingot, 7 diamonds and a netherrack.
+         */
+        private static Crafter netherite(Crafter c) {
+            for (String piece : java.util.List.of("AXE", "PICKAXE", "SHOVEL", "HOE", "SWORD", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS")) {
+                var r = Crafter.own("blacksmith_netherite_" + piece.toLowerCase(), Material.valueOf("NETHERITE_" + piece), 1,
+                        java.util.Map.of(Material.valueOf("DIAMOND_" + piece), 1, Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 1,
+                                Material.NETHERITE_INGOT, 1, Material.DIAMOND, 7, Material.NETHERRACK, 1));
+                c.builtIn.put(r, 4);
+                c.givesBack(r, new org.bukkit.inventory.ItemStack(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE));
+            }
             return c;
         }
 

@@ -75,7 +75,7 @@ public final class Lumberjack extends Crafter {
 
     public Lumberjack(Hut hut, Colony colony) {
         super(hut, colony, r -> false, "stripped logs, wood and stripped wood", Kind.OWN);
-        for (org.bukkit.inventory.Recipe r : Strip.ALL) builtIn.put(r, 1);
+        for (org.bukkit.inventory.Recipe r : Strip.ALL) learn(r, 1, Tool.AXE); // with an axe (the mod's required tool)
     }
 
     /**
@@ -103,12 +103,6 @@ public final class Lumberjack extends Crafter {
             }
         }
         return out;
-    }
-
-    /** Its recipes need an axe (the mod's required tool). */
-    @Override
-    boolean hasIngredients(org.bukkit.inventory.Inventory chest, org.bukkit.inventory.Recipe r) {
-        return super.hasIngredients(chest, r) && hasTool(Tool.AXE, null);
     }
 
     /** A tree's wood (the mod's tree tag): logs and stems, mangrove roots, mushroom stems. */
