@@ -442,13 +442,17 @@ public final class Miner extends Job {
 
     private boolean sealed; // the current node's liquid sources are filled; not saved, so checked again after a restart
 
-    /** A water or lava source in the node's box (the mod's: half a node and one out across, 1 below to 5 above), or null. */
+    /**
+     * A water or lava source in the node's box (the mod's: half a node and one out across, 1 below to 5 above the level's
+     * depth, where it stands), a waterlogged block too, or null.
+     */
     private Block liquidSource(Node n, int depth) {
         org.bukkit.World world = ladder.getWorld();
         int r = NODE_DISTANCE / 2 + 1;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) for (int y = -1; y <= LIQUID_CHECK; y++) {
             Block b = world.getBlockAt(n.x + x, depth + y, n.z + z);
-            if (b.getBlockData() instanceof org.bukkit.block.data.Levelled l && l.getLevel() == 0 && b.isLiquid()) return b;
+            if (b.getBlockData() instanceof org.bukkit.block.data.Levelled l && l.getLevel() == 0 && b.isLiquid()
+                    || b.getBlockData() instanceof org.bukkit.block.data.Waterlogged wl && wl.isWaterlogged()) return b;
         }
         return null;
     }

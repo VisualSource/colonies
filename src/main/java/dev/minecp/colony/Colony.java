@@ -535,33 +535,25 @@ public final class Colony {
         Colonist first = here.isEmpty() ? null : here.get(rnd.nextInt(here.size())), second = null;
         if (first != null) {
             Colonist f = first;
-            second = colonists.stream().filter(c -> c.id.equals(f.partner)).findFirst().orElse(null);
+            second = colonists.stream().filter(c -> c.id.equals(f.family.partner)).findFirst().orElse(null);
             if (second == null) {
-                List<Colonist> free = here.stream().filter(c -> c.partner == null && !c.name.equals(f.name) && !c.relatedTo(f)).toList();
+                List<Colonist> free = here.stream().filter(c -> c.family.partner == null && !c.name.equals(f.name) && !c.family.relatedTo(f)).toList();
                 if (!free.isEmpty() && rnd.nextBoolean()) second = free.get(rnd.nextInt(free.size()));
                 else {
                     List<Hut> homes = huts.stream().filter(h -> h.type.isHome() && h != house && h.block.getWorld() == house.block.getWorld()
                             && Math.abs(h.block.getX() - house.block.getX()) + Math.abs(h.block.getZ() - house.block.getZ()) < PARTNER_RANGE).toList();
                     if (!homes.isEmpty()) {
                         List<Colonist> there = residents(homes.get(rnd.nextInt(homes.size()))).stream()
-                                .filter(c -> !c.child && c.partner == null && !c.relatedTo(f)).toList();
+                                .filter(c -> !c.child && c.family.partner == null && !c.family.relatedTo(f)).toList();
                         if (!there.isEmpty()) second = there.get(rnd.nextInt(there.size()));
                     }
                 }
             }
         }
-        if (second != null) { first.partner = second.id; second.partner = first.id; }
         Colonist child = newCitizen(house.block.getLocation().toCenterLocation(), first, second);
         child.skills.inherit((int) happiness.overall(), (first != null ? first : colonists.get(rnd.nextInt(colonists.size()))).skills,
                 (second != null ? second : colonists.get(rnd.nextInt(colonists.size()))).skills);
-        for (Colonist parent : java.util.Arrays.asList(first, second)) {
-            if (parent == null) continue;
-            child.siblings.addAll(parent.children);
-            parent.children.add(child.id);
-        }
-        child.parents[0] = first == null ? "" : first.name;
-        child.parents[1] = second == null ? "" : second.name;
-        for (Colonist c : colonists) if (child.siblings.contains(c.id)) c.siblings.add(child.id);
+        dev.minecp.citizen.Family.born(child, first, second, colonists);
         child.setChild(true);
         child.home = house;
         join(child);
@@ -1097,6 +1089,8 @@ public final class Colony {
         for (Builder b : builders()) if (b.work != null && b.work.hut() == hut) b.cancel();
     }
 
+    String welcomeBack; // told once a member who gets colony messages is online (the researchers' catch-up); not saved
+
     /** A message to every online member allowed colony messages (the mod's RECEIVE_MESSAGES). */
     public void tell(String message) {
         for (Player p : Bukkit.getOnlinePlayers())
@@ -1107,6 +1101,10 @@ public final class Colony {
         reindexWorkers(); // a change made elsewhere is seen from the next tick on
         assignWork();
         if (++colonyTick % COLONY_TICK == 0) {
+            if (welcomeBack != null && Bukkit.getOnlinePlayers().stream().anyMatch(p -> permissions.has(permissions.rank(p.getUniqueId()), Action.RECEIVE_MESSAGES))) {
+                tell(welcomeBack); // ours: held until someone is there to read it (the mod tells whoever is online as the colony loads)
+                welcomeBack = null;
+            }
             boolean moving = setting(Settings.MOVE_IN); // off: no new citizens, children or visitors (the mod's MOVE_IN)
             // the mod's: nobody moves in without a town hall
             if (moving && townHall() != null && colonists.size() < STARTING_CITIZENS && (moveIn -= COLONY_TICK + 60 * townHall().level) <= 0) { // also refills them if they die, as in the mod

@@ -139,10 +139,12 @@ public final class BuildOrder {
             z0 = Math.min(z0, s.block.getZ()); z1 = Math.max(z1, s.block.getZ());
             y0 = Math.min(y0, s.block.getY()); y1 = Math.max(y1, s.block.getY());
         }
-        minX = x0; maxX = x1; minZ = z0; maxZ = z1; minY = y0; maxY = y1;
+        minX = x0; maxX = x1; minZ = z0; maxZ = z1;
+        minY = y0; maxY = y1;
     }
 
-    public final int minX, maxX, minZ, maxZ, minY, maxY; // the structure's box
+    public final int minX, maxX, minZ, maxZ; // the structure's footprint
+    final int minY, maxY; // and its height (footprint() gives both)
 
     /** Ground spots in a ring 1-2 blocks outside the footprint, where a builder stands to work (like the mod's builders). */
     public List<Block> groundAround() {

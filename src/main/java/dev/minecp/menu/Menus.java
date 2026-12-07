@@ -817,11 +817,12 @@ public final class Menus {
             List<String> out = c.colonists.stream().filter(o -> ids.contains(o.id)).map(o -> o.name).toList();
             return out.isEmpty() ? "none" : String.join(", ", out);
         };
-        body.add(text(Component.text("Partner: " + (x.partner == null ? "none" : names.apply(List.of(x.partner))))));
-        List<String> parents = java.util.Arrays.stream(x.parents).filter(n -> !n.isEmpty()).toList();
+        var f = x.family;
+        body.add(text(Component.text("Partner: " + (f.partner == null ? "none" : names.apply(List.of(f.partner))))));
+        List<String> parents = java.util.Arrays.stream(f.parents).filter(n -> !n.isEmpty()).toList();
         body.add(text(Component.text("Parents: " + (parents.isEmpty() ? "unknown" : String.join(", ", parents)))));
-        body.add(text(Component.text("Children: " + names.apply(x.children))));
-        body.add(text(Component.text("Siblings: " + names.apply(x.siblings))));
+        body.add(text(Component.text("Children: " + names.apply(f.children))));
+        body.add(text(Component.text("Siblings: " + names.apply(f.siblings))));
         Dialogs.show(p, x.name + ": family", body, List.of(), List.of(citizenButton(p, c, x, "Back", player -> citizen(player, c, x))), 1);
     }
 

@@ -574,6 +574,11 @@ public final class Hut {
         return Material.valueOf(setting(key));
     }
 
+    /** Removes a setting an older version saved that is no longer offered. @return its saved value, or null. */
+    public String dropOld(String key) {
+        return settings.remove(key);
+    }
+
     /** Sets a setting (checked against its kind by the menu). */
     public void set(String key, String value) {
         if (Settings.initial(type, key).equals(value)) settings.remove(key);

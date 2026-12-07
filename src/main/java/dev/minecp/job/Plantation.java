@@ -249,7 +249,7 @@ public final class Plantation extends Crafter {
      * oldest first), while there is room: half its level rounded up (one more with the larger-plantation research), of as
      * many kinds, each a kind research has opened.
      */
-    public List<Colony.PlantField> fields() {
+    List<Colony.PlantField> fields() {
         return claims().getOrDefault(this, List.of());
     }
 
@@ -276,7 +276,7 @@ public final class Plantation extends Crafter {
     /** Why {@code f} can't be assigned to it, or null (the mod's canAssignField and its warnings). */
     public String assignProblem(Colony.PlantField f) {
         Kind k = f.kind();
-        if (k.research != null && colony.research.effect(k.research) <= 0) return "needs research";
+        if (!opened(k)) return "needs research";
         Plantation other = workedBy(f);
         if (other != null && other != this) return "worked by another plantation";
         List<Colony.PlantField> mine = fields();
@@ -290,7 +290,16 @@ public final class Plantation extends Crafter {
         if (!assigned.remove(key(f))) assigned.add(key(f));
     }
 
+    /** Whether research has opened this kind (most need some). */
+    private boolean opened(Kind k) {
+        return k.research == null || colony.research.effect(k.research) > 0;
+    }
+
     private List<Colony.PlantField> claim(Set<Colony.PlantField> taken) {
+        if (switchedOff != null) {
+            for (Colony.PlantField f : colony.plantFields) if (!switchedOff.contains(f.kind())) assigned.add(key(f));
+            switchedOff = null;
+        }
         List<Colony.PlantField> out = new ArrayList<>();
         if (hut.level < 1) return out;
         int room = room();
@@ -301,7 +310,7 @@ public final class Plantation extends Crafter {
         for (Colony.PlantField f : all) {
             Kind k = f.kind();
             if (out.size() >= room) break;
-            if (taken.contains(f) || k.research != null && colony.research.effect(k.research) <= 0) continue;
+            if (taken.contains(f) || !opened(k)) continue;
             if (!kinds.contains(k) && kinds.size() >= allowed()) continue;
             kinds.add(k);
             out.add(f);
@@ -648,5 +657,12 @@ public final class Plantation extends Crafter {
             if (eq > 0) workedDay.put(e.substring(0, eq), Integer.parseInt(e.substring(eq + 1)));
         }
         assigned.addAll(s.getStringList("assigned"));
+        // Before 1.4.0 each kind was a "grow_<kind>" switch in its Settings. One switched off becomes manual mode with the
+        // colony's fields of the kinds left on assigned (once those are loaded: see claim), so it keeps growing what it did.
+        Set<Kind> off = EnumSet.noneOf(Kind.class);
+        for (Kind k : Kind.values()) if ("false".equals(hut.dropOld("grow_" + k.name().toLowerCase()))) off.add(k);
+        if (!off.isEmpty()) { hut.set(Settings.WORK_MODE, Settings.MANUAL); switchedOff = off; }
     }
+
+    private Set<Kind> switchedOff; // from a save before 1.4.0, until its fields are assigned
 }

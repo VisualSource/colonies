@@ -144,10 +144,7 @@ public final class ColonyStore {
             cs.set("inventory", items);
         }
         if (!c.mourns.isEmpty()) cs.set("mourns", c.mourns);
-        if (c.partner != null) cs.set("partner", c.partner.toString());
-        if (!c.children.isEmpty()) cs.set("children", c.children.stream().map(UUID::toString).toList());
-        if (!c.siblings.isEmpty()) cs.set("siblings", c.siblings.stream().map(UUID::toString).toList());
-        if (!c.parents[0].isEmpty() || !c.parents[1].isEmpty()) cs.set("parents", List.of(c.parents));
+        c.family.save(cs);
         if (c.mourning > 0) cs.set("mourning", c.mourning);
         if (c.leisureTime > 0) cs.set("leisure", c.leisureTime);
         if (c.justAte) cs.set("just-ate", true);
@@ -193,12 +190,7 @@ public final class ColonyStore {
             }
         }
         c.mourns.addAll(cs.getStringList("mourns"));
-        // Family: absent before 1.4.0, when none was kept.
-        if (cs.isString("partner")) c.partner = UUID.fromString(cs.getString("partner"));
-        cs.getStringList("children").forEach(k -> c.children.add(UUID.fromString(k)));
-        cs.getStringList("siblings").forEach(k -> c.siblings.add(UUID.fromString(k)));
-        List<String> parents = cs.getStringList("parents");
-        for (int i = 0; i < Math.min(2, parents.size()); i++) c.parents[i] = parents.get(i);
+        c.family.load(cs);
         c.mourning = Math.min(cs.getInt("mourning"), c.mourns.size());
         c.leisureTime = cs.getInt("leisure");
         c.justAte = cs.getBoolean("just-ate");
@@ -334,7 +326,8 @@ public final class ColonyStore {
         colony.reindexWorkers(); // the jobs' workers are read after the citizens
         long last = s.getLong("last-online"); // absent before 1.4.0: no catch-up the first time
         if (last > 0) for (var j : colony.jobs)
-            if (j instanceof dev.minecp.job.Researcher r && colony.worker(r) instanceof dev.minecp.citizen.Colonist w) r.offline(System.currentTimeMillis() - last, w);
+            if (j instanceof dev.minecp.job.Researcher r && colony.worker(r) instanceof dev.minecp.citizen.Colonist w && r.offline(System.currentTimeMillis() - last, w))
+                colony.welcomeBack = "During your absence, your Researchers used the time to do some extra work. This will speed up their current research a bit!"; // the mod's
         return colony;
     }
 

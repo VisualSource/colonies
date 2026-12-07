@@ -85,23 +85,7 @@ public final class Colonist {
     // Mourning (the mod's CitizenMournHandler), saved: who died that it mourns, and how many of them (the first) today.
     public final List<String> mourns = new ArrayList<>();
     public int mourning;
-    // Family (the mod's CitizenData), saved: its partner, children and siblings by id (dead ones are forgotten), its two
-    // parents by name ("" for none; they stay after death, as the mod's).
-    public UUID partner;
-    public final java.util.Set<UUID> children = new java.util.LinkedHashSet<>(), siblings = new java.util.LinkedHashSet<>();
-    public final String[] parents = {"", ""};
-
-    /** Whether {@code o} is its partner, child, sibling or parent (the mod's isRelatedTo). */
-    public boolean relatedTo(Colonist o) {
-        return siblings.contains(o.id) || children.contains(o.id) || o.id.equals(partner) || parents[0].equals(o.name) || parents[1].equals(o.name);
-    }
-
-    /** {@code dead} died: no longer its partner, child or sibling (the mod's onDeath). */
-    public void forget(UUID dead) {
-        children.remove(dead);
-        siblings.remove(dead);
-        if (dead.equals(partner)) partner = null;
-    }
+    public final Family family = new Family(); // saved
 
     /** Remembers a food it ate: the last {@link #DIET_SIZE} count towards happiness. */
     public void ate(Material food) {

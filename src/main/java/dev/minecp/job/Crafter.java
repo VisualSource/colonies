@@ -408,7 +408,8 @@ public class Crafter extends Job {
             if (crafts <= 0) continue;
             Map<RecipeChoice, Integer> one = ingredients(r);
             int single = one.entrySet().stream().mapToInt(e -> e.getKey().getItemStack().getMaxStackSize() == 1 ? e.getValue() : 0).sum();
-            int batch = r instanceof BrewingRecipe ? 1 : batch(crafts, single, singlesLeft); // ours: a chain of brews piles up bottles at each step
+            int fits = batch(crafts, single, singlesLeft);
+            int batch = r instanceof BrewingRecipe ? Math.min(1, fits) : fits; // ours: a chain of brews piles up bottles at each step
             singlesLeft = Math.max(0, singlesLeft - batch * single);
             List<ItemStack> back = givesBack.getOrDefault(r, List.of());
             one.forEach((c, n) -> {

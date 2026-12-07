@@ -59,7 +59,7 @@ public final class ClaimMap {
     }
 
     /** The chunks {@code c} owns (Claims.key), for its save. */
-    public java.util.List<Long> heldBy(Colony c) {
+    java.util.List<Long> heldBy(Colony c) {
         return owners.getOrDefault(world(c).getUID(), Map.of()).entrySet().stream().filter(e -> e.getValue() == c).map(Map.Entry::getKey).toList();
     }
 

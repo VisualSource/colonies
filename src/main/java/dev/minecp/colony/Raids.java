@@ -248,6 +248,7 @@ public final class Raids {
     private static final int START_LEVEL = -5, FIRST_DELAY = 5 * 20, MIN_COMPLETE = 120 * 20, MIN_COMPLETE_DIST = 10,
             TICKS_PER_BLOCK_STUCK = 200, TICKS_PER_BLOCK_WALKED = 7, BREAK_RANGE = 6;
     private static final double AT_GOAL = 3, SKIP_WALK_OFF = 0.20, STUCK_DAMAGE = 0.4;
+    private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
     private final Colony colony;
     private final List<Horde> hordes = new ArrayList<>();
@@ -1002,7 +1003,7 @@ public final class Raids {
         double dist = at.distance(there);
         if (dist < 5) { goals.remove(m); return; } // reached: another hut next (the mod roams its bounds for 30 s first)
         Location step = dist <= 32 ? there : at.clone().add(there.toVector().subtract(at.toVector()).normalize().multiply(32));
-        if (dist > 32) step = step.isChunkLoaded() ? step.getWorld().getHighestBlockAt(step).getLocation().add(0.5, 1, 0.5) : there; // never load a chunk to read its ground
+        if (dist > 32) { Location ground = ground(step); step = ground != null ? ground : there; }
         double fromLanding = Math.abs(step.getX() - h.landed.getX()) + Math.abs(step.getY() - h.landed.getY()) + Math.abs(step.getZ() - h.landed.getZ());
         m.getPathfinder().moveTo(step, dist > 32 && fromLanding > 50 ? 1.8 : 1.1);
     }
@@ -1075,8 +1076,9 @@ public final class Raids {
             int range = 20 + rnd.nextInt(20);
             Location to = here.clone().add(st.away.getDirection().multiply(range));
             st.away = switch (st.away) { case EAST -> BlockFace.SOUTH; case SOUTH -> BlockFace.WEST; case WEST -> BlockFace.NORTH; default -> BlockFace.EAST; };
-            if (!to.isChunkLoaded()) return false; // reading its ground would load the chunk: the next try goes another way
-            m.getPathfinder().moveTo(to.getWorld().getHighestBlockAt(to).getLocation().add(0.5, 1, 0.5), 1.0);
+            Location ground = ground(to);
+            if (ground == null) return false; // unloaded (reading it would load the chunk) or no ground near its height: the next try goes another way
+            m.getPathfinder().moveTo(ground, 1.0);
             st.pause = range * TICKS_PER_BLOCK_WALKED;
             st.delay = (int) (range * TICKS_PER_BLOCK_WALKED * 1.5);
             return true;
@@ -1092,7 +1094,7 @@ public final class Raids {
             } else {
                 st.delay = 100;
                 BlockFace back = ahead.getOppositeFace();
-                for (BlockFace f : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
+                for (BlockFace f : SIDES) {
                     if (f == back) continue;
                     for (int i = 1; i <= (f == ahead ? 3 : 1); i++) {
                         Block under = feet.getRelative(BlockFace.DOWN).getRelative(f, i);
@@ -1108,6 +1110,21 @@ public final class Raids {
         }
         if (last == 9) completeStuck(m, st, goal);
         return false;
+    }
+
+    /**
+     * A spot to stand near {@code at}'s height: the highest one from 8 above to 8 below (not the top of the world, which
+     * under the Nether's roof or a cave's is the roof). Null in an unloaded chunk (it isn't loaded to read it) or with none.
+     */
+    private static Location ground(Location at) {
+        if (!at.isChunkLoaded()) return null;
+        Block b = at.getBlock();
+        for (int dy = 8; dy >= -8; dy--) {
+            Block feet = b.getRelative(0, dy, 0);
+            if (feet.getRelative(BlockFace.DOWN).getType().isSolid() && feet.isPassable() && feet.getRelative(BlockFace.UP).isPassable())
+                return feet.getLocation().add(0.5, 0, 0.5);
+        }
+        return null;
     }
 
     /** The mod's resetStuckTimers. */
@@ -1154,7 +1171,7 @@ public final class Raids {
     /** The mod's tryPlaceLadderAt: a ladder against the first solid side, where it may go (breaking a block only with raids.break-blocks). */
     private void ladder(Block b) {
         if (b.getType() == Material.LADDER || !(b.isEmpty() || b.isReplaceable() || breakBlocks && breakable(b))) return;
-        for (BlockFace f : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
+        for (BlockFace f : SIDES) {
             org.bukkit.block.data.type.Ladder l = (org.bukkit.block.data.type.Ladder) Material.LADDER.createBlockData();
             l.setFacing(f.getOppositeFace());
             if (b.getRelative(f).getType().isSolid() && l.isSupported(b)) { b.setBlockData(l); return; }

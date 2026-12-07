@@ -83,9 +83,11 @@ public final class Researcher extends Job {
      * as the mod's processOfflineTime (its units of 25 kept). Ours: only downtime counts, as our colonies tick whenever
      * the server runs.
      */
-    public void offline(long awayMs, Colonist w) {
-        if (awayMs <= OFFLINE_MIN_MS || hut.level < OFFLINE_LEVEL) return;
+    /** @return whether it caught up (the mod then tells the colony's players, once a University). */
+    public boolean offline(long awayMs, Colonist w) {
+        if (awayMs <= OFFLINE_MIN_MS || hut.level < OFFLINE_LEVEL) return false;
         mana = mana(mana, awayMs, w.skills.level(dev.minecp.citizen.Skills.Skill.MANA), w.skills.level(dev.minecp.citizen.Skills.Skill.KNOWLEDGE));
+        return true;
     }
 
     /** The mod's sum: what it had and what the time away gives, capped by its Mana level. */
