@@ -3,6 +3,7 @@ package dev.minecp.colony;
 import dev.minecp.build.BuildOrder;
 import dev.minecp.build.DecorationController;
 import dev.minecp.build.Tape;
+import dev.minecp.citizen.Chat;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.job.Builder;
 import dev.minecp.job.Cook;
@@ -1081,6 +1082,7 @@ public final class Colony {
         int air = research.effect(Effects.MORE_AIR) > 0 ? 600 : 300; // the mod's Fresh Air
         for (Colonist c : List.copyOf(colonists)) { // a citizen may die during its tick
             Job job = jobOf(c);
+            if (colonyTick % 20 == 0) chat(c, job);
             if (job != null && job.away()) { c.despawn(); continue; }
             if (!c.tick()) continue;
             if (job != null && job.arrived(c)) continue;
@@ -1155,6 +1157,24 @@ public final class Colony {
             }
         }
         leisure.forget(colonyTick);
+    }
+
+    /**
+     * What it has to say to players (the mod's interactions), checked once a second: why its work is stuck (the mod's
+     * blocking lines, from the job's note; not a rest, when it is only done for now), and each thing its hut waits on a
+     * player for (the mod's player resolver line, "pending" as its async requests). Then its own lines and head icon.
+     */
+    private void chat(Colonist c, Job job) {
+        if (job != null) {
+            String note = job.note;
+            c.chat.raise(note, Chat.Priority.BLOCKING, () -> note != null && jobOf(c) == job && note.equals(job.note) && !note.equals(job.rest));
+            for (Requests.Request r : requests.of(job)) {
+                String label = r.label();
+                c.chat.raise("It would make my job much easier if I had " + label + ".", Chat.Priority.PENDING,
+                        () -> jobOf(c) == job && requests.of(job).stream().anyMatch(o -> o.state == Requests.State.WAITING && o.label().equals(label)));
+            }
+        }
+        c.heard(world().getGameTime());
     }
 
     private Warehouse warehouse;

@@ -714,6 +714,27 @@ public final class Menus {
                 value > 1 ? NamedTextColor.GREEN : value > 0.75 ? NamedTextColor.YELLOW : NamedTextColor.RED);
     }
 
+    /**
+     * Right-click: what it has to say, the most urgent line first, with the mod's four answers (its WindowInteraction);
+     * each answer hides that line and shows the next, and "Skip the chit-chat" or the last line leads to its menu.
+     */
+    public void talk(Player p, Colony c, Colonist x) {
+        long now = x.location().getWorld().getGameTime();
+        List<dev.minecp.citizen.Chat.Line> lines = x.chat.visible(now);
+        if (lines.isEmpty()) { citizen(p, c, x); return; }
+        var line = lines.getFirst();
+        List<ActionButton> buttons = new ArrayList<>();
+        for (var a : dev.minecp.citizen.Chat.Answer.values())
+            buttons.add(citizenButton(p, c, x, a.label, player -> {
+                long t = x.location().getWorld().getGameTime();
+                x.chat.answer(line.text, a, t);
+                x.heard(t);
+                if (a == dev.minecp.citizen.Chat.Answer.SKIP) citizen(player, c, x);
+                else talk(player, c, x);
+            }));
+        Dialogs.show(p, x.name, List.of(text(Component.text(x.name + ": " + line.text))), List.of(), buttons, 1);
+    }
+
     /** A citizen's own menu, on right-click (the mod's citizen window: status, health, food, happiness, its job's requests). */
     public void citizen(Player p, Colony c, Colonist x) {
         List<DialogBody> body = new ArrayList<>();

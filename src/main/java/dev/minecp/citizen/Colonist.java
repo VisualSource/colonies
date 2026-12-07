@@ -6,6 +6,7 @@ import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -18,9 +19,11 @@ import org.bukkit.block.data.Openable;
 import org.bukkit.block.data.type.Door;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Pose;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.entity.WanderingTrader;
@@ -153,6 +156,12 @@ public final class Colonist {
     private Inventory inventory;
     private Location last; // where the colonist is, kept while despawned
     private Mannequin body;
+    /** What it has to say to players (the mod's interactions). */
+    public final Chat chat = new Chat();
+    private Chat.Priority head;                     // what its head icon shows, or null for none (heard())
+    private static final double ICON_HEIGHT = 0.9;  // ours: above its name and status line
+    private TextDisplay icon;
+    private Chat.Priority iconShows;
     private WanderingTrader legs;
     private Location target; // wander destination
     private Block bed;       // head of the bed it is asleep in
@@ -205,8 +214,53 @@ public final class Colonist {
         return out;
     }
 
-    /** One server tick: keeps the entities spawned and the body on the legs. @return false while despawned. */
+    /** One server tick: keeps the entities spawned and the body on the legs, with its head icon. @return false while despawned. */
     public boolean tick() {
+        boolean live = step();
+        if (live) headIcon();
+        return live;
+    }
+
+    /**
+     * The mod's interaction icon over its head (RenderBipedCitizen, CitizenDataView.getStatusIcon): none while nothing is
+     * to be said, red for a blocking or important line, else yellow. Ours: a "!" text display stands in for its pictures.
+     */
+    private void headIcon() {
+        if (head == null) {
+            if (icon != null) { icon.remove(); icon = null; }
+            return;
+        }
+        Location at = body.getLocation().add(0, body.getHeight() + ICON_HEIGHT, 0);
+        if (icon == null || !icon.isValid()) {
+            icon = at.getWorld().spawn(at, TextDisplay.class, d -> {
+                d.setPersistent(false);
+                d.setBillboard(Display.Billboard.CENTER);
+                d.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
+                d.setShadowed(true);
+                d.setTeleportDuration(1); // smooth, as it is moved every tick
+            });
+            iconShows = null;
+        } else icon.teleport(at);
+        if (head != iconShows) {
+            iconShows = head;
+            boolean red = head.compareTo(Chat.Priority.IMPORTANT) >= 0;
+            icon.text(Component.text("!", red ? NamedTextColor.RED : NamedTextColor.YELLOW, TextDecoration.BOLD));
+        }
+    }
+
+    /**
+     * Raises its own line, why its last meal failed while it is hungry (the mod's NO_RESTAURANT, blocking), drops lines
+     * whose cause is gone and sets its head icon. The colony calls it once a second (ours: the mod checks its lines in its
+     * citizen data tick), and the chat dialog after each answer.
+     */
+    public void heard(long now) {
+        String why = hungerNote;
+        chat.raise(why, Chat.Priority.BLOCKING, () -> why != null && why.equals(hungerNote) && saturation < Food.LOW_SATURATION);
+        chat.check();
+        head = chat.top(now);
+    }
+
+    private boolean step() {
         if (legs == null || !body.isValid() || !legs.isValid()) {
             despawn();
             if (!entitiesTicking(last)) return false;
@@ -1183,6 +1237,8 @@ public final class Colonist {
         if (body != null && bed != null) Nms.wake(body); // else the bed stays marked occupied
         if (chair != null) chair.remove();
         chair = null;
+        if (icon != null) icon.remove();
+        icon = null;
         if (body != null) { noPush().removeEntity(body); body.remove(); }
         if (legs != null) { BY_LEGS.remove(legs.getUniqueId()); legs.remove(); }
         body = null;

@@ -35,8 +35,8 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 ## Messages, sounds and statistics
 
 All **S**:
-- The composter's "empty list" chat message, and composted dirt as an input (Composter's Hut).
-- The beekeeper's no-bees warning after a while (Beekeeper).
+- Composted dirt as an input (Composter's Hut).
+- The off-to-bed sound, one of the mod's own voice sounds (Day/night routine).
 - The alchemist's sounds (Alchemist).
 - The plantation field block's window (Plantation field).
 - Statistics pages: quarry, school, barracks, archery and combat academy, stable, hospital (Quarrier, School and Library, Barracks, Archery and Combat Academy, Stable, Sickness and the Hospital). The mod has a stats module on most huts; ours has none.
@@ -63,6 +63,7 @@ The remaining `shortcut:` comments: state a restart loses, and performance limit
 
 | What | File | Size |
 |---|---|---|
+| Citizens' interaction answers (hidden lines, answered notifications) are forgotten over a restart | `citizen/Chat.java` | S |
 | Contested building claims after a restart go by founding date | `colony/ClaimMap.java` | S |
 | Raiders aren't saved, so a restart ends the raid (the mod respawns them) | `colony/Raids.java` | M |
 | Florist compost on the ground isn't saved (the mod's isn't either) | `job/Florist.java` | S |

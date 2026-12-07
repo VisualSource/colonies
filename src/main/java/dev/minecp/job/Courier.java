@@ -58,10 +58,15 @@ public final class Courier extends Job {
     @Override
     public List<Component> info(Colony c) {
         int m = maxStacks();
-        return List.of(Component.text(hut.level == 0 ? "The courier starts once level 1 is built."
+        List<Component> out = new java.util.ArrayList<>();
+        if (task != null) out.add(Component.text(task, NamedTextColor.YELLOW));
+        out.add(Component.text(hut.level == 0 ? "The courier starts once level 1 is built."
                 : "Carries " + (m == Integer.MAX_VALUE ? "any amount" : "up to " + m + (m == 1 ? " stack" : " stacks"))
                 + " per trip between the warehouse and the huts (more with each level).", NamedTextColor.GRAY));
+        return out;
     }
+
+    private String task; // what it is carrying where, for the hut menu (not note: that says why it is stuck)
 
     private boolean waitingForRoom; // with a load nowhere has room for
 
@@ -149,7 +154,7 @@ public final class Courier extends Job {
             if (!craftedReady(r) || taken(r.job) || r.job == r.crafter) continue; // made for itself: already in its own chest
             serving = r.job; crafted = r; toWarehouse = false;
             want = new Want(r.label(), r.test(), r.amount());
-            note = "Bringing " + r.label() + " from the " + r.crafter.hut.type.title + " to the " + r.job.hut.type.title + ".";
+            task = "Bringing " + r.label() + " from the " + r.crafter.hut.type.title + " to the " + r.job.hut.type.title + ".";
             return true;
         }
         crafted = null;
@@ -159,13 +164,13 @@ public final class Courier extends Job {
             if (n <= 0 || taken(r.job) || wh.count(r.test(), r.leave()) <= 0) continue;
             serving = r.job; toWarehouse = false;
             want = new Want(r.label(), r.test(), n, n, r.leave());
-            note = "Bringing " + r.label() + " to the " + r.job.hut.type.title + ".";
+            task = "Bringing " + r.label() + " to the " + r.job.hut.type.title + ".";
             return true;
         }
         for (Job j : colony.jobs) {
             if (j instanceof Courier || taken(j) || !hasSurplus(j)) continue;
             serving = j; want = null;
-            note = "Taking what the " + j.hut.type.title + " doesn't need to the warehouse.";
+            task = "Taking what the " + j.hut.type.title + " doesn't need to the warehouse.";
             return true;
         }
         return false;
@@ -178,7 +183,7 @@ public final class Courier extends Job {
 
     /** Forgets its task: nothing to fetch, nothing to deliver. */
     private void drop() {
-        serving = null; want = null; crafted = null; toWarehouse = false; note = null;
+        serving = null; want = null; crafted = null; toWarehouse = false; note = null; task = null;
     }
 
     /** How many items matching {@code test} it is carrying to {@code to} now, crafted or from the warehouse. */

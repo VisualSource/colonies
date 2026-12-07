@@ -592,7 +592,7 @@ public final class MineCP extends JavaPlugin implements Listener {
             // food is eaten at once (a child takes only a cookie), as the mod's; sneak to open the menu instead
             if (w != null && !p.isSneaking() && dev.minecp.citizen.Meal.fedBy(p, c, w, p.getInventory().getItemInMainHand())) return;
             (w != null ? w : v.colonist).talkTo(p);
-            if (w != null) menus.citizen(p, c, w);
+            if (w != null) menus.talk(p, c, w); // what it has to say first, then its menu
             else menus.visitor(p, c, v);
             return;
         }

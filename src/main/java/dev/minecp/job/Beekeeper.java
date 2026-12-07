@@ -31,6 +31,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Beekeeper extends Job {
     private static final int DECIDE_TICKS = 40;          // DECIDING_DELAY, plus 99 / its adaptability (second skill) - 1
+    private static final int NO_BEES_CHECKS = 4;         // JobBeekeeper.COUNTER_TRIGGER: it warns on the next one
     private static final int NONE_TICKS = 100;           // NO_HIVES_DELAY, NO_ANIMALS_DELAY, NO_FLOWERS_DELAY
     private static final int BREEDING_TICKS = 40;        // BREEDING_DELAY
     private static final int BEES_PER_LEVEL = 3;
@@ -50,6 +51,7 @@ public final class Beekeeper extends Job {
     private boolean lastBottle; // "both": it takes turns
     private Bee mate;           // the fed bee's partner, fed next
     private int actions;
+    private int noBees;         // checks in a row that found no bees (the mod's counter; not saved, as the mod's)
 
     public Beekeeper(Hut hut, Colony colony) {
         super(hut, colony);
@@ -117,9 +119,13 @@ public final class Beekeeper extends Job {
         if (full != null) { harvest(w, full); return; }
         List<Bee> bees = bees(hives);
         int inHives = hives.stream().mapToInt(h -> h.getState(false) instanceof org.bukkit.block.Beehive b ? b.getEntityCount() : 0).sum();
-        if (bees.isEmpty()) {
-            if (inHives == 0) { idle(w, "No bees around its hives: bring it some.", NONE_TICKS, hut.block); return; }
-        } else if (breeding && bees.size() + inHives < hut.level * BEES_PER_LEVEL && breed(w, bees)) return;
+        if (bees.isEmpty() && inHives == 0) { // the mod's warning once more than 4 checks in a row find none (counter > COUNTER_TRIGGER)
+            noBees = Math.min(noBees + 1, 100);
+            idle(w, noBees > NO_BEES_CHECKS ? "No bees around its hives: bring it some." : null, NONE_TICKS, hut.block);
+            return;
+        }
+        noBees = 0;
+        if (!bees.isEmpty() && breeding && bees.size() + inHives < hut.level * BEES_PER_LEVEL && breed(w, bees)) return;
         note = null;
         w.setStatus("Beekeeper: watching the hives");
         w.wander(hut.block.getLocation().toCenterLocation());

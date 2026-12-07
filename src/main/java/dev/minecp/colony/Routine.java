@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.citizen.Chat;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.citizen.Food;
 import dev.minecp.citizen.Meal;
@@ -20,9 +21,11 @@ final class Routine {
     private static final double TICKS_PER_BLOCK = 6; // the mod's estimate of walking time home
     private static final double Y_WEIGHT = 1.5;      // climbing counts for more
     private static final int HUNGER_TICKS = 20 * 60; // saturation drops once a minute (as in the mod)
+    private static final double FAR_HOME = 160;      // CitizenSleepHandler.MAX_NO_COMPLAIN_DISTANCE: work to home
 
     private final Colony colony;
     private boolean isDay = true, started;
+    private boolean allAsleep; // told tonight that everyone is in bed (the mod's areCitizensSleeping)
 
     Routine(Colony colony) {
         this.colony = colony;
@@ -45,6 +48,7 @@ final class Routine {
         if (!dayTime && isDay) {
             colony.happiness.dayEnd();
             colony.raids.nightfall();
+            allAsleep = false;
         }
         isDay = dayTime;
     }
@@ -72,7 +76,12 @@ final class Routine {
         double dx = home.getX() - at.getX(), dz = home.getZ() - at.getZ(), dy = (home.getY() - at.getY()) * Y_WEIGHT;
         double needed = (Math.sqrt(dx * dx + dy * dy + dz * dz) + extra) * TICKS_PER_BLOCK;
         double workLonger = colony.research.effect(Effects.WORK_LONGER) * 1000; // research: 1000 ticks (an hour) a level, as the mod's CitizenSleepHandler
-        return NIGHT + workLonger - time - needed <= 0;
+        if (NIGHT + workLonger - time - needed > 0) return false;
+        // the mod's complaint, as it sets off: a home more than 160 blocks from its work
+        if (job != null && home.getWorld() == job.hut.block.getWorld() && home.distance(job.hut.block.getLocation()) > FAR_HOME)
+            c.chat.notice("I have to walk a long way home from work every day. It would be nice if I could live somewhere closer.",
+                    Chat.Priority.IMPORTANT);
+        return true;
     }
 
     /** Walks home and lies down in its bed; the homeless just wait at the town hall. */
@@ -85,8 +94,16 @@ final class Routine {
             if (c.location().distance(hall.getLocation()) > 16) c.goBeside(hall); // the mod's "home" range
             return;
         }
-        if (c.isBeside(bed)) c.sleepIn(bed);
+        if (c.isBeside(bed)) { c.sleepIn(bed); asleep(); }
         else c.goBeside(bed);
+    }
+
+    /** Tells the colony once a night when every citizen but its guards is in bed (the mod's onCitizenSleep). */
+    private void asleep() {
+        if (allAsleep) return;
+        for (Colonist o : colony.colonists) if (o.bed() == null && !(colony.jobOf(o) instanceof dev.minecp.job.Guard)) return;
+        allAsleep = true;
+        colony.tell("All citizens are tucked into bed.");
     }
 
     /**

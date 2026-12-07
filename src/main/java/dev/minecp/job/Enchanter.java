@@ -266,7 +266,7 @@ public final class Enchanter extends Crafter {
                 if (fetch(Enchanter::plainBook, 1) == 0) { idle(w, "Needs a book to study with.", 100, hut.block); return; }
             }
             List<Hut> left = targets.stream().filter(h -> !studied.contains(h)).toList();
-            if (left.isEmpty()) { idle(w, "It has studied every gather target today.", 200, hut.block); return; }
+            if (left.isEmpty()) { rest(w, "It has studied every gather target today.", 200, hut.block); return; }
             target = left.get(ThreadLocalRandom.current().nextInt(left.size()));
             note = null;
             w.setStatus(hut.type.worker + ": studying");

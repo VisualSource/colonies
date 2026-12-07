@@ -421,7 +421,7 @@ public final class Plantation extends Crafter {
         }
         if (current == null) {
             if (loaded()) { delivering = true; return true; }
-            idle(w, "Every field has had its work today.", 100, hut.block);
+            rest(w, "Every field has had its work today.", 100, hut.block);
             return true;
         }
         Colony.PlantField f = current;

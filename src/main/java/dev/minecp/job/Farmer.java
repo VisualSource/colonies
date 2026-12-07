@@ -244,7 +244,7 @@ public final class Farmer extends Crafter {
         }
         if (current == null) {
             if (loaded()) { delivering = true; return; } // done for the day: drop off the harvest
-            idle(w, "Every field has had its work today.", 100, hut.block);
+            rest(w, "Every field has had its work today.", 100, hut.block);
             return;
         }
         Hut field = current;
