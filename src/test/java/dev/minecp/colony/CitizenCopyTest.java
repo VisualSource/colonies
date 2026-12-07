@@ -35,6 +35,10 @@ class CitizenCopyTest {
         c.mourning = 1;
         c.leisureTime = 300;
         c.justAte = true;
+        c.partner = UUID.randomUUID();
+        c.children.add(UUID.randomUUID());
+        c.siblings.add(UUID.randomUUID());
+        c.parents[0] = "Cora Smith";
 
         var out = new YamlConfiguration();
         ColonyStore.saveCitizen(out, null, c);
@@ -58,6 +62,10 @@ class CitizenCopyTest {
         assertEquals(c.mourning, back.mourning);
         assertEquals(c.leisureTime, back.leisureTime);
         assertTrue(back.justAte);
+        assertEquals(c.partner, back.partner);
+        assertEquals(c.children, back.children);
+        assertEquals(c.siblings, back.siblings);
+        assertArrayEquals(c.parents, back.parents);
     }
 
     @Test
@@ -65,5 +73,24 @@ class CitizenCopyTest {
         var in = new YamlConfiguration();
         in.loadFromString("name: Old Timer\nskin: 1\n");
         assertEquals(0, ColonyStore.loadCitizen(in, UUID.randomUUID().toString(), null, new Location(WORLD, 0, 0, 0)).number); // numbered by the colony after
+    }
+
+    @Test
+    void familyIsRelatedAndTheDeadAreForgotten() {
+        Location at = new Location(WORLD, 0, 64, 0);
+        Colonist mum = new Colonist(UUID.randomUUID(), "Cora Smith", 0, at), kid = new Colonist(UUID.randomUUID(), "Ivy Smith", 0, at),
+                other = new Colonist(UUID.randomUUID(), "Nell Brown", 0, at);
+        mum.children.add(kid.id);
+        kid.parents[0] = mum.name;
+        assertTrue(mum.relatedTo(kid), "a child");
+        assertTrue(kid.relatedTo(mum), "a parent, by name");
+        assertFalse(mum.relatedTo(other));
+        mum.partner = other.id;
+        assertTrue(mum.relatedTo(other), "a partner");
+        mum.forget(other.id);
+        mum.forget(kid.id);
+        assertNull(mum.partner);
+        assertFalse(mum.relatedTo(kid));
+        assertTrue(kid.relatedTo(mum), "parents stay, as the mod's");
     }
 }

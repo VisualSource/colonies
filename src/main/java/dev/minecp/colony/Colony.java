@@ -431,9 +431,14 @@ public final class Colony {
      * female); its skills rolled up to twice the colony's happiness, at least 5 for the starting citizens (initForNewCivilian).
      */
     private Colonist newCitizen(Location at) {
+        return newCitizen(at, null, null);
+    }
+
+    /** As above, a child of {@code a} and {@code b} (either may be null): named after them (the mod's generateName). */
+    private Colonist newCitizen(Location at, Colonist a, Colonist b) {
         long females = colonists.stream().filter(Colonist::female).count();
         boolean female = colonists.isEmpty() ? ThreadLocalRandom.current().nextBoolean() : females < colonists.size() / 2.0;
-        Colonist c = new Colonist(UUID.randomUUID(), uniqueName(female), Colonist.randomSkin(female), at);
+        Colonist c = new Colonist(UUID.randomUUID(), a == null && b == null ? uniqueName(female) : childName(female, a, b), Colonist.randomSkin(female), at);
         int cap = (int) happiness.overall() * 2;
         c.skills.roll(colonists.size() < STARTING_CITIZENS ? Math.max(5, cap) : cap);
         return c;
@@ -470,6 +475,22 @@ public final class Colony {
         milestones.population(colonists.size());
     }
 
+    /**
+     * The mod's generateName with parents: a first name of its own and the last name of one parent at random (a made-up
+     * one for a missing parent), again until no citizen has it.
+     */
+    private String childName(boolean female, Colonist a, Colonist b) {
+        var rnd = ThreadLocalRandom.current();
+        String[] first = female ? FEMALE : MALE;
+        for (int i = 0; i < 100; i++) {
+            Colonist from = rnd.nextBoolean() ? a : b;
+            String last = from == null ? LAST[rnd.nextInt(LAST.length)] : from.name.substring(from.name.indexOf(' ') + 1);
+            String name = first[rnd.nextInt(first.length)] + " " + last;
+            if (colonists.stream().noneMatch(c -> c.name.equals(name)) && visitors.list.stream().noneMatch(v -> v.colonist.name.equals(name))) return name;
+        }
+        return uniqueName(female); // every first name taken with both last names
+    }
+
     String uniqueName(boolean female) {
         var rnd = ThreadLocalRandom.current();
         String[] first = female ? FEMALE : MALE;
@@ -495,18 +516,52 @@ public final class Colony {
         if (moving) birth();
     }
 
+    private static final int PARTNER_RANGE = 50; // the mod's: another home within 50 blocks across (x plus z) for a second parent
+
     /**
      * The mod's trySpawnChild: with room in the colony, at least 2 citizens, a man and a woman among them (not visitors)
-     * and a house or tavern with a spare bed, a child is born there. No parents need live in that house.
+     * and a house or tavern with a spare bed, a child is born there. Its first parent is a grown-up living there, if any;
+     * the second that one's partner, else half the time a free grown-up of the same home not related to it, else one from
+     * another home within 50 blocks; two parents become partners. It is named after them, takes their children as its
+     * siblings, and its skills from them (a random citizen stands in for a missing parent).
      */
     private void birth() {
         if (!hasRoom() || colonists.size() < 2) return;
         if (colonists.stream().noneMatch(Colonist::female) || colonists.stream().allMatch(Colonist::female)) return;
         Hut house = spareBed();
         if (house == null) return;
-        Colonist child = newCitizen(house.block.getLocation().toCenterLocation());
-        var rnd = ThreadLocalRandom.current(); // ours: two citizens at random stand in for its parents (no families yet)
-        child.skills.inherit((int) happiness.overall(), colonists.get(rnd.nextInt(colonists.size())).skills, colonists.get(rnd.nextInt(colonists.size())).skills);
+        var rnd = ThreadLocalRandom.current();
+        List<Colonist> here = residents(house).stream().filter(c -> !c.child).toList();
+        Colonist first = here.isEmpty() ? null : here.get(rnd.nextInt(here.size())), second = null;
+        if (first != null) {
+            Colonist f = first;
+            second = colonists.stream().filter(c -> c.id.equals(f.partner)).findFirst().orElse(null);
+            if (second == null) {
+                List<Colonist> free = here.stream().filter(c -> c.partner == null && !c.name.equals(f.name) && !c.relatedTo(f)).toList();
+                if (!free.isEmpty() && rnd.nextBoolean()) second = free.get(rnd.nextInt(free.size()));
+                else {
+                    List<Hut> homes = huts.stream().filter(h -> h.type.isHome() && h != house && h.block.getWorld() == house.block.getWorld()
+                            && Math.abs(h.block.getX() - house.block.getX()) + Math.abs(h.block.getZ() - house.block.getZ()) < PARTNER_RANGE).toList();
+                    if (!homes.isEmpty()) {
+                        List<Colonist> there = residents(homes.get(rnd.nextInt(homes.size()))).stream()
+                                .filter(c -> !c.child && c.partner == null && !c.relatedTo(f)).toList();
+                        if (!there.isEmpty()) second = there.get(rnd.nextInt(there.size()));
+                    }
+                }
+            }
+        }
+        if (second != null) { first.partner = second.id; second.partner = first.id; }
+        Colonist child = newCitizen(house.block.getLocation().toCenterLocation(), first, second);
+        child.skills.inherit((int) happiness.overall(), (first != null ? first : colonists.get(rnd.nextInt(colonists.size()))).skills,
+                (second != null ? second : colonists.get(rnd.nextInt(colonists.size()))).skills);
+        for (Colonist parent : java.util.Arrays.asList(first, second)) {
+            if (parent == null) continue;
+            child.siblings.addAll(parent.children);
+            parent.children.add(child.id);
+        }
+        child.parents[0] = first == null ? "" : first.name;
+        child.parents[1] = second == null ? "" : second.name;
+        for (Colonist c : colonists) if (child.siblings.contains(c.id)) c.siblings.add(child.id);
         child.setChild(true);
         child.home = house;
         join(child);

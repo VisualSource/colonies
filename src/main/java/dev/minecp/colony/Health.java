@@ -167,6 +167,7 @@ public final class Health {
         if (!guard) colony.happiness.died();
         colony.raids.lost(guard);
         String mourn = guard || !mourn(c) ? "" : " Close family and friends will mourn " + c.name + " tomorrow out of respect.";
+        for (Colonist o : colony.colonists) o.forget(c.id); // ours: a guard too (the mod forgets only those it mourns)
         at.getWorld().playSound(at, Sound.ENTITY_PLAYER_DEATH, SoundCategory.NEUTRAL, 1, 1);
         at.getWorld().spawnParticle(Particle.POOF, at.clone().add(0, 1, 0), 20, 0.3, 0.6, 0.3, 0.02);
         Block spot = Grave.spot(at.getBlock());
@@ -191,14 +192,14 @@ public final class Health {
     }
 
     /**
-     * Those who shared its home will mourn it from their next morning (the mod: family and housemates; guards and
-     * undertakers don't mourn). Ours: no family is kept, so housemates only. @return whether anyone will.
+     * Its family and those who shared its home will mourn it from their next morning (the mod's updateCitizenMourn; guards
+     * and undertakers don't mourn). @return whether anyone will.
      */
     private boolean mourn(Colonist dead) {
         boolean any = false;
-        if (dead.home != null) for (Colonist c : colony.colonists) {
+        for (Colonist c : colony.colonists) {
             Job job = colony.jobOf(c);
-            if (c.home != dead.home || job instanceof dev.minecp.job.Guard || job instanceof dev.minecp.job.Undertaker) continue;
+            if (!(dead.home != null && c.home == dead.home || c.relatedTo(dead)) || job instanceof dev.minecp.job.Guard || job instanceof dev.minecp.job.Undertaker) continue;
             c.mourns.add(dead.name);
             any = true;
         }

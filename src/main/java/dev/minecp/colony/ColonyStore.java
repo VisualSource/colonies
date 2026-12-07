@@ -144,6 +144,10 @@ public final class ColonyStore {
             cs.set("inventory", items);
         }
         if (!c.mourns.isEmpty()) cs.set("mourns", c.mourns);
+        if (c.partner != null) cs.set("partner", c.partner.toString());
+        if (!c.children.isEmpty()) cs.set("children", c.children.stream().map(UUID::toString).toList());
+        if (!c.siblings.isEmpty()) cs.set("siblings", c.siblings.stream().map(UUID::toString).toList());
+        if (!c.parents[0].isEmpty() || !c.parents[1].isEmpty()) cs.set("parents", List.of(c.parents));
         if (c.mourning > 0) cs.set("mourning", c.mourning);
         if (c.leisureTime > 0) cs.set("leisure", c.leisureTime);
         if (c.justAte) cs.set("just-ate", true);
@@ -189,6 +193,12 @@ public final class ColonyStore {
             }
         }
         c.mourns.addAll(cs.getStringList("mourns"));
+        // Family: absent before 1.4.0, when none was kept.
+        if (cs.isString("partner")) c.partner = UUID.fromString(cs.getString("partner"));
+        cs.getStringList("children").forEach(k -> c.children.add(UUID.fromString(k)));
+        cs.getStringList("siblings").forEach(k -> c.siblings.add(UUID.fromString(k)));
+        List<String> parents = cs.getStringList("parents");
+        for (int i = 0; i < Math.min(2, parents.size()); i++) c.parents[i] = parents.get(i);
         c.mourning = Math.min(cs.getInt("mourning"), c.mourns.size());
         c.leisureTime = cs.getInt("leisure");
         c.justAte = cs.getBoolean("just-ate");

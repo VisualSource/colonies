@@ -33,6 +33,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -790,6 +791,7 @@ public final class Menus {
         skills(body, x, job == null ? null : job.skills());
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(citizenButton(p, c, x, "Happiness", player -> happiness(player, c, x)));
+        buttons.add(citizenButton(p, c, x, "Family", player -> family(player, c, x)));
         int requests = job == null ? 0 : c.requests.of(job).size();
         if (requests > 0) buttons.add(citizenButton(p, c, x, "Requests (" + requests + ")", player -> requests(player, c, x)));
         // the mod's citizen inventory (OpenInventoryMessage: MANAGE_HUTS): give it cures, food or anything else
@@ -806,6 +808,21 @@ public final class Menus {
         body.add(text(Component.text(String.format("Happiness: %.1f of 10", c.happiness.of(x)), NamedTextColor.GOLD)));
         for (Happiness.Factor f : c.happiness.factors(x)) body.add(text(factor(f.name(), f.value())));
         Dialogs.show(p, x.name + ": happiness", body, List.of(), List.of(citizenButton(p, c, x, "Back", player -> citizen(player, c, x))), 1);
+    }
+
+    /** Its partner, parents, children and siblings (the mod's family window); those who died show by name only as parents. */
+    private void family(Player p, Colony c, Colonist x) {
+        List<DialogBody> body = new ArrayList<>();
+        java.util.function.Function<java.util.Collection<UUID>, String> names = ids -> {
+            List<String> out = c.colonists.stream().filter(o -> ids.contains(o.id)).map(o -> o.name).toList();
+            return out.isEmpty() ? "none" : String.join(", ", out);
+        };
+        body.add(text(Component.text("Partner: " + (x.partner == null ? "none" : names.apply(List.of(x.partner))))));
+        List<String> parents = java.util.Arrays.stream(x.parents).filter(n -> !n.isEmpty()).toList();
+        body.add(text(Component.text("Parents: " + (parents.isEmpty() ? "unknown" : String.join(", ", parents)))));
+        body.add(text(Component.text("Children: " + names.apply(x.children))));
+        body.add(text(Component.text("Siblings: " + names.apply(x.siblings))));
+        Dialogs.show(p, x.name + ": family", body, List.of(), List.of(citizenButton(p, c, x, "Back", player -> citizen(player, c, x))), 1);
     }
 
     /** What its job is waiting for (the mod's citizen window requests tab). */
