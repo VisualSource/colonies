@@ -27,6 +27,7 @@ public final class ServerTests extends MineCP {
             new Test("nms: brewsFrom", dev.minecp.citizen.NmsTests::brewsFrom),
             new Test("nms: drive", dev.minecp.citizen.NmsTests::drive),
             new Test("nms: sleep and wake", dev.minecp.citizen.NmsTests::sleep),
+            new Test("rails: a citizen rides a minecart", dev.minecp.citizen.RailTests::ride),
             new Test("advancements load from the data pack", ColonyTests::advancements),
             new Test("found a colony: citizens move in", ColonyTests::found),
             new Test("save and load give the same colony", ColonyTests::saveRoundTrip),

@@ -143,6 +143,7 @@ public final class Studies {
             case Effects.USE_TOTEM -> "The undertaker keeps 2 totems of undying, raising its chance to bring someone back (5%, 7.5% with two)";
             case Effects.MORE_AIR -> "Citizens hold their breath twice as long";
             case Effects.VINES -> "Citizens climb vines";
+            case Effects.RAILS -> "Citizens ride minecarts along rails on their way (8 or more rails)";
             case Effects.MIN_ORDER -> "Postboxes restock only once a quarter of the stock is gone";
             case Effects.BUILDER_MODE -> "The builder can place blocks in other orders: rings, a Hilbert curve, at random (its hut's Settings)";
             case Effects.RECIPE_MODE -> "Crafters can choose between recipes by what the warehouse has most of (a hut's Settings)";

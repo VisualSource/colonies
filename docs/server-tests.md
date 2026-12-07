@@ -22,6 +22,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | Scenario | Checks |
 |---|---|
 | nms: drops, reshape, brewsFrom, drive, sleep and wake | Every call in `citizen/Nms.java` |
+| rails: a citizen rides a minecart | With the Rails research, a citizen walking 30 blocks of rails rides a cart, faster than walking, and leaves no cart behind |
 | advancements load from the data pack | All 59 are in the original pack |
 | found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |

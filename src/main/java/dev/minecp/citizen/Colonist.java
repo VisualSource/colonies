@@ -162,6 +162,12 @@ public final class Colonist {
     public double health = MAX_HEALTH;               // saved with the colony
     public double pace = 1;                          // walking speed multiplier (research, a running undertaker); the colony sets it each tick
     public boolean climbsVines;                      // vines are ladders to it (research); the colony sets it each tick
+    public boolean ridesRails;                       // rides minecarts along rails on its routes (research); set the same way
+    private static final int MIN_RAILS = 8;          // the mod's minimumRailsToPath default: fewer rails on a route are walked
+    private static final double CART_SPEED = 0.4;    // vanilla's top speed on rails, which the cart is pushed to (the mod's push)
+    public static final String CART_TAG = "minecp_cart";
+    private boolean railRoute;                       // this route has enough rails to ride
+    private org.bukkit.entity.minecart.RideableMinecart cart; // the one it rides, or null
     public java.util.Collection<Block> waypoints = List.of(); // its colony's waypoints, for long walks; the colony sets it each tick
     public int leisureTime;                          // ticks of free time left (the mod's leisureTime, Leisure); saved
     public int hurtTicks;   // ticks since a mob or player last hurt it are still counted down: no healing meanwhile
@@ -319,9 +325,10 @@ public final class Colonist {
         last = to;
         if (from.getWorld() == to.getWorld()) { // a teleport isn't walking (ours: more than 2 blocks in a tick)
             double step = Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
-            if (step < 2 && (walkedForHunger += step) >= WALK_ACTION) { walkedForHunger -= WALK_ACTION; workedLittle(); }
+            if (step < 2 && cart == null && (walkedForHunger += step) >= WALK_ACTION) { walkedForHunger -= WALK_ACTION; workedLittle(); }
         }
-        footsteps(from, to);
+        if (cart != null && route == null) leaveCart();
+        if (cart == null) footsteps(from, to);
         doors(to);
         if (climb != null) climbTick(to);
         else if (route != null) followTick(to);
@@ -342,8 +349,11 @@ public final class Colonist {
             routeAt++;
             replans = 0; // getting somewhere
         }
-        if (routeAt >= route.size()) { route = null; Nms.halt(legs); makeRoom(at); return; }
+        if (routeAt >= route.size()) { route = null; leaveCart(); Nms.halt(legs); makeRoom(at); return; }
         Route.Step s = route.get(routeAt);
+        // The mod's rails: a cart from the first rail of a long enough run, pushed along it, gone where the route leaves it.
+        if (cart != null && (!s.rail() || !cart.isValid() || !cart.getPassengers().contains(legs))) leaveCart();
+        if (cart == null && railRoute && s.rail() && Route.rail(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ())) board(at);
         if (s.ladder()) { // the whole run up or down this ladder, then the step off it
             int j = routeAt;
             while (j + 1 < route.size() && route.get(j + 1).ladder() && route.get(j + 1).x() == s.x() && route.get(j + 1).z() == s.z()) j++;
@@ -360,7 +370,10 @@ public final class Colonist {
             replan();
             return;
         }
-        Nms.drive(legs, s.x() + 0.5, s.h(), s.z() + 0.5, WALK_SPEED * pace);
+        if (cart != null) {
+            var toward = new org.bukkit.util.Vector(s.x() + 0.5 - at.getX(), 0, s.z() + 0.5 - at.getZ());
+            if (toward.lengthSquared() > 1e-4) cart.setVelocity(toward.normalize().multiply(CART_SPEED).setY(cart.getVelocity().getY())); // the rail turns it
+        } else Nms.drive(legs, s.x() + 0.5, s.h(), s.z() + 0.5, WALK_SPEED * pace);
         // Progress counts across the ground only: hopping in place at a step it can't get up (a beam overhead) would
         // otherwise look like moving, and it would never search again or teleport.
         if (routeFrom == null || Math.hypot(at.getX() - routeFrom.getX(), at.getZ() - routeFrom.getZ()) > 0.5) { routeFrom = at; routeIdle = 0; return; }
@@ -369,6 +382,7 @@ public final class Colonist {
         stats.stuck++;
         routeIdle = 0;
         routeFrom = null;
+        leaveCart();
         if (++replans <= 1) { replan(); return; }
         replans = 0;
         int ahead = Math.min(routeAt + 5, route.size() - 1);
@@ -381,17 +395,38 @@ public final class Colonist {
     private Route.Result plan(int gx, int gy, int gz, Route.Goal goal) {
         Location at = legs.getLocation();
         long t = System.nanoTime();
-        Route.Result r = Route.find(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), gx, gy, gz, goal, climbsVines);
+        Route.Result r = Route.find(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), gx, gy, gz, goal, climbsVines, ridesRails);
         stats.searches++;
         stats.searchNanos += System.nanoTime() - t;
         return r;
     }
 
+    /** Into a minecart on the rail it stands on (the mod's MinecoloniesMinecart: nobody else can use, push or break it). */
+    private void board(Location at) {
+        Block b = at.getBlock();
+        boolean up = b.getBlockData() instanceof org.bukkit.block.data.Rail r && r.getShape().name().startsWith("ASCENDING");
+        cart = at.getWorld().spawn(b.getLocation().add(0.5, up ? 0.5625 : 0.0625, 0.5), org.bukkit.entity.minecart.RideableMinecart.class, m -> {
+            m.setPersistent(false);
+            m.setInvulnerable(true); // no minecart item to break it into
+            m.addScoreboardTag(CART_TAG);
+        });
+        cart.addPassenger(legs);
+    }
+
+    private void leaveCart() {
+        if (cart == null) return;
+        if (legs != null) cart.removePassenger(legs);
+        cart.remove();
+        cart = null;
+    }
+
     private void follow(Route.Result r, int gx, int gy, int gz, Route.Goal goal) {
+        leaveCart();
         standUp();
         climb = null;
         climbResume = -1;
         route = r.steps().isEmpty() ? null : new ArrayList<>(r.steps());
+        railRoute = r.steps().stream().filter(Route.Step::rail).count() >= MIN_RAILS;
         routeAt = 0;
         routeTo = new int[]{gx, gy, gz};
         routeGoal = goal;
@@ -676,6 +711,7 @@ public final class Colonist {
     public void stopWalking() {
         climb = null;
         route = null;
+        leaveCart(); // beds, seats and horses return before step()'s own check
     }
 
     /** Ticks left standing still facing a player who clicked it; its colony skips its work and walks meanwhile. */
@@ -1215,6 +1251,7 @@ public final class Colonist {
             return;
         }
         dismount();
+        leaveCart();
         standUp();
         stats.teleports++;
         legs.teleport(to);
@@ -1293,6 +1330,7 @@ public final class Colonist {
 
     public void despawn() {
         dismount();
+        leaveCart();
         for (Block b : opened) // doors and fence gates it opened
             if (toggles(b) && b.getBlockData() instanceof org.bukkit.block.data.Openable d && d.isOpen()) { d.setOpen(false); b.setBlockData(d); }
         opened.clear();

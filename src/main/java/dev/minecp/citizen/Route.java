@@ -27,7 +27,7 @@ import java.util.Set;
  */
 public final class Route {
     /** A place to stand on the route: block position of the feet, the height the feet are at, and how it is used. */
-    record Step(int x, int y, int z, double h, boolean ladder, boolean door) {}
+    record Step(int x, int y, int z, double h, boolean ladder, boolean door, boolean rail) {}
 
     /** What a search found: the steps from start to end (start excluded), and whether the end is the goal. */
     record Result(List<Step> steps, boolean reached) {}
@@ -48,6 +48,8 @@ public final class Route {
     private static final double HEURISTIC = 2;
     private static boolean swims; // whether this search may swim: citizens don't
     private static boolean vines; // whether this search may climb vines: with the colony's research (the mod's canClimbVines)
+    private static boolean rails; // whether this search rides rails: with the colony's research (the mod's canPathOnRails)
+    private static final double ON_RAIL = 0.1; // the mod's onRailCost
     private static final Set<Material> VINE = EnumSet.of(Material.VINE, Material.WEEPING_VINES, Material.WEEPING_VINES_PLANT,
             Material.TWISTING_VINES, Material.TWISTING_VINES_PLANT, Material.CAVE_VINES, Material.CAVE_VINES_PLANT);
     private static final Info OPEN = new Info(true, 0, false, false, false, false, false, false, false); // passed through, as air
@@ -209,15 +211,17 @@ public final class Route {
      * Searches from the stand spot at or next to (sx,sy,sz) toward (gx,gy,gz) until {@code goal} accepts a node.
      * @return null if the start can't be stood on; else the route to the goal, or (reached false) to the node closest to it
      */
-    static Result find(World w, int sx, int sy, int sz, int gx, int gy, int gz, Goal goal, boolean climbsVines) {
+    static Result find(World w, int sx, int sy, int sz, int gx, int gy, int gz, Goal goal, boolean climbsVines, boolean ridesRails) {
         int d = Math.abs(gx - sx) + Math.abs(gy - sy) + Math.abs(gz - sz);
         double r = Math.min(20, 3 + d / 20.0);
         int maxNodes = (int) Math.min(MAX_NODES, 300 + 16.0 * d + 2.0 * d * r * r); // the mod's node limit for a distance
         vines = climbsVines;
+        rails = ridesRails;
         try {
             return search(w, sx, sy, sz, gx, gy, gz, goal, maxNodes);
         } finally {
             vines = false;
+            rails = false;
             forget(); // blocks change between searches
         }
     }
@@ -272,7 +276,7 @@ public final class Route {
         List<Step> steps = new ArrayList<>();
         for (Node n = end; n != null && n != start; n = n.parent) {
             Info feet = info(w, n.x, n.y, n.z), head = info(w, n.x, n.y + 1, n.z);
-            steps.addFirst(new Step(n.x, n.y, n.z, n.h, n.ladder, feet.door || head.door));
+            steps.addFirst(new Step(n.x, n.y, n.z, n.h, n.ladder, feet.door || head.door, rails && rail(w, n.x, n.y, n.z)));
         }
         return new Result(steps, found != null);
     }
@@ -285,7 +289,7 @@ public final class Route {
 
     private static List<Node> neighbours(World w, Node n) {
         List<Node> out = new ArrayList<>(8);
-        double here = moveCost(w, n);
+        double walk = moveCost(w, n), here = rails && rail(w, n.x, n.y, n.z) ? walk * ON_RAIL : walk; // diagonals walk: carts don't
         if (n.ladder) { // up and down the ladder
             for (int dy : new int[]{1, -1}) {
                 int y = n.y + dy;
@@ -325,7 +329,7 @@ public final class Route {
             int x = n.x + sides[i][0] + sides[j][0], z = n.z + sides[i][1] + sides[j][1];
             double h = stand(w, x, n.y, z);
             if (!Double.isNaN(h) && Math.abs(h - n.h) <= STEP_UP && !info(w, x, n.y, z).climb && noPanel(w, x, n.y, z)) // doors have panels
-                add(w, out, n, x, n.y, z, h, false, here * DIAGONAL);
+                add(w, out, n, x, n.y, z, h, false, walk * DIAGONAL);
         }
         return out;
     }
@@ -345,6 +349,11 @@ public final class Route {
     private static double moveCost(World w, Node n) {
         Info floor = info(w, n.x, n.h > n.y ? n.y : n.y - 1, n.z);
         return floor.onPath ? ON_PATH : 1;
+    }
+
+    /** A rail at the feet (rails have no collision, so the search stands in their block). */
+    static boolean rail(World w, int x, int y, int z) {
+        return w.isChunkLoaded(x >> 4, z >> 4) && Tag.RAILS.isTagged(w.getType(x, y, z));
     }
 
     private static double toggle(World w, int x, int y, int z) {

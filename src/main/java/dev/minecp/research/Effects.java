@@ -25,6 +25,7 @@ public final class Effects {
     public static final String USE_TOTEM = "usetotemunlock";
     public static final String MORE_AIR = "air";
     public static final String VINES = "vinesunlock";
+    public static final String RAILS = "railsunlock";
 
     // workers
     public static final String BREAK_SPEED = "blockbreakspeedmultiplier";

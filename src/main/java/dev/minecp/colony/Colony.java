@@ -1137,7 +1137,7 @@ public final class Colony {
         mercenaries.tick();
         sickness.tick();
         double walking = 1 + research.effect(Effects.WALKING);
-        boolean vines = research.effect(Effects.VINES) > 0;
+        boolean vines = research.effect(Effects.VINES) > 0, rails = research.effect(Effects.RAILS) > 0;
         int air = research.effect(Effects.MORE_AIR) > 0 ? 600 : 300; // the mod's Fresh Air
         for (Colonist c : List.copyOf(colonists)) { // a citizen may die during its tick
             Job job = jobOf(c);
@@ -1147,6 +1147,7 @@ public final class Colony {
             if (job != null && job.arrived(c)) continue;
             c.pace = walking; // for its next tick's walk; working sets its job's pace below
             c.climbsVines = vines;
+            c.ridesRails = rails;
             c.waypoints = waypoints;
             if (colonyTick % 20 == 0) c.maxAir(air);
             if (colonyTick % 20 == 0) { // the mod's gatherXp, every 20 ticks: the jobless take orbs too, but learn nothing from them
