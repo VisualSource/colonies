@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/build_warehouse",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_boots"
+    },
+    "title": {
+      "text": "Special Delivery"
+    },
+    "description": {
+      "text": "Finish a Courier's Hut"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

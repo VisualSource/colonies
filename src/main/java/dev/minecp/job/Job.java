@@ -32,6 +32,7 @@ public abstract class Job {
     final Colony colony; // the colony it works for
     public UUID worker; // colonist id, or null while nobody has the job
     public String note; // why the worker is stuck, in full for the hut menu (the name tag stays short)
+    public String rest; // the note when it is only done for now (rest()): shown in the hut menu, not raised as a problem
     int cooldown; // ticks until the worker acts again
 
     /** A citizen's inventory slots: the mod's 27, more with research. */
@@ -197,6 +198,12 @@ public abstract class Job {
     public void stow() {}
 
     // ---- shared helpers --------------------------------------------------------------------------------------
+
+    /** Waits as {@link #idle} does, done for now rather than stuck (a field worked today): no "!" over its head. */
+    void rest(Colonist w, String why, int ticks, Block near) {
+        idle(w, why, ticks, near);
+        rest = why;
+    }
 
     /** Waits {@code ticks}, showing why in the hut menu; walks beside {@code near} first (null: stays where it is). */
     void idle(Colonist w, String why, int ticks, Block near) {

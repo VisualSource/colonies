@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:military/build_barracks_tower",
+  "display": {
+    "icon": {
+      "id": "minecraft:stone_brick_wall"
+    },
+    "title": {
+      "text": "Fully Manned"
+    },
+    "description": {
+      "text": "Upgrade every tower of a Barracks to level 5"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -18,7 +18,7 @@ The aim is the mod's systems with the mod's numbers: its ranges, timers, level l
 | Colony borders, construction tape, highlights | Block displays |
 | Colony map | Vanilla maps |
 | Raid and progress bars | Boss bars |
-| Advancement tabs | Vanilla advancements, loaded by the plugin |
+| Advancement tabs | Vanilla advancements, in the original style's data pack |
 | Its enchantment (Raider's Bane) | A data pack enchantment |
 
 The mod is used only as a reference; none of its code is copied. Its blueprints are the one thing converted and used, by [tools/convert_blueprints.py](tools/convert_blueprints.py).

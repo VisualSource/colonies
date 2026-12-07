@@ -178,21 +178,39 @@ public final class Scepters implements Listener {
         return false;
     }
 
-    private static final Particle.DustOptions RED = new Particle.DustOptions(org.bukkit.Color.RED, 1), GREEN = new Particle.DustOptions(org.bukkit.Color.LIME, 1);
+    private static final Particle.DustOptions RED = new Particle.DustOptions(org.bukkit.Color.RED, 1), GREEN = new Particle.DustOptions(org.bukkit.Color.LIME, 1),
+            YELLOW = new Particle.DustOptions(org.bukkit.Color.YELLOW, 1), AQUA = new Particle.DustOptions(org.bukkit.Color.AQUA, 1);
 
     /**
-     * While a player holds a Forest Tool, the mod's overlay (getOverlayBoxes): its hut block in red, and once both corners
-     * are known (the tool's, each one not set yet taken from the lumberjack's zone now) the zone in green, a block bigger
-     * all round, as the lumberjack counts it (inZone). Twice a second (MineCP schedules it).
+     * While a player holds one of these tools, the mod's overlays (getOverlayBoxes, ColonyPatrolPointRenderer), twice a
+     * second (MineCP schedules it), each with its hut block in red. The Forest Tool: once both corners are known (the
+     * tool's, each one not set yet taken from the lumberjack's zone now) the zone in green, a block bigger all round, as
+     * the lumberjack counts it (inZone). The Hive Tool: each linked hive in yellow. The guard scepter: each patrol point
+     * in aqua (ours: a box, where the mod draws its patrol point marker structure).
      */
     void tick() {
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             ItemStack held = p.getInventory().getItemInMainHand();
-            if (kind(held) != Kind.FOREST) continue;
-            Block hut = spotAt(get(held, TARGET));
+            Kind k = kind(held);
+            boolean guard = k == null && plugin.items.isGuardScepter(held);
+            if (k != Kind.FOREST && k != Kind.HIVE && !guard) continue;
+            Block hut = guard ? plugin.items.scepterHut(held) : spotAt(get(held, TARGET));
             Colony c = hut == null || hut.getWorld() != p.getWorld() ? null : plugin.colonyAt(hut);
             Hut h = c == null ? null : c.hutAt(hut);
-            if (h == null || !(c.jobAt(h) instanceof Lumberjack lj)) continue;
+            if (h == null) continue;
+            if (guard) {
+                if (h.post == null) continue;
+                outline(p, hut, hut, 0, RED);
+                for (Block point : h.post.patrolPoints()) if (point.getWorld() == p.getWorld()) outline(p, point, point, 0, AQUA);
+                continue;
+            }
+            if (k == Kind.HIVE) {
+                if (!(c.jobAt(h) instanceof Beekeeper bk)) continue;
+                outline(p, hut, hut, 0, RED);
+                for (Block hive : bk.linked) if (hive.getWorld() == p.getWorld()) outline(p, hive, hive, 0, YELLOW);
+                continue;
+            }
+            if (!(c.jobAt(h) instanceof Lumberjack lj)) continue;
             outline(p, hut, hut, 0, RED);
             Block a = spotAt(get(held, CORNER_A)), b = spotAt(get(held, CORNER_B));
             if (a == null) a = lj.zoneA();

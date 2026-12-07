@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/build_sawmill",
+  "display": {
+    "icon": {
+      "id": "minecraft:furnace"
+    },
+    "title": {
+      "text": "Fired Up"
+    },
+    "description": {
+      "text": "Finish a Stone Smeltery"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

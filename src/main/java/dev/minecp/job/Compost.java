@@ -22,7 +22,9 @@ import java.util.Set;
 public final class Compost {
     private Compost() {}
 
-    private static final NamespacedKey KEY = new NamespacedKey(MineCP.NAMESPACE, "compost");
+    private static final NamespacedKey KEY = new NamespacedKey(MineCP.NAMESPACE, "compost"),
+            DIRT_KEY = new NamespacedKey(MineCP.NAMESPACE, "composted_dirt");
+    private static final int RICH = 8;
     static final int BARREL_ITEMS = 64; // AbstractTileEntityBarrel.MAX_ITEMS: a full barrel
     private static final int MISTLETOE = 4;
     static final int PER_BARREL = 6;           // CompostRecipe.COMPOST_RESULT
@@ -46,11 +48,11 @@ public final class Compost {
     /**
      * How many of a barrel's 64 one of this item fills: 8 (rich), 4 or 2 (poor), or 0 if it doesn't compost. Where
      * the mod's recipes overlap the weakest wins, as its CompatibilityManager. Foods by their saturation modifier: 1 or
-     * more rich, 0.5 or more normal, less poor. Ours: composted dirt, the mod's other rich input, isn't in Colonies.
+     * more rich, 0.5 or more normal, less poor. Composted dirt, the mod's other rich input, is an item: see below.
      */
     static int strength(Material m) {
         int s = 0;
-        if (m == Material.PODZOL) s = weakest(s, 8);
+        if (m == Material.PODZOL) s = weakest(s, RICH);
         if (NORMAL.contains(m) || Tag.FLOWERS.isTagged(m) || Tag.ITEMS_FISHES.isTagged(m)
                 || Tag.LEAVES.isTagged(m) || Tag.WOOL.isTagged(m)) s = weakest(s, 4);
         if (SEEDS.contains(m) || Tag.SAPLINGS.isTagged(m) || m == Material.PITCHER_POD || m == Material.SMALL_DRIPLEAF) s = weakest(s, 2);
@@ -62,19 +64,53 @@ public final class Compost {
         return s;
     }
 
-    /** The same for an item: MineCP's own don't compost, but mistletoe does (4, the mod's compostables tag). */
+    /**
+     * The same for an item: MineCP's own don't compost, but mistletoe does (4, the mod's compostables tag) and composted
+     * dirt (8, its compostables_rich tag).
+     */
     public static int strength(ItemStack i) {
-        return Alchemist.isMistletoe(i) ? MISTLETOE : i.getPersistentDataContainer().isEmpty() ? strength(i.getType()) : 0;
+        if (Alchemist.isMistletoe(i)) return MISTLETOE;
+        if (isCompostedDirt(i)) return RICH;
+        return i.getPersistentDataContainer().isEmpty() ? strength(i.getType()) : 0;
     }
 
-    /** What a compost list's entry is called: a trial key on it stands for mistletoe. */
+    /** What a compost list's entry is called: a trial key on it stands for mistletoe, rooted dirt for composted dirt (plain rooted dirt doesn't compost). */
     static String name(Material m) {
-        return m == Material.TRIAL_KEY ? "mistletoe" : Job.name(m);
+        return m == Material.TRIAL_KEY ? "mistletoe" : m == Material.ROOTED_DIRT ? "composted dirt" : Job.name(m);
     }
 
     /** A compost list entry with how much one fills: "wheat (4)". */
     public static String label(Material m) {
-        return name(m) + " (" + (m == Material.TRIAL_KEY ? MISTLETOE : strength(m)) + ")";
+        return name(m) + " (" + (m == Material.TRIAL_KEY ? MISTLETOE : m == Material.ROOTED_DIRT ? RICH : strength(m)) + ")";
+    }
+
+    /**
+     * The mod's composted dirt as an item: rooted dirt with a tag, so it looks apart from dirt, made from 8 dirt around a
+     * compost (its recipe). It composts rich. Ours: placed, it is plain rooted dirt (the mod's is a block of its own, which the Flower Shop grows flowers on;
+     * ours finds those spots in its blueprints instead).
+     */
+    public static ItemStack compostedDirt() {
+        ItemStack item = new ItemStack(Material.ROOTED_DIRT);
+        item.editMeta(m -> {
+            m.itemName(Component.text("Composted Dirt", NamedTextColor.GOLD));
+            m.lore(List.of(Component.text("Composts rich in a Composter's Hut; placed, it is plain rooted dirt", NamedTextColor.GRAY)));
+            m.getPersistentDataContainer().set(DIRT_KEY, PersistentDataType.BOOLEAN, true);
+        });
+        dev.minecp.Items.model(item, "composted_dirt");
+        return item;
+    }
+
+    public static boolean isCompostedDirt(ItemStack item) {
+        return item != null && item.getType() == Material.ROOTED_DIRT && item.getPersistentDataContainer().has(DIRT_KEY);
+    }
+
+    /** The mod's recipe: plain dirt around one compost. */
+    public static org.bukkit.inventory.ShapedRecipe dirtRecipe(NamespacedKey key) {
+        var r = new org.bukkit.inventory.ShapedRecipe(key, compostedDirt());
+        r.shape("XXX", "XPX", "XXX");
+        r.setIngredient('X', org.bukkit.inventory.RecipeChoice.exactChoice(new ItemStack(Material.DIRT)));
+        r.setIngredient('P', org.bukkit.inventory.RecipeChoice.exactChoice(item(1)));
+        return r;
     }
 
     private static int weakest(int had, int now) {

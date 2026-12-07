@@ -293,7 +293,7 @@ public class Crafter extends Job {
 
     /** Whether the recipe uses something matching {@code test}: a crafter never makes what it would use up (a loop). */
     public static boolean uses(Recipe r, Predicate<ItemStack> test) {
-        for (RecipeChoice c : ingredients(r).keySet()) if (test.test(c.getItemStack())) return true;
+        for (RecipeChoice c : ingredients(r).keySet()) if (test.test(CraftRules.sample(c))) return true;
         return false;
     }
 
@@ -309,7 +309,7 @@ public class Crafter extends Job {
         else if (r instanceof CookingRecipe<?> c) out.put(c.getInputChoice(), 1);
         else if (r instanceof BrewingRecipe b && Alchemist.input(b) instanceof ItemStack in) {
             out.put(b.getIngredient(), 1);
-            out.put(new RecipeChoice.ExactChoice(in), BOTTLES);
+            out.put(RecipeChoice.exactChoice(in), BOTTLES);
         }
         return out;
     }
@@ -330,7 +330,7 @@ public class Crafter extends Job {
     }
 
     private static String label(RecipeChoice c) {
-        ItemStack first = c.getItemStack();
+        ItemStack first = CraftRules.sample(c);
         boolean more = c instanceof RecipeChoice.MaterialChoice mc && mc.getChoices().size() > 1;
         return PostBox.label(first) + (more ? " or similar" : "");
     }
@@ -400,14 +400,17 @@ public class Crafter extends Job {
      */
     private Map<RecipeChoice, Integer> needed() {
         Map<RecipeChoice, Integer> need = new LinkedHashMap<>();
+        int singlesLeft = MOST_SINGLES; // shared by all its tasks, oldest first
         for (Requests.Request t : tasks) {
             Recipe r = recipeFor(t.test());
             if (r == null) continue;
             int crafts = craftsLeft(t, r, true);
             if (crafts <= 0) continue;
             Map<RecipeChoice, Integer> one = ingredients(r);
-            int single = one.entrySet().stream().mapToInt(e -> e.getKey().getItemStack().getMaxStackSize() == 1 ? e.getValue() : 0).sum();
-            int batch = r instanceof BrewingRecipe ? 1 : batch(crafts, single); // ours: a chain of brews piles up bottles at each step
+            int single = one.entrySet().stream().mapToInt(e -> CraftRules.sample(e.getKey()).getMaxStackSize() == 1 ? e.getValue() : 0).sum();
+            int fits = batch(crafts, single, singlesLeft);
+            int batch = r instanceof BrewingRecipe ? Math.min(1, fits) : fits; // ours: a chain of brews piles up bottles at each step
+            singlesLeft = Math.max(0, singlesLeft - batch * single);
             List<ItemStack> back = givesBack.getOrDefault(r, List.of());
             one.forEach((c, n) -> {
                 if (back.stream().anyMatch(c::test)) need.merge(c, n, Math::max);
@@ -417,11 +420,15 @@ public class Crafter extends Job {
         return need;
     }
 
-    private static final int MOST_SINGLES = 9; // ours: a third of the chest. shortcut: per task, so many orders at once can still fill it; share it out if that happens
+    static final int MOST_SINGLES = 9; // ours: a third of the chest, for all its tasks together
 
-    /** How many of {@code crafts} it gets ingredients for at once, when each uses {@code single} that don't stack (bottles would fill the chest). */
-    static int batch(int crafts, int single) {
-        return single == 0 ? crafts : Math.min(crafts, Math.max(1, MOST_SINGLES / single));
+    /**
+     * How many of {@code crafts} it gets ingredients for at once, when each uses {@code single} that don't stack (bottles
+     * would fill the chest) and {@code left} of its room for those is still free: always one while none is taken yet.
+     */
+    static int batch(int crafts, int single, int left) {
+        if (single == 0) return crafts;
+        return Math.min(crafts, left == MOST_SINGLES ? Math.max(1, left / single) : left / single);
     }
 
     /** Ingredients for its tasks and what it made for them stay (a courier takes those straight to the hut); the rest goes. */

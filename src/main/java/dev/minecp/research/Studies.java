@@ -289,13 +289,32 @@ public final class Studies {
                 .anyMatch(o -> o.branch().equals(r.branch()) && o.depth() == ResearchTree.MAX_DEPTH))
             return "Only one research at the deepest level of each branch.";
         for (var q : r.requirements()) if (!met(q)) return "Needs " + describe(q) + ".";
-        Inventory chest = chestOf(uni);
-        for (var c : r.costs()) { // shortcut: each cost counts the same items alone; no research has two costs that overlap
+        List<Predicate<ItemStack>> matchers = new ArrayList<>();
+        for (var c : r.costs()) {
             var m = matcher(c);
             if (m == null) return "Needs " + describe(c) + ".";
-            if (count(chest, m) + count(p.getInventory(), m) < c.count()) return "Needs " + describe(c) + " in your inventory or the University's chest.";
+            matchers.add(m);
         }
-        return null;
+        Inventory chest = chestOf(uni);
+        List<ItemStack> have = new ArrayList<>();
+        for (Inventory inv : new Inventory[]{chest, p.getInventory()}) if (inv != null) for (ItemStack i : inv.getContents()) if (i != null && !i.isEmpty()) have.add(i);
+        int short_ = firstShort(have, ItemStack::getAmount, matchers, r.costs().stream().map(ResearchTree.Cost::count).toList());
+        return short_ < 0 ? null : "Needs " + describe(r.costs().get(short_)) + " in your inventory or the University's chest.";
+    }
+
+    /**
+     * The first cost the items can't pay once the costs before it took theirs (an item two costs could use counts once,
+     * as taking them does), or -1 when all are paid.
+     */
+    static <T> int firstShort(List<T> items, java.util.function.ToIntFunction<T> amount, List<Predicate<T>> costs, List<Integer> counts) {
+        int[] left = items.stream().mapToInt(amount).toArray();
+        for (int c = 0; c < costs.size(); c++) {
+            int need = counts.get(c);
+            for (int i = 0; i < left.length && need > 0; i++)
+                if (left[i] > 0 && costs.get(c).test(items.get(i))) { int t = Math.min(need, left[i]); left[i] -= t; need -= t; }
+            if (need > 0) return c;
+        }
+        return -1;
     }
 
     /** Starts it, taking its costs from the University's chest first, then the player (the mod's order). @return why not, or null. */
@@ -362,6 +381,19 @@ public final class Studies {
                 if (++e.progress >= ResearchTree.steps(r)) finish(r, e);
             }
         }
+    }
+
+    /**
+     * One step of a random research in progress (a researcher's offline catch-up, the mod's study with mana).
+     * @return false if none is in progress.
+     */
+    public boolean stepRandom() {
+        var on = inProgress();
+        if (on.isEmpty()) return false;
+        Research r = on.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(on.size()));
+        Entry e = started.get(r.id());
+        if (++e.progress >= ResearchTree.steps(r)) finish(r, e);
+        return true;
     }
 
     /**

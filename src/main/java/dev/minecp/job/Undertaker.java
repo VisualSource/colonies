@@ -166,7 +166,7 @@ public final class Undertaker extends Job {
                 }
                 if (grave == null) grave = pick();
                 if (grave == null) {
-                    note = "No graves to dig up.";
+                    note = rest = "No graves to dig up.";
                     w.setStatus("Undertaker: idle");
                     w.wander(hut.block.getLocation().toCenterLocation());
                     cooldown = 60; // the mod's REQUEST_DELAY

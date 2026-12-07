@@ -33,6 +33,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -170,7 +171,7 @@ public final class Menus {
         if (h.type == Hut.Type.UNIVERSITY && h.level > 0) buttons.add(button("Research", p, c, h, player -> research.branches(player, c, h)));
         if (job instanceof dev.minecp.job.Composter cp && h.level > 0)
             buttons.add(button("Compost list (" + cp.list.size() + ")", p, c, h, player -> itemList(player, c, h, "compost list",
-                    "It asks for these and composts them. How much one fills a barrel of 64: rich foods 8, most plants and foods 4, "
+                    "It asks for these and composts them. How much one fills a barrel of 64: rich foods, podzol and composted dirt 8, most plants and foods 4, "
                             + "seeds, saplings and poor foods 2.", cp.list, i -> dev.minecp.job.Compost.strength(i) > 0,
                     dev.minecp.job.Compost::label, "doesn't compost.")));
         java.util.Set<Material> fuel = job instanceof dev.minecp.job.Cook ck ? ck.fuel
@@ -264,6 +265,7 @@ public final class Menus {
         if (Settings.hires(h.type) || !Settings.of(h.type).isEmpty())
             buttons.add(button("Settings", p, c, h, player -> settings(player, c, h)));
         if (h.type == Hut.Type.BUILDER) buttons.add(button("Work orders (" + (c.workOrders.size() + c.decorations.size()) + ")", p, c, h, player -> workOrders(player, c, h)));
+        if (h.type == Hut.Type.PLANTATION && h.level > 0) buttons.add(button("Fields (" + c.plantFields.size() + ")", p, c, h, player -> plantFields(player, c, h)));
         if (h.type == Hut.Type.GATE_HOUSE && h.level > 0) buttons.add(button("Travel", p, c, h, player -> travel(player, c, h)));
         if (h.type == Hut.Type.TOWN_HALL) {
             buttons.add(button("Alliances", p, c, h, player -> connections.alliances(player, c, h)));
@@ -594,6 +596,37 @@ public final class Menus {
         Dialogs.show(p, "Work orders", body, List.of(), buttons, 1);
     }
 
+    /**
+     * The colony's plantation fields (the mod's plantation fields window): who works each, and in manual mode Assign and
+     * Free buttons (MANAGE_HUTS), with the mod's reasons a field can't be assigned.
+     */
+    void plantFields(Player p, Colony c, Hut h) {
+        if (!(c.jobsAt(h).stream().filter(j -> j instanceof dev.minecp.job.Plantation).findFirst().orElse(null) instanceof dev.minecp.job.Plantation self)) return;
+        boolean manual = self.manual();
+        List<DialogBody> body = new ArrayList<>();
+        List<ActionButton> buttons = new ArrayList<>();
+        body.add(text(Component.text(manual ? "Manual: it works its building's own plots and the fields assigned here."
+                : "Automatic: it takes free fields on its own (switch to manual in its Settings to choose).", NamedTextColor.GRAY)));
+        for (Colony.PlantField f : c.plantFields) {
+            Block b = f.block();
+            String what = dev.minecp.job.Job.name(f.kind().item()) + " field at " + b.getX() + " " + b.getY() + " " + b.getZ();
+            dev.minecp.job.Plantation by = self.workedBy(f);
+            boolean mine = self.assigned(f);
+            String problem = mine ? null : self.assignProblem(f);
+            String note = by == self ? " (worked here)" : by != null ? " (worked by the plantation at " + by.hut.block.getX() + " " + by.hut.block.getY() + " " + by.hut.block.getZ() + ")"
+                    : mine ? " (assigned here, but it has no room or research for it)" : manual && problem != null ? " (" + problem + ")" : "";
+            body.add(text(Component.text(what + note, by == self ? NamedTextColor.GREEN : by != null ? NamedTextColor.GRAY : NamedTextColor.WHITE)));
+            if (manual && (mine || problem == null)) buttons.add(button((mine ? "Free " : "Assign ") + what, p, c, h, Action.MANAGE_HUTS, player -> {
+                if (self.assigned(f) || self.assignProblem(f) == null) self.toggle(f);
+                plugin.save(c);
+                plantFields(player, c, h);
+            }));
+        }
+        if (c.plantFields.isEmpty()) body.add(text(Component.text("No plantation fields yet (Build Tool: Agriculture, Fields).", NamedTextColor.GRAY)));
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Plantation fields", body, List.of(), buttons, 1);
+    }
+
     /** The colony's default style (the mod's town hall setting): every installed style, one button each. */
     void styles(Player p, Colony c, Hut townHall) {
         List<ActionButton> buttons = new ArrayList<>();
@@ -714,6 +747,33 @@ public final class Menus {
                 value > 1 ? NamedTextColor.GREEN : value > 0.75 ? NamedTextColor.YELLOW : NamedTextColor.RED);
     }
 
+    /**
+     * Right-click: what it has to say, the most urgent line first, with the mod's four answers (its WindowInteraction);
+     * each answer hides that line and shows the next (chit-chat only first, as the mod skips it after), and "Skip the
+     * chit-chat" or the last line leads to its menu.
+     */
+    public void talk(Player p, Colony c, Colonist x) {
+        talk(p, c, x, true);
+    }
+
+    private void talk(Player p, Colony c, Colonist x, boolean first) {
+        long now = x.location().getWorld().getGameTime();
+        List<dev.minecp.citizen.Chat.Line> lines = new ArrayList<>(x.chat.visible(now));
+        if (!first) lines.removeIf(l -> l.priority == dev.minecp.citizen.Chat.Priority.CHITCHAT);
+        if (lines.isEmpty()) { citizen(p, c, x); return; }
+        var line = lines.getFirst();
+        List<ActionButton> buttons = new ArrayList<>();
+        for (var a : dev.minecp.citizen.Chat.Answer.values())
+            buttons.add(citizenButton(p, c, x, a.label, player -> {
+                long t = x.location().getWorld().getGameTime();
+                x.chat.answer(line.text, a, t);
+                x.heard(t);
+                if (a == dev.minecp.citizen.Chat.Answer.SKIP) citizen(player, c, x);
+                else talk(player, c, x, false);
+            }));
+        Dialogs.show(p, x.name, List.of(text(Component.text(x.name + ": " + line.text))), List.of(), buttons, 1);
+    }
+
     /** A citizen's own menu, on right-click (the mod's citizen window: status, health, food, happiness, its job's requests). */
     public void citizen(Player p, Colony c, Colonist x) {
         List<DialogBody> body = new ArrayList<>();
@@ -731,6 +791,7 @@ public final class Menus {
         skills(body, x, job == null ? null : job.skills());
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(citizenButton(p, c, x, "Happiness", player -> happiness(player, c, x)));
+        buttons.add(citizenButton(p, c, x, "Family", player -> family(player, c, x)));
         int requests = job == null ? 0 : c.requests.of(job).size();
         if (requests > 0) buttons.add(citizenButton(p, c, x, "Requests (" + requests + ")", player -> requests(player, c, x)));
         // the mod's citizen inventory (OpenInventoryMessage: MANAGE_HUTS): give it cures, food or anything else
@@ -747,6 +808,22 @@ public final class Menus {
         body.add(text(Component.text(String.format("Happiness: %.1f of 10", c.happiness.of(x)), NamedTextColor.GOLD)));
         for (Happiness.Factor f : c.happiness.factors(x)) body.add(text(factor(f.name(), f.value())));
         Dialogs.show(p, x.name + ": happiness", body, List.of(), List.of(citizenButton(p, c, x, "Back", player -> citizen(player, c, x))), 1);
+    }
+
+    /** Its partner, parents, children and siblings (the mod's family window); those who died show by name only as parents. */
+    private void family(Player p, Colony c, Colonist x) {
+        List<DialogBody> body = new ArrayList<>();
+        java.util.function.Function<java.util.Collection<UUID>, String> names = ids -> {
+            List<String> out = c.colonists.stream().filter(o -> ids.contains(o.id)).map(o -> o.name).toList();
+            return out.isEmpty() ? "none" : String.join(", ", out);
+        };
+        var f = x.family;
+        body.add(text(Component.text("Partner: " + (f.partner == null ? "none" : names.apply(List.of(f.partner))))));
+        List<String> parents = java.util.Arrays.stream(f.parents).filter(n -> !n.isEmpty()).toList();
+        body.add(text(Component.text("Parents: " + (parents.isEmpty() ? "unknown" : String.join(", ", parents)))));
+        body.add(text(Component.text("Children: " + names.apply(f.children))));
+        body.add(text(Component.text("Siblings: " + names.apply(f.siblings))));
+        Dialogs.show(p, x.name + ": family", body, List.of(), List.of(citizenButton(p, c, x, "Back", player -> citizen(player, c, x))), 1);
     }
 
     /** What its job is waiting for (the mod's citizen window requests tab). */
@@ -1032,7 +1109,7 @@ public final class Menus {
 
     /**
      * The item named (a vanilla item id, "minecraft:" optional), or the one in hand if blank, as an order takes it
-     * (PostBox.orderable: worn or renamed doesn't matter, which enchanted book or potion does); says why if none.
+     * (PostBox.orderable: a worn or renamed one in hand orders a plain one; which enchanted book or potion is kept). Deliveries match by type and data, wear ignored; says why if none.
      */
     private static ItemStack itemFrom(Player p, String typed) {
         String name = typed == null ? "" : typed.trim();
@@ -1087,7 +1164,7 @@ public final class Menus {
         List<ActionButton> buttons = new ArrayList<>();
         for (var r : cr.teachable()) {
             if (!(r instanceof org.bukkit.inventory.CookingRecipe<?> cooking)) continue; // a crafter that also crafts: table recipes are taught at a table
-            var in = cooking.getInputChoice().getItemStack();
+            var in = dev.minecp.job.CraftRules.sample(cooking.getInputChoice());
             String label = Job.name(in.getType()) + " → " + Job.name(r.getResult().getType());
             buttons.add(teachButton(label, p, c, h, cr, r, player -> teachSmelting(player, c, h, cr)));
         }
@@ -1118,7 +1195,7 @@ public final class Menus {
         for (var r : cr.teachable()) {
             ItemStack in = r instanceof org.bukkit.inventory.BrewingRecipe b ? dev.minecp.job.Alchemist.input(b) : null;
             if (in == null || in.getType() != bottle) continue;
-            String label = PostBox.label(in) + " + " + Job.name(((org.bukkit.inventory.BrewingRecipe) r).getIngredient().getItemStack().getType()) + " → " + PostBox.label(r.getResult());
+            String label = PostBox.label(in) + " + " + Job.name(dev.minecp.job.CraftRules.sample(((org.bukkit.inventory.BrewingRecipe) r).getIngredient()).getType()) + " → " + PostBox.label(r.getResult());
             buttons.add(teachButton(label, p, c, h, cr, r, player -> teachBrewing(player, c, h, cr, bottle)));
         }
         showTeach(p, c, h, cr, buttons, 1);
@@ -1163,8 +1240,19 @@ public final class Menus {
         buttons.add(button("What each rank may do", p, c, townHall, Action.EDIT_PERMISSIONS, player -> ranks(player, c, townHall)));
         buttons.add(button("Permission Tool", p, c, townHall, Action.EDIT_PERMISSIONS, player -> plugin.scepters.give(player, dev.minecp.Scepters.Kind.PERMISSION, c, townHall)));
         buttons.add(button("Free to use (" + (c.freeBlocks.size() + c.freePositions.size()) + ")", p, c, townHall, Action.EDIT_PERMISSIONS, player -> freeToUse(player, c, townHall)));
+        buttons.add(button("Refused (" + c.permissions.refusals().size() + ")", p, c, townHall, Action.EDIT_PERMISSIONS, player -> refusals(player, c, townHall)));
         buttons.add(button("Back", p, c, townHall, player -> hut(player, c, townHall)));
         Dialogs.show(p, "Permissions", body, List.of(), buttons, 1);
+    }
+
+    /** The mod's permission events: who was refused what and where, newest first, until a restart. */
+    private void refusals(Player p, Colony c, Hut townHall) {
+        List<DialogBody> body = new ArrayList<>();
+        var all = c.permissions.refusals();
+        if (all.isEmpty()) body.add(text(Component.text("Nobody has been refused anything here.", NamedTextColor.GRAY)));
+        for (var r : all) body.add(text(Component.text(r.name() + ": " + (r.action() == null ? "explosion" : r.action().label.toLowerCase())
+                + " at " + r.at().getX() + " " + r.at().getY() + " " + r.at().getZ())));
+        Dialogs.show(p, "Refused", body, List.of(), List.of(button("Back", p, c, townHall, player -> permissions(player, c, townHall))), 1);
     }
 
     private static final List<Rank> MEMBER_RANKS = List.of(Rank.OFFICER, Rank.FRIEND, Rank.HOSTILE);

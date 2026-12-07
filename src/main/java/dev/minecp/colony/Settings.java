@@ -145,8 +145,7 @@ public final class Settings {
             case LUMBERJACK -> List.of(bool(REPLANT, "Replant saplings"), bool(RESTRICT, "Only cut trees in the zone set with its Forest Tool", false),
                     bool(DEFOLIATE, "Clear each tree's leaves too (else they fall on their own)", false),
                     bool(USE_SHEARS, "Use shears on leaves (else a hoe; shorn leaves drop themselves, no saplings)", false));
-            // ours: the mod's players assign its fields in a list; here each kind is a switch
-            case PLANTATION -> java.util.Arrays.stream(dev.minecp.job.Plantation.Kind.values()).map(k -> bool(k.setting(), k.label())).toList();
+            case PLANTATION -> List.of(words(WORK_MODE, "Fields it works (manual: only those assigned in its Fields list)", "automatic", MANUAL));
             case FARMER -> List.of(bool(FERTILIZE, "Ask for compost or bone meal to fertilize crops"));
             case COMPOSTER -> List.of(bool(MAKE_DIRT, "Make dirt instead of compost", false),
                     number(MIN_STOCK, "How many of each thing to compost the warehouse keeps back", 16, 0, 1000)); // ours: the top

@@ -23,8 +23,10 @@ class PermissionsTest {
 
     @Test
     void defaultsAreTheMods() {
-        assertEquals(EnumSet.of(Action.ACCESS_TOGGLEABLES), allowed(Rank.NEUTRAL), "neutral may only use doors and gates");
-        assertEquals(EnumSet.of(Action.HURT_CITIZEN, Action.HURT_VISITOR), allowed(Rank.HOSTILE));
+        assertEquals(EnumSet.of(Action.ACCESS_TOGGLEABLES, Action.MAP_BORDER), allowed(Rank.NEUTRAL), "neutral may only use doors and gates");
+        assertEquals(EnumSet.of(Action.HURT_CITIZEN, Action.HURT_VISITOR, Action.MAP_BORDER), allowed(Rank.HOSTILE));
+        assertTrue(perms.has(Rank.OFFICER, Action.MAP_DEATHS));
+        assertFalse(perms.has(Rank.FRIEND, Action.MAP_DEATHS));
         assertFalse(perms.has(Rank.FRIEND, Action.BREAK_BLOCKS));
         assertFalse(perms.has(Rank.FRIEND, Action.OPEN_CONTAINER));
         assertTrue(perms.has(Rank.FRIEND, Action.ACCESS_HUTS));
@@ -61,5 +63,23 @@ class PermissionsTest {
         perms.setRank(bob, "Bob", Rank.NEUTRAL);
         assertEquals(Rank.NEUTRAL, perms.rank(bob));
         assertTrue(perms.members().isEmpty(), "neutral removes them");
+    }
+
+    @Test
+    void savesFromBefore140GetTheMapActions() {
+        var old = new org.bukkit.configuration.file.YamlConfiguration();
+        old.set("ranks.NEUTRAL", java.util.List.of()); // a colony that closed everything to neutral
+        old.set("ranks.FRIEND", java.util.List.of("ACCESS_HUTS"));
+        Permissions loaded = new Permissions(owner);
+        loaded.load(old);
+        assertFalse(loaded.has(Rank.NEUTRAL, Action.ACCESS_TOGGLEABLES), "its own choices stay");
+        assertTrue(loaded.has(Rank.NEUTRAL, Action.MAP_BORDER), "the new action starts at its default");
+        assertFalse(loaded.has(Rank.FRIEND, Action.MAP_DEATHS));
+        var saved = new org.bukkit.configuration.file.YamlConfiguration();
+        loaded.allow(Rank.NEUTRAL, Action.MAP_BORDER, false);
+        loaded.save(saved);
+        Permissions again = new Permissions(owner);
+        again.load(saved);
+        assertFalse(again.has(Rank.NEUTRAL, Action.MAP_BORDER), "turned off after 1.4.0: stays off");
     }
 }

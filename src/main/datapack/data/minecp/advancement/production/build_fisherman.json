@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:fishing_rod"
+    },
+    "title": {
+      "text": "Gone Fishing"
+    },
+    "description": {
+      "text": "Finish a Fisherman's Hut"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

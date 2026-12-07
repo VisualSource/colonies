@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/build_delivery_person",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_planks"
+    },
+    "title": {
+      "text": "Sawdust"
+    },
+    "description": {
+      "text": "Finish a Sawmill"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

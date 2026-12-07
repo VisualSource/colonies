@@ -71,7 +71,7 @@ final class Protection implements Listener {
     boolean allowed(Player p, Location at, Action action) {
         Colony c = enabled ? plugin.claims.colonyAt(at) : null;
         if (c == null || may(p, c, action)) return true;
-        deny(p, c, action);
+        deny(p, c, action, at.getBlock());
         return false;
     }
 
@@ -90,6 +90,12 @@ final class Protection implements Listener {
     }
 
     void deny(Player p, Colony c, Action action) {
+        deny(p, c, action, p.getLocation().getBlock());
+    }
+
+    /** Tells {@code p} no (at most once a second) and logs it for the town hall's list. */
+    void deny(Player p, Colony c, Action action, Block at) {
+        c.permissions.refused(new dev.minecp.colony.Permissions.Refusal(p.getUniqueId(), p.getName(), action, at));
         long now = System.currentTimeMillis();
         Long last = told.get(p.getUniqueId());
         if (last != null && now - last < 1000) return;
@@ -157,7 +163,7 @@ final class Protection implements Listener {
         if (free(e.getPlayer(), b)) return; // the permission tool's free blocks and spots
         Action action = b.getState(false) instanceof BlockInventoryHolder ? Action.OPEN_CONTAINER
                 : b.getBlockData() instanceof Openable ? Action.ACCESS_TOGGLEABLES
-                : b.getType().isInteractable() ? Action.RIGHTCLICK_BLOCK : null;
+                : interactable(b) ? Action.RIGHTCLICK_BLOCK : null;
         if (ofHut != null && action != null && enabled && !ofHut.permissions.has(e.getPlayer(), action)) { // a hut's own chest: no PvP attacker's, as the mod's
             deny(e.getPlayer(), ofHut, action);
             e.setUseInteractedBlock(Event.Result.DENY);
@@ -271,15 +277,17 @@ final class Protection implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onExplode(EntityExplodeEvent e) {
-        keepColonyBlocks(e.blockList());
+        keepColonyBlocks(e.blockList(), e.getLocation().getBlock());
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onExplode(BlockExplodeEvent e) {
-        keepColonyBlocks(e.blockList());
+        keepColonyBlocks(e.blockList(), e.getBlock());
     }
 
-    private void keepColonyBlocks(List<Block> blocks) {
+    private void keepColonyBlocks(List<Block> blocks, Block at) {
+        Colony c = explosions == Explosions.NOTHING ? plugin.claims.colonyAt(at.getLocation()) : null; // the mod logs only explosions it stops
+        if (c != null) c.permissions.refused(new dev.minecp.colony.Permissions.Refusal(null, "-", null, at));
         // Hut blocks (a Town Hall not founded yet too), graves and decoration controllers always survive; the rest of the claim as config.yml says.
         blocks.removeIf(b -> plugin.colonyAt(b) != null || Founding.pendingAt(b) != null || plugin.graveColony(b) != null || DecorationController.is(b)
                 || explosions != Explosions.EVERYTHING && plugin.claims.colonyAt(b.getLocation()) != null);
@@ -296,5 +304,17 @@ final class Protection implements Listener {
             case NOTHING -> true;
         };
         if (spare && !(hit instanceof Player) && plugin.claims.colonyAt(hit.getLocation()) != null) e.setCancelled(true);
+    }
+
+    /**
+     * Whether right-clicking the block does something (buttons, levers, beds, workstations...). Paper deprecates this
+     * for missing item-defined interactions, with no replacement; it covers the blocks the mod's RIGHTCLICK_BLOCK guards.
+     * shortcut: the warning is suppressed because there is no replacement yet; on each Paper update, check for one
+     * (an API saying whether a block reacts to a right-click) and switch to it. A hand-kept block list was turned down,
+     * as it needs updating for every new block.
+     */
+    @SuppressWarnings("deprecation")
+    static boolean interactable(org.bukkit.block.Block b) {
+        return b.getType().isInteractable();
     }
 }

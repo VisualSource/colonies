@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "text": "A Place to Call Home"
+    },
+    "description": {
+      "text": "Place a Town Hall to found a colony"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

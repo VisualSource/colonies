@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/start_builder",
+  "display": {
+    "icon": {
+      "id": "minecraft:torch"
+    },
+    "title": {
+      "text": "Let There Be Light"
+    },
+    "description": {
+      "text": "Teach a crafter to make torches"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

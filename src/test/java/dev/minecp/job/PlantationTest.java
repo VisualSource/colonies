@@ -13,20 +13,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The planter's kinds against the mod's tags, its settings and the converter. Runs without a server. */
+/** The planter's kinds against the mod's tags, its setting and the converter. Runs without a server. */
 class PlantationTest {
     @Test
-    void everyKindHasItsTagsASwitchAndConvertedPlots() throws Exception {
+    void everyKindHasItsTagsAndConvertedPlots() throws Exception {
         Path dir = Path.of("").toAbsolutePath();
         while (!Files.exists(dir.resolve("tools/convert_blueprints.py"))) dir = dir.getParent(); // tests run in build/test-run
         String converter = Files.readString(dir.resolve("tools/convert_blueprints.py"));
-        Set<String> switches = new HashSet<>();
-        for (Settings.Setting s : Settings.of(Hut.Type.PLANTATION)) switches.add(s.key());
+        assertEquals(Settings.WORK_MODE, Settings.of(Hut.Type.PLANTATION).getFirst().key(), "fields are assigned automatically or by hand");
         Set<String> tags = new HashSet<>();
         for (Plantation.Kind k : Plantation.Kind.values()) {
             assertSame(k, Plantation.Kind.byField(k.field));
             assertTrue(tags.add(k.tag) && tags.add(k.field), k + ": its tags are its own");
-            assertTrue(switches.contains(k.setting()), k + " has a switch");
             assertTrue(converter.contains("\"" + k.tag + "\""), k + "'s plots are marked by the converter");
         }
         assertEquals(121, Plantation.Kind.CRIMSON.maxPlots());

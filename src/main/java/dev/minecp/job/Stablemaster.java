@@ -73,11 +73,10 @@ public final class Stablemaster extends Job {
 
     // ---- its horses ---------------------------------------------------------------------------------------------
 
-    /** The stable's building, a little up and down (the mod's herding area: its corners). */
+    /** The stable's building (the mod's herding area: its corners). */
     private BoundingBox area() {
         int[] f = colony.footprint(hut);
-        int y = hut.block.getY();
-        return f == null ? BoundingBox.of(hut.block.getLocation(), 8, 8, 8) : new BoundingBox(f[0], y - 4, f[2], f[1], y + 8, f[3]);
+        return f == null ? BoundingBox.of(hut.block.getLocation(), 8, 8, 8) : new BoundingBox(f[0], f[4], f[2], f[1], f[5], f[3]);
     }
 
     /** Horses in its building. */
@@ -192,12 +191,16 @@ public final class Stablemaster extends Job {
         return CavalryHorse.healthResearchDue(h, colony) || h.getHealth() < CavalryHorse.maxHealth(h) || CavalryHorse.cooldown(h) > 0;
     }
 
-    /** A horse within 30 of the stable but out of it, with nobody riding it (the mod's findNearbyUnstabledHorses). */
+    /**
+     * A horse-like animal (a horse, donkey, mule, llama or camel, a player's too) within 30 of the stable but out of it,
+     * with nobody riding it (the mod's findNearbyUnstabledHorses); only horses are trained, as the mod's herding filter.
+     */
     private AbstractHorse strayed() {
         BoundingBox box = area();
         for (Entity e : hut.block.getWorld().getNearbyEntities(hut.block.getLocation(), ROUNDUP_RANGE, ROUNDUP_RANGE, ROUNDUP_RANGE))
-            if (e instanceof Horse h && !h.isDead() && h.getPassengers().isEmpty() && !box.contains(h.getLocation().toVector()) && !h.isLeashed()
-                    && h.getOwner() == null && (!CavalryHorse.is(h) || CavalryHorse.reservedBy(h) == null)) return h; // ours: horses only, nobody's own
+            if (e instanceof AbstractHorse h && !h.isDead() && h.getPassengers().isEmpty() && !box.contains(h.getLocation().toVector()) && !h.isLeashed()
+                    && (!CavalryHorse.is(h) || CavalryHorse.reservedBy(h) == null)
+                    && h.getLocation().distanceSquared(hut.block.getLocation().toCenterLocation()) <= ROUNDUP_RANGE * ROUNDUP_RANGE) return h; // the mod's sphere, not the box's corners
         return null;
     }
 

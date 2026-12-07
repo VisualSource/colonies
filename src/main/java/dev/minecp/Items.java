@@ -29,7 +29,7 @@ import java.util.List;
 /** The plugin's items: the Build Tool, hut items, and their recipes (the Build Tool is kept when crafting). */
 public final class Items implements Listener {
     private final Plugin plugin;
-    private final NamespacedKey hutKey, hutLevelKey, buildToolKey, gogglesKey, clipboardKey, scrollKey, supplyKey, starterKey, scepterKey, scepterLastKey, bannerKey, rallyingKey, mapKey;
+    private final NamespacedKey hutKey, hutLevelKey, buildToolKey, gogglesKey, clipboardKey, scrollKey, supplyKey, supplyFreeKey, sawStoryKey, starterKey, scepterKey, scepterLastKey, bannerKey, rallyingKey, mapKey;
     private final List<NamespacedKey> recipes = new ArrayList<>();
 
     Items(Plugin plugin) {
@@ -41,6 +41,8 @@ public final class Items implements Listener {
         clipboardKey = new NamespacedKey(MineCP.NAMESPACE, "clipboard");     // value: the colony owner's UUID, "" until bound
         scrollKey = new NamespacedKey(MineCP.NAMESPACE, "resource_scroll");
         supplyKey = new NamespacedKey(MineCP.NAMESPACE, "supply");     // value: "camp" or "ship"
+        supplyFreeKey = new NamespacedKey(MineCP.NAMESPACE, "supply_free");
+        sawStoryKey = new NamespacedKey(MineCP.NAMESPACE, "saw_story");
         starterKey = new NamespacedKey(MineCP.NAMESPACE, "starter");   // the converter's stand-ins in the supplies' barrels
         scepterKey = new NamespacedKey(MineCP.NAMESPACE, "guard_scepter");       // value: its guard hut, "world,x,y,z"
         scepterLastKey = new NamespacedKey(MineCP.NAMESPACE, "guard_scepter_last"); // the block it was used on last
@@ -156,6 +158,7 @@ public final class Items implements Listener {
         ship.shape("B B", "BBB");
         ship.setIngredient('B', RecipeChoice.exactChoice(Tag.ITEMS_BOATS.getValues().stream().map(ItemStack::new).toList()));
         add(ship);
+        add(dev.minecp.job.Compost.dirtRecipe(key("composted_dirt"))); // MineColonies' composted dirt: 8 dirt around a compost
     }
 
     /**
@@ -163,16 +166,39 @@ public final class Items implements Listener {
      * Town Hall, a Build Tool and supplies in it (Placement). Paper stands in for its model: it places nothing itself.
      */
     ItemStack supply(boolean ship) {
+        return supply(ship, false);
+    }
+
+    /**
+     * The same; {@code free} for the mod's one found in a vanilla chest ("Supply Camp - free", its instant placement),
+     * which can be placed even after the player's one camp or ship.
+     */
+    ItemStack supply(boolean ship, boolean free) {
         ItemStack item = new ItemStack(Material.PAPER);
         item.editMeta(m -> {
-            m.itemName(Component.text(ship ? "Supply Ship" : "Supply Camp", NamedTextColor.GOLD));
+            m.itemName(Component.text((ship ? "Supply Ship" : "Supply Camp") + (free ? " - free" : ""), NamedTextColor.GOLD));
             m.lore(List.of(Component.text(ship ? "Right-click by the water to place a ship with" : "Right-click the ground to place a camp with", NamedTextColor.GRAY),
-                    Component.text("a Town Hall, a Build Tool and supplies. One per player.", NamedTextColor.GRAY)));
+                    Component.text("a Town Hall, a Build Tool and supplies." + (free ? " Free: even after your own." : " One per player."), NamedTextColor.GRAY)));
+            if (free) m.getPersistentDataContainer().set(supplyFreeKey, PersistentDataType.BOOLEAN, true);
             m.setMaxStackSize(1); // as the mod's
             m.getPersistentDataContainer().set(supplyKey, PersistentDataType.STRING, ship ? "ship" : "camp");
         });
         model(item, ship ? "supply_ship" : "supply_camp");
         return item;
+    }
+
+    /** Whether a supply item is a free one from a vanilla chest. */
+    public boolean freeSupply(ItemStack item) {
+        return item != null && item.getPersistentDataContainer().has(supplyFreeKey);
+    }
+
+    /** Whether its story was read (the mod's TAG_SAW_STORY), so placing it goes straight to the style. */
+    public boolean sawStory(ItemStack item) {
+        return item.getPersistentDataContainer().has(sawStoryKey);
+    }
+
+    public void markStory(ItemStack item) {
+        item.editPersistentDataContainer(d -> d.set(sawStoryKey, PersistentDataType.BOOLEAN, true));
     }
 
     /** "camp" or "ship" for a supply item, else null. */
@@ -288,6 +314,25 @@ public final class Items implements Listener {
 
     public boolean isClipboard(ItemStack item) {
         return item != null && item.getPersistentDataContainer().has(clipboardKey);
+    }
+
+    private static final NamespacedKey SHOWN = new NamespacedKey(MineCP.NAMESPACE, "shown_count");
+
+    /**
+     * The mod's number on a clipboard's or colony map's icon (ClipBoardDecorator, ColonyMapDecorator). Ours: a vanilla
+     * client draws a count only for a real stack, so the number goes in its name, with a glint while it is above 0.
+     * @return whether the item changed
+     */
+    boolean showCount(ItemStack item, String name, int n) {
+        Integer was = item.getPersistentDataContainer().get(SHOWN, PersistentDataType.INTEGER);
+        if (was != null ? was == n : n == 0) return false;
+        item.editMeta(m -> {
+            m.itemName(n == 0 ? Component.text(name, NamedTextColor.GOLD)
+                    : Component.text(name + " ", NamedTextColor.GOLD).append(Component.text("(" + n + ")", NamedTextColor.RED)));
+            m.setEnchantmentGlintOverride(n > 0 ? Boolean.TRUE : null);
+            m.getPersistentDataContainer().set(SHOWN, PersistentDataType.INTEGER, n);
+        });
+        return true;
     }
 
     private static final NamespacedKey SHOW_ALL = new NamespacedKey(MineCP.NAMESPACE, "show_all");

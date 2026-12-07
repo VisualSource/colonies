@@ -41,6 +41,7 @@ public final class Miner extends Job {
     private static final int SHAFT_RADIUS = 3;     // the mod's: 7x7 shaft, the ladder on its edge
     private static final int SAFE_RANGE = 5;       // the mod's SAFE_CHECK_RANGE: the floor under each new shaft layer is made solid 11x11
     private static final int NODE_DISTANCE = 7;    // the mod's
+    private static final int LIQUID_CHECK = 5;     // the mod's LIQUID_CHECK_RANGE: sources from 1 below to 5 above a node are walled off first
     private static final int MIN_NODES_FOR_RANDOM = 10, RANDOM_TYPES = 4; // the mod's MinerLevel: random picks past 10 dug nodes, 3 in 4
     private static final int RANDOM_TRIES = 16;    // ours: picks of already dug nodes before taking the oldest open one
     private static final int LEVEL_SPACING = 6;    // ours: the mod's spacing comes from its shaft and level pieces (not checked)
@@ -390,6 +391,7 @@ public final class Miner extends Job {
         order = centered(next.style.file, c.getWorld().getBlockAt(next.x, level.depth, next.z), 3, rotation(next));
         orderNode = next;
         orderDepth = level.depth;
+        sealed = false;
         if (order == null) { next.done = true; orderNode = null; }
     }
 
@@ -415,10 +417,15 @@ public final class Miner extends Job {
         placing = true;
         BuildOrder.Step step = order.next(b -> b.getType() == Material.LADDER && b.getX() == ladder.getX() && b.getZ() == ladder.getZ());
         if (step == null) { finishOrder(); return; }
+        if (orderNode != null && !sealed) { // the mod's: water and lava sources around a node become its fill block before digging
+            Block source = liquidSource(orderNode, orderDepth);
+            if (source != null) { fill(w, source, fillBlock()); return; }
+            sealed = true;
+        }
         Block b = step.block();
         boolean right = !b.isEmpty() && b.getType() == step.data().getMaterial();
         if (!b.isEmpty() && !right) {
-            if (b.isLiquid()) { // shortcut: sources in tunnels are removed, not walled off
+            if (b.isLiquid()) { // flowing in from beyond the sealed box: cleared, as the mod's builder removes fluids
                 if (near(w, b)) { b.setType(Material.AIR); cooldown = 4; }
                 return;
             }
@@ -431,6 +438,23 @@ public final class Miner extends Job {
         if (!near(w, b)) return;
         place(w, b, step.data(), cost);
         if (b.getType() == step.data().getMaterial()) step.decorate();
+    }
+
+    private boolean sealed; // the current node's liquid sources are filled; not saved, so checked again after a restart
+
+    /**
+     * A water or lava source in the node's box (the mod's: half a node and one out across, 1 below to 5 above the level's
+     * depth, where it stands), a waterlogged block too, or null.
+     */
+    private Block liquidSource(Node n, int depth) {
+        org.bukkit.World world = ladder.getWorld();
+        int r = NODE_DISTANCE / 2 + 1;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) for (int y = -1; y <= LIQUID_CHECK; y++) {
+            Block b = world.getBlockAt(n.x + x, depth + y, n.z + z);
+            if (b.getBlockData() instanceof org.bukkit.block.data.Levelled l && l.getLevel() == 0 && b.isLiquid()
+                    || b.getBlockData() instanceof org.bukkit.block.data.Waterlogged wl && wl.isWaterlogged()) return b;
+        }
+        return null;
     }
 
     private void finishOrder() {

@@ -211,7 +211,7 @@ public final class Sickness {
         for (Colonist c : colony.colonists) {
             if (c.disease == null) continue;
             Block bed = beds.get(c);
-            if (box != null && (inside(c.location(), hospital, box) || bed != null && inside(bed.getLocation(), hospital, box))) out.add(c);
+            if (box != null && (within(c.location(), hospital, box) || bed != null && within(bed.getLocation(), hospital, box))) out.add(c);
         }
         return out;
     }
@@ -219,6 +219,11 @@ public final class Sickness {
     static boolean inside(org.bukkit.Location at, Hut hut, int[] box) {
         return at.getWorld() == hut.block.getWorld()
                 && at.getBlockX() >= box[0] && at.getBlockX() < box[1] && at.getBlockZ() >= box[2] && at.getBlockZ() < box[3];
+    }
+
+    /** Inside the building's whole box, its height too (the mod's isInBuilding: the blueprint's corners). */
+    static boolean within(org.bukkit.Location at, Hut hut, int[] box) {
+        return inside(at, hut, box) && at.getBlockY() >= box[4] && at.getBlockY() < box[5];
     }
 
     /** One of each cure item in its own inventory. */

@@ -24,4 +24,11 @@ class MapBordersTest {
         assertEquals("a", MapBorders.outlined(owner, 0, 0, 16));
         assertEquals("b", MapBorders.outlined(owner, 32, 16, 16));
     }
+
+    @Test
+    void homesShowHowFullTheyAre() {
+        assertEquals(0, MapBorders.fullness(0), "lime");
+        assertEquals(1, MapBorders.fullness(0.5), "yellow");
+        assertEquals(2, MapBorders.fullness(0.75), "orange");
+    }
 }

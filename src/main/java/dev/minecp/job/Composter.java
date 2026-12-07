@@ -53,6 +53,9 @@ public final class Composter extends Job {
     private final Map<Block, Barrel> barrels = new HashMap<>(); // saved
     private List<Block> spots = List.of(); // its building's barrels at spotsLevel
     private int spotsLevel = -1;
+    // EntityAIWorkComposter.TICKS_UNTIL_COMPLAIN 12000, counted down once per getMaterials step, which runs every 20 ticks
+    private static final int COMPLAIN_TICKS = 12000 * 20;
+    private long nextComplaint;  // game time of its next "empty list" message (not saved, as the mod's)
     private boolean emptying; // compost in its inventory goes to the hut chest first
 
     public Composter(Hut hut, Colony colony) {
@@ -170,7 +173,15 @@ public final class Composter extends Job {
         if (ready != null) { harvest(w, ready); return; }
         Block open = all.stream().filter(b -> state(b).items < Compost.BARREL_ITEMS).findFirst().orElse(null);
         if (open == null) { w.setStatus("Composter: waiting for the compost"); note = null; cooldown = DECIDE_TICKS; w.wander(hut.block.getLocation().toCenterLocation()); return; }
-        if (list.isEmpty()) { idle(w, "Choose what it composts: Compost list in the hut menu.", 100, hut.block); return; }
+        if (list.isEmpty()) {
+            long now = hut.block.getWorld().getGameTime();
+            if (now >= nextComplaint) { // the mod's complain(): at once, then every 12000 of its once-a-second steps
+                nextComplaint = now + COMPLAIN_TICKS;
+                colony.tell("Please define a list of items to be composted!");
+            }
+            idle(w, "Choose what it composts: Compost list in the hut menu.", 100, hut.block);
+            return;
+        }
         if (has(this::listed) == 0) { // the mod's getMaterials: a stack from the hut chest
             if (!atHut(w)) { w.setStatus("Composter: getting materials"); goToHut(w); return; }
             Inventory chest = chest();

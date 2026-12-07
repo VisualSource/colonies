@@ -77,7 +77,7 @@ public final class Farmer extends Crafter {
         private static org.bukkit.inventory.Recipe mud() {
             var r = new OwnRecipe(new org.bukkit.NamespacedKey(dev.minecp.MineCP.NAMESPACE, "farmer_mud"), new ItemStack(Material.MUD));
             r.addIngredient(new org.bukkit.inventory.RecipeChoice.MaterialChoice(Material.DIRT));
-            r.addIngredient(new org.bukkit.inventory.RecipeChoice.ExactChoice(Alchemist.waterBottle()));
+            r.addIngredient(org.bukkit.inventory.RecipeChoice.exactChoice(Alchemist.waterBottle()));
             return r;
         }
     }
@@ -244,7 +244,7 @@ public final class Farmer extends Crafter {
         }
         if (current == null) {
             if (loaded()) { delivering = true; return; } // done for the day: drop off the harvest
-            idle(w, "Every field has had its work today.", 100, hut.block);
+            rest(w, "Every field has had its work today.", 100, hut.block);
             return;
         }
         Hut field = current;

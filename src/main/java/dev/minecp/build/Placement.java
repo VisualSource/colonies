@@ -61,6 +61,7 @@ public final class Placement implements Listener {
         final Catalog.Entry entry;
         final String style;
         String supply; // "camp" or "ship" while placing a supply item, else null
+        boolean free;  // placing a free supply item
         Block anchor; // where the hut block goes; for a build without a hut, its corner
         int turn;     // index into TURNS
         boolean mirror;
@@ -93,7 +94,7 @@ public final class Placement implements Listener {
         Player p = e.getPlayer();
         Session s = sessions.get(p.getUniqueId());
         if (s != null) controls(p, s);
-        else if (supply != null) supplies(p, supply, e.getClickedBlock());
+        else if (supply != null) supplies(p, supply, e.getItem(), e.getClickedBlock());
         else if (e.getClickedBlock() != null) choose(p, e.getClickedBlock().getRelative(e.getBlockFace()));
         else p.sendMessage(Component.text("Right-click the ground where it should go.", NamedTextColor.YELLOW));
     }
@@ -179,30 +180,55 @@ public final class Placement implements Listener {
     }
 
     /** A supply item: which style's camp or ship (the mod uses the pack the player picked), then its placement. */
-    private void supplies(Player p, String kind, Block clicked) {
+    private void supplies(Player p, String kind, ItemStack item, Block clicked) {
         if (p.getWorld().getEnvironment() == org.bukkit.World.Environment.THE_END) { // ours: the mod's would come there too
             p.sendMessage(Component.text("Supplies don't arrive in the End.", NamedTextColor.RED));
             return;
         }
-        if (usedSupplies(p)) {
+        boolean free = plugin.items.freeSupply(item);
+        if (!plugin.items.sawStory(item)) { story(p, kind, free, clicked); return; }
+        if (!free && usedSupplies(p)) {
             p.sendMessage(Component.text("You have had your supplies already: each player gets one camp or ship.", NamedTextColor.RED));
             return;
         }
         if (kind.equals("ship") && nether(p.getWorld())) { // the mod's one Nether ship, its warped style's (the original pack carries it)
-            if (BuildOrder.exists(NETHER_STYLE + "/" + NETHER_SHIP)) startSupply(p, kind, NETHER_SHIP, NETHER_STYLE, clicked);
+            if (BuildOrder.exists(NETHER_STYLE + "/" + NETHER_SHIP)) startSupply(p, kind, free, NETHER_SHIP, NETHER_STYLE, clicked);
             else p.sendMessage(Component.text("The Nether ship isn't there: is the original data pack installed?", NamedTextColor.RED));
             return;
         }
         String path = "decorations/supplies/supply" + kind;
         List<ActionButton> buttons = new ArrayList<>();
         for (String style : dev.minecp.colony.Colony.styles())
-            if (BuildOrder.exists(style + "/" + path)) buttons.add(button(style, p, null, player -> startSupply(player, kind, path, style, clicked)));
+            if (BuildOrder.exists(style + "/" + path)) buttons.add(button(style, p, null, player -> startSupply(player, kind, free, path, style, clicked)));
         if (buttons.isEmpty()) { p.sendMessage(Component.text("No style has a supply " + kind + ": is a style's data pack installed?", NamedTextColor.RED)); return; }
         show(p, kind.equals("ship") ? "Supply Ship" : "Supply Camp", List.of(text("In which style?")), buttons);
     }
 
+    /**
+     * The mod's WindowSupplyStory, shown until read on each supply item: what it is for and where it goes; "Place"
+     * marks the held item read and goes on to the style. Ours: our own words, and no random biome tale for a free one.
+     */
+    private void story(Player p, String kind, boolean free, Block clicked) {
+        boolean ship = kind.equals("ship");
+        String name = ship ? "Supply Ship" : "Supply Camp";
+        List<DialogBody> body = new ArrayList<>();
+        if (free) body.add(text("Someone left this behind long ago, still packed and ready. It's yours, even if you have placed supplies before."));
+        body.add(text("Set up this " + name + " to found a colony. Besides plenty of supplies, it carries a Town Hall block and a Build Tool. "
+                + "Place the Town Hall where your colony should stand, then build huts with the Build Tool and settle citizens to work them. "
+                + "Keep them housed, fed and healthy, and guard them against raiders, and the colony will grow."));
+        body.add(text(ship ? "Place it on open water with room for the whole ship." : "Place it on flat, open ground with room for the whole camp."));
+        show(p, name, body, List.of(
+                button("Place " + name, p, null, player -> {
+                    ItemStack held = player.getInventory().getItemInMainHand();
+                    if (!kind.equals(plugin.items.supplyKind(held))) return; // no longer held
+                    plugin.items.markStory(held);
+                    supplies(player, kind, held, clicked);
+                }),
+                button("Cancel", p, null, player -> {})));
+    }
+
     /** Starts placing the camp or ship centred 10 blocks ahead: the camp's ground layer on the ground, the ship's keel 3 below the water's surface. */
-    private void startSupply(Player p, String kind, String path, String style, Block clicked) {
+    private void startSupply(Player p, String kind, boolean free, String path, String style, Block clicked) {
         Block at = (clicked != null ? clicked : p.getLocation().getBlock()).getRelative(p.getFacing(), SUPPLY_OFFSET);
         var w = at.getWorld();
         int top = surface(at, kind.equals("ship"));
@@ -215,6 +241,7 @@ public final class Placement implements Listener {
         end(p);
         Session s = new Session(entry, style, anchor);
         s.supply = kind;
+        s.free = free;
         sessions.put(p.getUniqueId(), s);
         if (draw(p, s)) p.sendMessage(Component.text("Placing the " + entry.name() + ". Right-click with it again to move, turn or confirm it.", NamedTextColor.GREEN));
     }
@@ -331,10 +358,10 @@ public final class Placement implements Listener {
      */
     private void placeSupplies(Player p, Session s) {
         BuildOrder o = order(s);
-        String problem = o == null ? "No structure for the " + s.entry.name() + "." : usedSupplies(p) ? "You have had your supplies already." : supplyProblem(p, s, o);
+        String problem = o == null ? "No structure for the " + s.entry.name() + "." : !s.free && usedSupplies(p) ? "You have had your supplies already." : supplyProblem(p, s, o);
         int slot = -1;
         var inv = p.getInventory();
-        for (int i = 0; i < inv.getSize() && slot < 0; i++) if (s.supply.equals(plugin.items.supplyKind(inv.getItem(i)))) slot = i;
+        for (int i = 0; i < inv.getSize() && slot < 0; i++) if (s.supply.equals(plugin.items.supplyKind(inv.getItem(i))) && s.free == plugin.items.freeSupply(inv.getItem(i))) slot = i;
         if (problem == null && slot < 0) problem = "You no longer carry the " + s.entry.name() + "."; // creative too, as in the mod
         if (problem == null && !mayPlace(p, s.anchor, inv.getItem(slot))) problem = "You can't build here.";
         if (problem != null) {
@@ -358,7 +385,7 @@ public final class Placement implements Listener {
         if (!townHall) missing.add(plugin.items.hutItem(Hut.Type.TOWN_HALL));
         if (!buildTool) missing.add(plugin.items.buildTool());
         inv.setItem(slot, null); // used up, in creative too (the mod's)
-        p.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(MineCP.NAMESPACE, SUPPLIES_USED), org.bukkit.persistence.PersistentDataType.BOOLEAN, true); // creative too
+        p.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(MineCP.NAMESPACE, SUPPLIES_USED), org.bukkit.persistence.PersistentDataType.BOOLEAN, true); // creative and free ones too, as the mod's
         plugin.getLogger().info(p.getName() + " placed a " + s.entry.name().toLowerCase() + " (" + s.style + ") at " + s.anchor.getWorld().getName()
                 + " " + s.anchor.getX() + " " + s.anchor.getY() + " " + s.anchor.getZ() + (missing.isEmpty() ? "." : "; kit given directly."));
         dev.minecp.Advancements.award(p, "minecolonies/root|story/craft_supply"); // the mod's: placing supplies, in its tab and the Story tab

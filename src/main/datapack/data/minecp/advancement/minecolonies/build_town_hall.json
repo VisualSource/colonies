@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/build_builder",
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "text": "Seat of Power"
+    },
+    "description": {
+      "text": "Finish the Town Hall"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

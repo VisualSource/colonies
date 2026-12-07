@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/place_townhall",
+  "display": {
+    "icon": {
+      "id": "minecraft:yellow_wool"
+    },
+    "title": {
+      "text": "Hard Hat Needed"
+    },
+    "description": {
+      "text": "Ask for the Builder's Hut to be built"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

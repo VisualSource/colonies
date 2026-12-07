@@ -35,6 +35,10 @@ class CitizenCopyTest {
         c.mourning = 1;
         c.leisureTime = 300;
         c.justAte = true;
+        c.family.partner = UUID.randomUUID();
+        c.family.children.add(UUID.randomUUID());
+        c.family.siblings.add(UUID.randomUUID());
+        c.family.parents[0] = "Cora Smith";
 
         var out = new YamlConfiguration();
         ColonyStore.saveCitizen(out, null, c);
@@ -58,6 +62,10 @@ class CitizenCopyTest {
         assertEquals(c.mourning, back.mourning);
         assertEquals(c.leisureTime, back.leisureTime);
         assertTrue(back.justAte);
+        assertEquals(c.family.partner, back.family.partner);
+        assertEquals(c.family.children, back.family.children);
+        assertEquals(c.family.siblings, back.family.siblings);
+        assertArrayEquals(c.family.parents, back.family.parents);
     }
 
     @Test

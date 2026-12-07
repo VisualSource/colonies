@@ -96,6 +96,8 @@ public final class ColonyStore {
         colony.raids.save(s.createSection("raids"));
         if (colony.attackers.away > 0) s.set("away", colony.attackers.away);
         if (colony.mercenaries.hiredAt != 0) s.set("mercenaries-hired", colony.mercenaries.hiredAt);
+        if (colony.claimMap != null) s.set("claims-held", colony.claimMap.heldBy(colony)); // owners of contested chunks, kept across restarts
+        s.set("last-online", System.currentTimeMillis()); // for the researchers' catch-up after downtime
         s.set("free-blocks", colony.freeBlocks.stream().map(Material::name).toList());
         s.set("free-positions", colony.freePositions.stream().map(ColonyStore::spot).toList());
         s.set("waypoints", colony.waypoints.stream().map(ColonyStore::spot).toList());
@@ -104,6 +106,7 @@ public final class ColonyStore {
             s.set("plant-fields." + i + ".block", spot(f.block()));
             s.set("plant-fields." + i + ".kind", f.kind().name());
             s.set("plant-fields." + i + ".plots", f.plots().stream().map(ColonyStore::spot).toList());
+            if (f.built() != null) putDecoration(s.createSection("plant-fields." + i + ".built"), f.built());
         }
         if (!colony.leisure.sites.isEmpty()) s.set("leisure-sites", colony.leisure.sites.stream().map(ColonyStore::spot).toList());
         if (!colony.claimsAdded.isEmpty()) s.set("claims-added", List.copyOf(colony.claimsAdded));
@@ -129,6 +132,8 @@ public final class ColonyStore {
         cs.set("immunity", c.immunity);
         cs.set("sick-days", c.sickDays);
         cs.set("skills", c.skills.save());
+        List<String> chat = colony == null ? List.of() : c.chat.save(colony.world().getGameTime()); // a grave's copy keeps none
+        if (!chat.isEmpty()) cs.set("chat", chat);
         var inv = c.inventory();
         if (inv != null) {
             cs.set("inventory-size", inv.getSize());
@@ -140,6 +145,7 @@ public final class ColonyStore {
             cs.set("inventory", items);
         }
         if (!c.mourns.isEmpty()) cs.set("mourns", c.mourns);
+        c.family.save(cs);
         if (c.mourning > 0) cs.set("mourning", c.mourning);
         if (c.leisureTime > 0) cs.set("leisure", c.leisureTime);
         if (c.justAte) cs.set("just-ate", true);
@@ -177,6 +183,7 @@ public final class ColonyStore {
         c.immunity = cs.getInt("immunity");
         c.sickDays = cs.getInt("sick-days");
         c.skills.load(cs.getStringList("skills"));
+        c.chat.load(cs.getStringList("chat")); // absent before 1.4.0
         if (cs.contains("inventory-size")) {
             var inv = c.inventory(cs.getInt("inventory-size"));
             for (String it : cs.getStringList("inventory")) {
@@ -185,6 +192,7 @@ public final class ColonyStore {
             }
         }
         c.mourns.addAll(cs.getStringList("mourns"));
+        c.family.load(cs);
         c.mourning = Math.min(cs.getInt("mourning"), c.mourns.size());
         c.leisureTime = cs.getInt("leisure");
         c.justAte = cs.getBoolean("just-ate");
@@ -307,15 +315,21 @@ public final class ColonyStore {
             List<org.bukkit.block.Block> plots = new ArrayList<>();
             for (String p : pf.getStringList(i + ".plots")) if (spotAt(p) instanceof org.bukkit.block.Block b) plots.add(b);
             if (spotAt(pf.getString(i + ".block", "")) instanceof org.bukkit.block.Block b && !plots.isEmpty())
-                colony.plantFields.add(new Colony.PlantField(b, dev.minecp.job.Plantation.Kind.valueOf(pf.getString(i + ".kind")), List.copyOf(plots)));
+                colony.plantFields.add(new Colony.PlantField(b, dev.minecp.job.Plantation.Kind.valueOf(pf.getString(i + ".kind")), List.copyOf(plots),
+                        pf.isConfigurationSection(i + ".built") ? getDecoration(pf.getConfigurationSection(i + ".built")) : null)); // none before 1.4.0
         }
         for (String p : s.getStringList("leisure-sites")) if (spotAt(p) instanceof org.bukkit.block.Block b) colony.leisure.sites.add(b);
         colony.claimsAdded.addAll(s.getLongList("claims-added"));
         colony.claimsRemoved.addAll(s.getLongList("claims-removed"));
+        colony.heldOnLoad.addAll(s.getLongList("claims-held")); // absent before 1.4.0: contested chunks go by founding date once
         if (s.isConfigurationSection("connections")) colony.connections.load(s.getConfigurationSection("connections"));
         colony.assignHomes();
         colony.assignJobs();
         colony.reindexWorkers(); // the jobs' workers are read after the citizens
+        long last = s.getLong("last-online"); // absent before 1.4.0: no catch-up the first time
+        if (last > 0) for (var j : colony.jobs)
+            if (j instanceof dev.minecp.job.Researcher r && colony.worker(r) instanceof dev.minecp.citizen.Colonist w && r.offline(System.currentTimeMillis() - last, w))
+                colony.welcomeBack = "During your absence, your Researchers used the time to do some extra work. This will speed up their current research a bit!"; // the mod's
         return colony;
     }
 

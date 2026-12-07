@@ -88,7 +88,7 @@ public final class Crusher extends Crafter {
     /** What its daily mode crushes (the recipe's one ingredient), or null when it has nothing to do today. */
     private Material dailyInput() {
         Recipe r = leftToday() > 0 ? daily() : null;
-        return r == null ? null : ingredients(r).keySet().iterator().next().getItemStack().getType();
+        return r == null ? null : CraftRules.sample(ingredients(r).keySet().iterator().next()).getType();
     }
 
     private int dailyAsk() {

@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/build_tavern",
+  "display": {
+    "icon": {
+      "id": "minecraft:red_bed"
+    },
+    "title": {
+      "text": "Room to Grow"
+    },
+    "description": {
+      "text": "Finish a House"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

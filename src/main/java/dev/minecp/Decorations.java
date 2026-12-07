@@ -38,9 +38,46 @@ final class Decorations implements Listener {
     public void onClick(PlayerInteractEvent e) {
         if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND) return;
         if (e.useInteractedBlock() == Event.Result.DENY || e.getPlayer().isSneaking() || Items.ours(e.getItem())) return; // refused, or our own tools
-        if (!DecorationController.is(e.getClickedBlock())) return;
-        e.setCancelled(true);
-        menu(e.getPlayer(), e.getClickedBlock());
+        if (DecorationController.is(e.getClickedBlock())) {
+            e.setCancelled(true);
+            menu(e.getPlayer(), e.getClickedBlock());
+            return;
+        }
+        Colony c = plugin.claims.colonyAt(e.getClickedBlock().getLocation());
+        if (c != null && c.hutAt(e.getClickedBlock()) == null && c.plantFields.stream().anyMatch(f -> f.block().equals(e.getClickedBlock()))) {
+            e.setCancelled(true); // its trapdoor stays as it is
+            fieldMenu(e.getPlayer(), c, e.getClickedBlock());
+        }
+    }
+
+    /**
+     * A plantation field's window (the mod's WindowPlantationField): the plants it grows, and a repair of the build it came
+     * with (MANAGE_HUTS), one order at a time as for decorations; fields built before 1.4.0 don't know their build, so
+     * they have no repair. Ours: as a field is always its colony's, no "not in a colony" text; a hut's own plots have
+     * their hut's menu instead.
+     */
+    private void fieldMenu(Player p, Colony c, Block b) {
+        List<Colony.PlantField> here = c.plantFields.stream().filter(f -> f.block().equals(b)).toList();
+        if (here.isEmpty()) return;
+        Colony.Decoration built = here.stream().map(Colony.PlantField::built).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        List<DialogBody> body = new ArrayList<>();
+        body.add(Dialogs.text(Component.text("Plants: " + String.join(", ", here.stream().map(f -> dev.minecp.job.Job.name(f.kind().item())).toList()))));
+        List<ActionButton> buttons = new ArrayList<>();
+        if (built != null) {
+            boolean ordered = c.buildingIt(built) != null || c.decorations.contains(built);
+            if (ordered) body.add(Dialogs.text(Component.text(c.buildingIt(built) != null ? "A builder is repairing it." : "Waiting for a builder to repair it.", NamedTextColor.GOLD)));
+            buttons.add(Dialogs.button(plugin, ordered ? "Cancel repair" : "Repair", 200, p, () -> c.plantFields.stream().anyMatch(f -> f.block().equals(b)), (player, view) -> {
+                if (!c.permissions.has(player, Action.MANAGE_HUTS)) { plugin.protection.deny(player, c, Action.MANAGE_HUTS); return; }
+                boolean now = c.buildingIt(built) != null || c.decorations.contains(built); // as it is now: someone else may have ordered it
+                String problem = null;
+                if (now) c.cancelDecoration(built);
+                else problem = c.queueDecoration(built);
+                if (problem != null) { player.sendMessage(Component.text(problem, NamedTextColor.RED)); return; }
+                plugin.save(c);
+                fieldMenu(player, c, b);
+            }));
+        }
+        Dialogs.show(p, "Plantation Field", body, List.of(), buttons, 1);
     }
 
     /** The mod's: BREAK_HUTS, and nothing drops. */

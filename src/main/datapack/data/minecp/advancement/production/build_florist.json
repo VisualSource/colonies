@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/build_composter",
+  "display": {
+    "icon": {
+      "id": "minecraft:poppy"
+    },
+    "title": {
+      "text": "Say It With Flowers"
+    },
+    "description": {
+      "text": "Finish a Flower Shop"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

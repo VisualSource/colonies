@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/build_town_hall",
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "text": "Capital City"
+    },
+    "description": {
+      "text": "Upgrade the Town Hall to level 5"
+    },
+    "frame": "challenge",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

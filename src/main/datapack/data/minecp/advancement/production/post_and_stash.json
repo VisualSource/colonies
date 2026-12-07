@@ -1,0 +1,26 @@
+{
+  "parent": "minecp:production/build_delivery_person",
+  "display": {
+    "icon": {
+      "id": "minecraft:barrel"
+    },
+    "title": {
+      "text": "Same-Day Delivery"
+    },
+    "description": {
+      "text": "Place a Postbox and a Stash"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "postbox": {
+      "trigger": "minecraft:impossible"
+    },
+    "stash": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

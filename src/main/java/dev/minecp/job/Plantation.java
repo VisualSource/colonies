@@ -5,6 +5,7 @@ import dev.minecp.citizen.Colonist;
 import dev.minecp.colony.Colony;
 import dev.minecp.colony.ColonyStore;
 import dev.minecp.colony.Hut;
+import dev.minecp.colony.Settings;
 import dev.minecp.research.Effects;
 
 import net.kyori.adventure.text.Component;
@@ -93,6 +94,11 @@ public final class Plantation extends Crafter {
         final int minHeight, maxHeight; // harvested once this long; with a maximum, by chance: its length / the maximum
         final String research;
 
+        /** What it plants and asks for. */
+        public Material item() {
+            return item;
+        }
+
         Kind(String field, String tag, Shape shape, Material item, Material planted, Material body, int minHeight, int maxHeight, String research) {
             this.field = field;
             this.tag = tag;
@@ -131,16 +137,6 @@ public final class Plantation extends Crafter {
         /** What takes a cut plant's place: water for the water plants, else air. */
         Material empty() {
             return water() ? Material.WATER : Material.AIR;
-        }
-
-        /** Its Settings switch (the mod's players assign fields from a list). */
-        public String setting() {
-            return "grow_" + name().toLowerCase();
-        }
-
-        /** Its switch's label: "Grow sugar cane", "Grow kelp (needs research)". */
-        public String label() {
-            return "Grow " + name().toLowerCase().replace('_', ' ') + (research == null ? "" : " (needs research)");
         }
 
         /** What it asks for to bone meal with. */
@@ -240,32 +236,81 @@ public final class Plantation extends Crafter {
         return allowed() + (colony.research.effect(Effects.PLANTATION_LARGE) > 0 ? 1 : 0);
     }
 
+    private final Set<String> assigned = new java.util.LinkedHashSet<>(); // the fields players assigned to it in manual mode (key()); saved
+
+    /** Whether players assign its fields (the mod's assignFieldManually), rather than it claiming free ones on its own. */
+    public boolean manual() {
+        return Settings.MANUAL.equals(hut.setting(Settings.WORK_MODE));
+    }
+
     /**
-     * The fields it works (the mod's PlantationFieldsModule, claiming free fields on its own): plantations, oldest
-     * first, each take their building's fields and then the colony's plantation fields as they were built, while there
-     * is room: half its level rounded up (one more with the larger-plantation research), of as many kinds, each a kind
-     * its settings allow and research has opened.
+     * The fields it works (the mod's PlantationFieldsModule): its building's own, then in manual mode those assigned to
+     * it, else free colony fields as they were built, claimed on its own (plantations in manual mode first, then the rest,
+     * oldest first), while there is room: half its level rounded up (one more with the larger-plantation research), of as
+     * many kinds, each a kind research has opened.
      */
     List<Colony.PlantField> fields() {
+        return claims().getOrDefault(this, List.of());
+    }
+
+    /** Every plantation's fields. */
+    private Map<Plantation, List<Colony.PlantField>> claims() {
         Set<Colony.PlantField> taken = new HashSet<>();
-        for (Job j : colony.jobs) if (j instanceof Plantation p) {
-            List<Colony.PlantField> mine = p.claim(taken);
-            if (p == this) return mine;
-        }
-        return List.of();
+        Map<Plantation, List<Colony.PlantField>> out = new HashMap<>();
+        for (boolean manualPass : new boolean[]{true, false})
+            for (Job j : colony.jobs) if (j instanceof Plantation p && p.manual() == manualPass) out.put(p, p.claim(taken));
+        return out;
+    }
+
+    /** The plantation working {@code f}, or null. */
+    public Plantation workedBy(Colony.PlantField f) {
+        for (var e : claims().entrySet()) if (e.getValue().contains(f)) return e.getKey();
+        return null;
+    }
+
+    /** Whether {@code f} is assigned to it. */
+    public boolean assigned(Colony.PlantField f) {
+        return assigned.contains(key(f));
+    }
+
+    /** Why {@code f} can't be assigned to it, or null (the mod's canAssignField and its warnings). */
+    public String assignProblem(Colony.PlantField f) {
+        Kind k = f.kind();
+        if (!opened(k)) return "needs research";
+        Plantation other = workedBy(f);
+        if (other != null && other != this) return "worked by another plantation";
+        List<Colony.PlantField> mine = fields();
+        if (mine.size() >= room()) return "no room for more fields";
+        if (mine.stream().noneMatch(m -> m.kind() == k) && mine.stream().map(Colony.PlantField::kind).distinct().count() >= allowed()) return "no room for another kind";
+        return null;
+    }
+
+    /** Assigns {@code f} to it, or frees it if it was. */
+    public void toggle(Colony.PlantField f) {
+        if (!assigned.remove(key(f))) assigned.add(key(f));
+    }
+
+    /** Whether research has opened this kind (most need some). */
+    private boolean opened(Kind k) {
+        return k.research == null || colony.research.effect(k.research) > 0;
     }
 
     private List<Colony.PlantField> claim(Set<Colony.PlantField> taken) {
+        if (switchedOff != null) {
+            for (Colony.PlantField f : colony.plantFields) if (!switchedOff.contains(f.kind())) assigned.add(key(f));
+            switchedOff = null;
+        }
         List<Colony.PlantField> out = new ArrayList<>();
         if (hut.level < 1) return out;
         int room = room();
         Set<Kind> kinds = EnumSet.noneOf(Kind.class);
         List<Colony.PlantField> all = new ArrayList<>(own());
-        all.addAll(colony.plantFields);
+        boolean manual = manual();
+        for (Colony.PlantField f : colony.plantFields) if (!manual || assigned(f)) all.add(f);
         for (Colony.PlantField f : all) {
             Kind k = f.kind();
             if (out.size() >= room) break;
-            if (taken.contains(f) || !hut.on(k.setting()) || k.research != null && colony.research.effect(k.research) <= 0) continue;
+            if (taken.contains(f) || !opened(k)) continue;
             if (!kinds.contains(k) && kinds.size() >= allowed()) continue;
             kinds.add(k);
             out.add(f);
@@ -421,7 +466,7 @@ public final class Plantation extends Crafter {
         }
         if (current == null) {
             if (loaded()) { delivering = true; return true; }
-            idle(w, "Every field has had its work today.", 100, hut.block);
+            rest(w, "Every field has had its work today.", 100, hut.block);
             return true;
         }
         Colony.PlantField f = current;
@@ -586,7 +631,8 @@ public final class Plantation extends Crafter {
         int allowed = allowed(), room = room();
         lines.add(Component.text("Works up to " + room + (room == 1 ? " field" : " fields") + " of up to " + allowed + (allowed == 1 ? " kind" : " kinds")
                 + ", each once a day: its building's own plots, then the colony's plantation fields (Build Tool: Agriculture, Fields)."
-                + " Choose the kinds in Settings; most need research.", NamedTextColor.GRAY));
+                + (manual() ? " Manual: only the fields assigned in its Fields list." : " It takes free fields on its own (manual in its Settings: you choose in its Fields list).")
+                + " Most kinds need research.", NamedTextColor.GRAY));
         for (Colony.PlantField f : fields()) {
             Block b = f.block();
             lines.add(Component.text(name(f.kind().item) + ": " + f.plots().size() + " plots"
@@ -600,6 +646,7 @@ public final class Plantation extends Crafter {
     public void save(ConfigurationSection s, Colony c) {
         super.save(s, c);
         s.set("worked", workedDay.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList());
+        s.set("assigned", List.copyOf(assigned));
     }
 
     @Override
@@ -609,5 +656,13 @@ public final class Plantation extends Crafter {
             int eq = e.lastIndexOf('=');
             if (eq > 0) workedDay.put(e.substring(0, eq), Integer.parseInt(e.substring(eq + 1)));
         }
+        assigned.addAll(s.getStringList("assigned"));
+        // Before 1.4.0 each kind was a "grow_<kind>" switch in its Settings. One switched off becomes manual mode with the
+        // colony's fields of the kinds left on assigned (once those are loaded: see claim), so it keeps growing what it did.
+        Set<Kind> off = EnumSet.noneOf(Kind.class);
+        for (Kind k : Kind.values()) if ("false".equals(hut.dropOld("grow_" + k.name().toLowerCase()))) off.add(k);
+        if (!off.isEmpty()) { hut.set(Settings.WORK_MODE, Settings.MANUAL); switchedOff = off; }
     }
+
+    private Set<Kind> switchedOff; // from a save before 1.4.0, until its fields are assigned
 }

@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:military/build_barracks",
+  "display": {
+    "icon": {
+      "id": "minecraft:stone_bricks"
+    },
+    "title": {
+      "text": "Lookout Post"
+    },
+    "description": {
+      "text": "Finish a Barracks Tower"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

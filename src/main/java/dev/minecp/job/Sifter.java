@@ -136,7 +136,7 @@ public final class Sifter extends Job {
         if (w.isMoving() || --cooldown > 0) return;
         Inventory chest = chest();
         if (chest == null) return;
-        if (leftToday() <= 0) { idle(w, "It has sifted all it may today.", 100, hut.block); return; }
+        if (leftToday() <= 0) { rest(w, "It has sifted all it may today.", 100, hut.block); return; }
         int slot = meshSlot(chest);
         Material block = block(chest);
         if (slot < 0) { idle(w, "Needs a sifter mesh in its chest (crafters make them once research allows).", 100, hut.block); return; }

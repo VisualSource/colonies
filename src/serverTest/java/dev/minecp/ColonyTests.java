@@ -1,0 +1,134 @@
+package dev.minecp;
+
+import dev.minecp.colony.Colony;
+import dev.minecp.colony.ColonyStore;
+import dev.minecp.colony.Hut;
+import dev.minecp.colony.Rank;
+import dev.minecp.job.Job;
+import dev.minecp.logistics.Requests;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.UUID;
+
+import static dev.minecp.Ctx.check;
+import static dev.minecp.Ctx.equal;
+
+/** A colony from founding on: the paths every player goes through first. */
+final class ColonyTests {
+    private ColonyTests() {}
+
+    private static final int MINUTE = 20 * 60;
+
+    static void advancements(Ctx t) {
+        t.sync(() -> {
+            check(Bukkit.getAdvancement(new NamespacedKey(MineCP.NAMESPACE, "minecolonies/root")) != null, "the MineColonies tab's root is loaded");
+            int ours = 0;
+            for (var it = Bukkit.advancementIterator(); it.hasNext(); )
+                if (it.next().getKey().getNamespace().equals(MineCP.NAMESPACE)) ours++;
+            equal(59, ours, "advancements from the original pack");
+        });
+    }
+
+    static void found(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.sync(() -> {
+            equal(c, t.plugin.claims.colonyAt(t.origin), "the colony claims the land at its town hall");
+            equal(Hut.Type.TOWN_HALL, c.townHall().type, "its first hut");
+        });
+        // the mod's 4 starting citizens, one a minute after the first half minute (town hall at level 0)
+        t.await("4 citizens to move in", 6 * MINUTE, () -> c.colonists.size() >= 4);
+        t.sync(() -> check(c.colonists.stream().allMatch(x -> x.location().distance(t.origin) < 64), "the citizens are near the town hall"));
+    }
+
+    static void saveRoundTrip(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("a citizen to move in", 2 * MINUTE, () -> !c.colonists.isEmpty());
+        t.sync(() -> {
+            t.place(c, Hut.Type.BUILDER, 16, 0);
+            String first = saved(c);
+            YamlConfiguration yaml = new YamlConfiguration();
+            yaml.loadFromString(first);
+            Colony loaded = ColonyStore.load(c.id, yaml);
+            check(loaded != null, "the save loads");
+            equal(first, saved(loaded), "the colony saved again after loading");
+            return null;
+        });
+    }
+
+    /** The colony's save, but the time it was saved and the chunks it holds (only saved while it is in the claim map, as a loaded colony is by its first save). */
+    private static String saved(Colony c) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        ColonyStore.save(c, yaml);
+        yaml.set("last-online", null);
+        yaml.set("claims-held", null);
+        return yaml.saveToString();
+    }
+
+    static void protection(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        Player stranger = t.sync(() -> t.player("Stranger"));
+        Block chest = t.at(5, 0, 5);
+        t.sync(() -> {
+            chest.setType(Material.CHEST);
+            check(!opens(stranger, chest), "a stranger can't open a chest on colony land");
+            check(c.permissions.refusals().stream().anyMatch(r -> r.player().equals(stranger.getUniqueId())), "the refusal is listed for the town hall");
+            c.permissions.setRank(stranger.getUniqueId(), stranger.getName(), Rank.FRIEND);
+            check(!opens(stranger, chest), "nor can a friend (the mod's default ranks)");
+            c.permissions.setRank(stranger.getUniqueId(), stranger.getName(), Rank.OFFICER);
+            check(opens(stranger, chest), "an officer can");
+        });
+    }
+
+    /** Whether right-clicking the block would use it: our listeners decide, as for a real player. */
+    private static boolean opens(Player p, Block b) {
+        var e = new PlayerInteractEvent(p, Action.RIGHT_CLICK_BLOCK, null, b, BlockFace.UP, EquipmentSlot.HAND);
+        Bukkit.getPluginManager().callEvent(e);
+        return e.useInteractedBlock() != Event.Result.DENY;
+    }
+
+    static void builderBuildsHut(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("a citizen to move in", 2 * MINUTE, () -> !c.colonists.isEmpty());
+        Hut hut = t.sync(() -> {
+            Hut h = t.place(c, Hut.Type.BUILDER, 16, 0);
+            equal(null, c.requestUpgrade(h, t.plugin.claims), "the build is queued");
+            return h;
+        });
+        t.await("a builder to be hired", MINUTE, () -> c.builders().stream().anyMatch(b -> c.worker(b) != null));
+        // a player keeps the hut's chest stocked with what the builder asks for; a game day is 20 minutes
+        t.await("the Builder's Hut to reach level 1", 3 * 20 * MINUTE, () -> hut.level >= 1, () -> supply(c, hut));
+    }
+
+    /** Puts what the hut's workers wait for (asked of nobody: put it in the hut's chest) into its chest, as a player would. */
+    static void supply(Colony c, Hut hut) {
+        for (Job j : c.jobsAt(hut))
+            for (Requests.Request r : c.requests.of(j)) {
+                if (r.state != Requests.State.WAITING) continue;
+                Material m = matching(r);
+                if (m == null) throw new AssertionError("no item fits the request for " + r.label());
+                int left = r.amount();
+                while (left > 0) {
+                    int n = Math.min(left, m.getMaxStackSize());
+                    if (!c.storage(hut).addItem(new ItemStack(m, n)).isEmpty()) return; // full: next time
+                    left -= n;
+                }
+            }
+    }
+
+    private static Material matching(Requests.Request r) {
+        for (Material m : Material.values())
+            if (m.isItem() && !m.isAir() && !m.name().startsWith("LEGACY_") && r.test().test(new ItemStack(m))) return m;
+        return null;
+    }
+}

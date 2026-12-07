@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:military/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:stone_sword"
+    },
+    "title": {
+      "text": "A Watch"
+    },
+    "description": {
+      "text": "Have 8 guards"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

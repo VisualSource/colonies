@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/build_miner",
+  "display": {
+    "icon": {
+      "id": "minecraft:bedrock"
+    },
+    "title": {
+      "text": "Rock Bottom"
+    },
+    "description": {
+      "text": "Your miner's shaft reaches the bottom of the world"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

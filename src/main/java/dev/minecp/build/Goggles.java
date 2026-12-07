@@ -17,6 +17,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -36,7 +37,8 @@ public final class Goggles implements Listener {
     static final int RANGE = 50;          // the mod's buildgogglerange default
     static final double RESCAN = 12.5;     // the mod's CACHE_RESET_RANGE: what is shown is worked out again after moving this far
     private static final long REFRESH = 100; // ours: also every 5 seconds, so blocks placed meanwhile drop out of the ghost
-    // shortcut: ghost blocks drawn for one wearer at most; raise it if big colonies show builds cut short
+    // ours: ghost blocks drawn for one wearer at most (each is an entity to the client; the mod renders on its own),
+    // the nearest ones first, so a crowded view leaves out the farthest blocks
     private static final int MAX_GHOSTS = 6000;
 
     /** One build to show: its order, whether only its box shows, its hut block (null for a build without a hut), its builder. */
@@ -152,22 +154,34 @@ public final class Goggles implements Listener {
     /** Ghosts and boxes: kept where still shown, added where new, removed where gone or placed. */
     private void draw(Player p, View v) {
         Set<String> keep = new HashSet<>();
-        int budget = MAX_GHOSTS;
+        Map<String, List<BuildOrder.Step>> steps = new HashMap<>();
+        for (Site s : v.sites) if (s.order != null && !s.boxOnly) steps.put(s.key, Ghosts.visible(s.order, true));
+        Set<Block> shown = nearest(steps.values(), v.at);
         for (Site s : v.sites) {
             if (s.order == null) continue;
             keep.add(s.key);
             Drawn d = v.drawn.computeIfAbsent(s.key, k -> new Drawn());
             if (d.box.isEmpty()) d.box = show(p, Ghosts.box(s.order));
             Set<Block> want = new HashSet<>();
-            if (!s.boxOnly)
-                for (BuildOrder.Step st : Ghosts.visible(s.order, true)) {
-                    if (budget-- <= 0) break;
-                    want.add(st.block());
-                    if (!d.ghosts.containsKey(st.block())) d.ghosts.put(st.block(), show(p, Ghosts.ghost(st.block(), st.data())));
-                }
+            for (BuildOrder.Step st : steps.getOrDefault(s.key, List.of())) {
+                if (!shown.contains(st.block())) continue;
+                want.add(st.block());
+                if (!d.ghosts.containsKey(st.block())) d.ghosts.put(st.block(), show(p, Ghosts.ghost(st.block(), st.data())));
+            }
             d.ghosts.entrySet().removeIf(e -> { if (want.contains(e.getKey())) return false; e.getValue().remove(); return true; });
         }
         v.drawn.entrySet().removeIf(e -> { if (keep.contains(e.getKey())) return false; clear(e.getValue()); return true; });
+    }
+
+    /** The blocks to ghost: every site's, or the nearest {@link #MAX_GHOSTS} of them to the wearer. */
+    private static Set<Block> nearest(Collection<List<BuildOrder.Step>> sites, Location at) {
+        List<Block> all = new ArrayList<>();
+        for (List<BuildOrder.Step> steps : sites) for (BuildOrder.Step st : steps) all.add(st.block());
+        if (all.size() > MAX_GHOSTS) {
+            all.sort(java.util.Comparator.comparingDouble(b -> b.getLocation().distanceSquared(at)));
+            all = all.subList(0, MAX_GHOSTS);
+        }
+        return new HashSet<>(all);
     }
 
     /** While sneaking (the mod's): each hut block in red ... */

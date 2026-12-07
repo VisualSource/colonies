@@ -33,7 +33,7 @@ public final class Teaching implements Listener {
     }
 
     void start(Player p, Colony c, Crafter crafter) {
-        p.openWorkbench(null, true);
+        p.openInventory(org.bukkit.inventory.MenuType.CRAFTING.builder().checkReachable(false).build(p)); // a crafting grid with no table
         sessions.put(p.getUniqueId(), new Session(c, crafter));
         p.sendMessage(Component.text("Lay out the recipe, then click the result to teach it to the " + crafter.hut.type.worker.toLowerCase()
                 + ". Nothing is used up.", NamedTextColor.GREEN));

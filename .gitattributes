@@ -2,3 +2,5 @@
 /gradlew        text eol=lf
 # Windows scripts keep CRLF
 *.bat           text eol=crlf
+# The data pack reports are written with LF by tools/convert_blueprints.py: kept as LF, they only show as changed when their content does
+/docs/structures/*.json text eol=lf

@@ -132,16 +132,19 @@ public final class BuildOrder {
         this.rotation = rotation;
         this.mirror = mirror;
         this.steps = steps;
-        int x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z0 = Integer.MAX_VALUE, z1 = Integer.MIN_VALUE;
+        int x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z0 = Integer.MAX_VALUE, z1 = Integer.MIN_VALUE, y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
         for (Step s : steps) {
             byBlock.put(s.block, s);
             x0 = Math.min(x0, s.block.getX()); x1 = Math.max(x1, s.block.getX());
             z0 = Math.min(z0, s.block.getZ()); z1 = Math.max(z1, s.block.getZ());
+            y0 = Math.min(y0, s.block.getY()); y1 = Math.max(y1, s.block.getY());
         }
         minX = x0; maxX = x1; minZ = z0; maxZ = z1;
+        minY = y0; maxY = y1;
     }
 
     public final int minX, maxX, minZ, maxZ; // the structure's footprint
+    final int minY, maxY; // and its height (footprint() gives both)
 
     /** Ground spots in a ring 1-2 blocks outside the footprint, where a builder stands to work (like the mod's builders). */
     public List<Block> groundAround() {
@@ -364,15 +367,15 @@ public final class BuildOrder {
     /** The building's work spots and their tags, in the blueprint's order: the ground under a plantation's plants, an archery's stands. */
     public final Map<Block, String> workSpots = new java.util.LinkedHashMap<>();
 
-    /** The box (minX, maxX+1, minZ, maxZ+1) a hut's building covers, placed on its hut block; null if it has none. */
+    /** The box (minX, maxX+1, minZ, maxZ+1, minY, maxY+1) a hut's building covers, placed on its hut block; null if it has none. */
     public static int[] footprint(String structure, Block hut, StructureRotation rotation, boolean mirror) {
         BuildOrder o = create(structure, hut.getLocation(), rotation, mirror, hut);
         return o == null ? null : o.footprint();
     }
 
-    /** The box this order covers: minX, maxX+1, minZ, maxZ+1. */
+    /** The box this order covers: minX, maxX+1, minZ, maxZ+1 (its footprint), then minY, maxY+1. */
     public int[] footprint() {
-        return new int[]{minX, maxX + 1, minZ, maxZ + 1};
+        return new int[]{minX, maxX + 1, minZ, maxZ + 1, minY, maxY + 1};
     }
 
     /** Where a structure's anchor (its primary offset's marker) is inside it, unturned, or null: a raid ship is placed by it. */

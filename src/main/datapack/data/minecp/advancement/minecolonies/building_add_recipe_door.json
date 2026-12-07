@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/build_sawmill",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_door"
+    },
+    "title": {
+      "text": "Knock Knock"
+    },
+    "description": {
+      "text": "Teach a crafter to make a wooden door"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

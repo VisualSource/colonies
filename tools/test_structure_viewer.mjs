@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 
 const html = readFileSync("tools/structure-viewer.html", "utf8");
 const code = html.slice(html.indexOf("/* nbt-start"), html.indexOf("/* nbt-end */"));
-const { readNbt, writeNbt, parseState, parseReport, stateString, keepProps, tagsOf } =
-  new Function(code + "; return { readNbt, writeNbt, parseState, parseReport, stateString, keepProps, tagsOf };")();
+const { readNbt, writeNbt, parseState, readReport, stateString, keepProps, tagsOf } =
+  new Function(code + "; return { readNbt, writeNbt, parseState, readReport, stateString, keepProps, tagsOf };")();
 
 // 1. Round trip: a file from the converter's writer reads and writes back byte for byte (every tag type, an empty list).
 const out = join(mkdtempSync(join(tmpdir(), "nbt-")), "sample.nbt");
@@ -50,8 +50,7 @@ assert.deepEqual(keepProps("minecraft:oak_planks", [["facing", "north"]], { "min
 assert.deepEqual(keepProps("minecraft:oak_planks", [["facing", "north"]], null), [["facing", "north"]]);
 
 // 3. The real report.
-const report = parseReport(readFileSync("docs/structures/medievaloak.md", "utf8"));
-assert.ok(!report.has("fixing a building by hand"));
+const report = readReport(JSON.parse(readFileSync("docs/structures/medievaloak.json", "utf8")));
 const farmer4 = report.get("medievaloak/agriculture/horticulture/altfarmer4");
 const framed = farmer4.find(g => g.from.startsWith("domum_ornamentum:framed"));
 assert.equal(framed.count, 45);

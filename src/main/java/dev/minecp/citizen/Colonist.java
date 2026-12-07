@@ -6,6 +6,7 @@ import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -18,9 +19,11 @@ import org.bukkit.block.data.Openable;
 import org.bukkit.block.data.type.Door;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Pose;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.entity.WanderingTrader;
@@ -108,6 +111,7 @@ public final class Colonist {
     // Mourning (the mod's CitizenMournHandler), saved: who died that it mourns, and how many of them (the first) today.
     public final List<String> mourns = new ArrayList<>();
     public int mourning;
+    public final Family family = new Family(); // saved
 
     /** Remembers a food it ate: the last {@link #DIET_SIZE} count towards happiness. */
     public void ate(Material food) {
@@ -158,6 +162,7 @@ public final class Colonist {
     public double health = MAX_HEALTH;               // saved with the colony
     public double pace = 1;                          // walking speed multiplier (research, a running undertaker); the colony sets it each tick
     public boolean climbsVines;                      // vines are ladders to it (research); the colony sets it each tick
+    public java.util.Collection<Block> waypoints = List.of(); // its colony's waypoints, for long walks; the colony sets it each tick
     public int leisureTime;                          // ticks of free time left (the mod's leisureTime, Leisure); saved
     public int hurtTicks;   // ticks since a mob or player last hurt it are still counted down: no healing meanwhile
     public int fleeTicks;   // running away: no work until it runs out
@@ -179,6 +184,12 @@ public final class Colonist {
     private Inventory inventory;
     private Location last; // where the colonist is, kept while despawned
     private Mannequin body;
+    /** What it has to say to players (the mod's interactions). */
+    public final Chat chat = new Chat();
+    private Chat.Priority head;                     // what its head icon shows, or null for none (heard())
+    private static final double ICON_HEIGHT = 0.9;  // ours: above its name and status line
+    private TextDisplay icon;
+    private Chat.Priority iconShows;
     private WanderingTrader legs;
     private Location target; // wander destination
     private Block bed;       // head of the bed it is asleep in
@@ -231,8 +242,53 @@ public final class Colonist {
         return out;
     }
 
-    /** One server tick: keeps the entities spawned and the body on the legs. @return false while despawned. */
+    /** One server tick: keeps the entities spawned and the body on the legs, with its head icon. @return false while despawned. */
     public boolean tick() {
+        boolean live = step();
+        if (live) headIcon();
+        return live;
+    }
+
+    /**
+     * The mod's interaction icon over its head (RenderBipedCitizen, CitizenDataView.getStatusIcon): none while nothing is
+     * to be said, red for a blocking or important line, else yellow. Ours: a "!" text display stands in for its pictures.
+     */
+    private void headIcon() {
+        if (head == null) {
+            if (icon != null) { icon.remove(); icon = null; }
+            return;
+        }
+        Location at = body.getLocation().add(0, body.getHeight() + ICON_HEIGHT, 0);
+        if (icon == null || !icon.isValid()) {
+            icon = at.getWorld().spawn(at, TextDisplay.class, d -> {
+                d.setPersistent(false);
+                d.setBillboard(Display.Billboard.CENTER);
+                d.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
+                d.setShadowed(true);
+                d.setTeleportDuration(1); // smooth, as it is moved every tick
+            });
+            iconShows = null;
+        } else icon.teleport(at);
+        if (head != iconShows) {
+            iconShows = head;
+            boolean red = head.compareTo(Chat.Priority.IMPORTANT) >= 0;
+            icon.text(Component.text("!", red ? NamedTextColor.RED : NamedTextColor.YELLOW, TextDecoration.BOLD));
+        }
+    }
+
+    /**
+     * Raises its own line, why its last meal failed while it is hungry (the mod's NO_RESTAURANT, blocking), drops lines
+     * whose cause is gone and sets its head icon. The colony calls it once a second (ours: the mod checks its lines in its
+     * citizen data tick), and the chat dialog after each answer.
+     */
+    public void heard(long now) {
+        String why = hungerNote;
+        chat.raise(why, Chat.Priority.BLOCKING, () -> why != null && why.equals(hungerNote) && saturation < Food.LOW_SATURATION);
+        chat.check();
+        head = chat.top(now);
+    }
+
+    private boolean step() {
         if (legs == null || !body.isValid() || !legs.isValid()) {
             despawn();
             if (!entitiesTicking(last)) return false;
@@ -978,9 +1034,38 @@ public final class Colonist {
      * leads and goes on from there; it teleports only when no path gets it any closer.
      */
     public void goBeside(Block block) {
+        Block via = legs == null || mount != null ? null : proxy(block);
+        if (via != null && walk(via.getLocation().add(0.5, 0, 0.5))) return;
         if (walkBeside(block) != null) return;
         if (approach(block.getLocation().toCenterLocation(), Double.MAX_VALUE)) return;
         teleportNear(block);
+    }
+
+    private static final double DIRECT_PATH = 400; // MIN_RANGE_FOR_DIRECT_PATH, squared: nearer than 20 blocks it walks straight there
+    private static final double NEXT_PROXY = 25;   // MIN_DISTANCE, squared: within 5 blocks of a waypoint it heads past it
+
+    /** The waypoint to walk to first on the way to {@code target}, or null to walk straight there (the mod's walk-to proxy). */
+    private Block proxy(Block target) {
+        if (waypoints.isEmpty()) return null;
+        org.bukkit.util.Vector best = proxy(waypoints.stream().filter(b -> b.getWorld().equals(target.getWorld())).map(Block::getLocation).map(Location::toVector).toList(),
+                legs.getLocation().getBlock().getLocation().toVector(), target.getLocation().toVector());
+        return best == null ? null : target.getWorld().getBlockAt(best.getBlockX(), best.getBlockY(), best.getBlockZ());
+    }
+
+    /**
+     * The mod's getProxy, from where it stands: the waypoint that weighs least by (distance to it)² + 2 × distance on to the
+     * target (both squared), among those more than 5 blocks off, nearer than the target, and leaving well under the way
+     * there (× 1.5). Picked afresh at each waypoint, which gives the mod's chain, as each pick must close in on the target.
+     */
+    static org.bukkit.util.Vector proxy(List<org.bukkit.util.Vector> waypoints, org.bukkit.util.Vector from, org.bukkit.util.Vector target) {
+        double toTarget = from.distanceSquared(target), weight = Double.MAX_VALUE;
+        if (toTarget <= DIRECT_PATH) return null;
+        org.bukkit.util.Vector best = null;
+        for (org.bukkit.util.Vector p : waypoints) {
+            double near = from.distanceSquared(p), on = p.distanceSquared(target), wt = near * near + on + on;
+            if (wt < weight && on * 1.5 < toTarget && near > NEXT_PROXY && near < toTarget) { best = p; weight = wt; }
+        }
+        return best;
     }
 
     /** Starving citizens walk slowly, as in the mod. */
@@ -1124,7 +1209,7 @@ public final class Colonist {
         if (mount != null && mount.isValid()) { // on horseback the horse goes too: getting off there would leave it to run back for it
             stats.teleports++;
             mount.getPathfinder().stopPathfinding();
-            mount.teleport(to, io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
+            mount.teleport(to); // its rider stays on: Paper keeps passengers on a teleport (the old RETAIN_PASSENGERS flag)
             legs.teleport(to);
             last = to;
             return;
@@ -1214,6 +1299,8 @@ public final class Colonist {
         if (body != null && bed != null) Nms.wake(body); // else the bed stays marked occupied
         if (chair != null) chair.remove();
         chair = null;
+        if (icon != null) icon.remove();
+        icon = null;
         if (body != null) { noPush().removeEntity(body); body.remove(); }
         if (legs != null) { BY_LEGS.remove(legs.getUniqueId()); legs.remove(); }
         body = null;

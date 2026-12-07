@@ -3,6 +3,7 @@ package dev.minecp.colony;
 import dev.minecp.build.BuildOrder;
 import dev.minecp.build.DecorationController;
 import dev.minecp.build.Tape;
+import dev.minecp.citizen.Chat;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.job.Builder;
 import dev.minecp.job.Cook;
@@ -73,7 +74,7 @@ public final class Colony {
     /** Blocks of these kinds, and these spots, anyone but the hostile may use (the mod's free blocks and positions; the permission tool). Saved. */
     public final java.util.Set<Material> freeBlocks = java.util.EnumSet.noneOf(Material.class);
     public final java.util.Set<Block> freePositions = new java.util.LinkedHashSet<>();
-    /** Waypoints its builder built (the mod's colony waypoints): recorded, for citizens' long walks later. Saved. */
+    /** Waypoints its builder built (the mod's colony waypoints): citizens walk by them on long walks (Colonist.goBeside). Saved. */
     public final java.util.Set<Block> waypoints = new java.util.LinkedHashSet<>();
     /**
      * Queued work orders and builds a player assigned to a Builder's Hut, by that hut (the mod's claimed work orders):
@@ -124,12 +125,21 @@ public final class Colony {
     private static boolean near(Builder b, Hut hut) {
         return b.hut.block.getWorld() == hut.block.getWorld() && b.hut.block.getLocation().distanceSquared(hut.block.getLocation()) <= BUILDER_RANGE_SQ;
     }
-    /** A plantation field (the mod's PlantationField): its field block (its building's hut block for its own plots), its kind, and its plots. */
-    public record PlantField(Block block, dev.minecp.job.Plantation.Kind kind, List<Block> plots) {}
+    /**
+     * A plantation field (the mod's PlantationField): its field block (its building's hut block for its own plots), its
+     * kind, its plots, and the build it came with, to repair it from its field block (null for a hut's own plots, and
+     * for fields saved before 1.4.0).
+     */
+    public record PlantField(Block block, dev.minecp.job.Plantation.Kind kind, List<Block> plots, Decoration built) {
+        public PlantField(Block block, dev.minecp.job.Plantation.Kind kind, List<Block> plots) {
+            this(block, kind, plots, null);
+        }
+    }
     /** The colony's plantation fields, as they were built (one per kind on a field block). Saved. */
     public final List<PlantField> plantFields = new ArrayList<>();
     /** Chunks claimed and first chunks let go with the claim command, as {@link Claims#key} values. Saved. */
     final java.util.Set<Long> claimsAdded = new java.util.HashSet<>(), claimsRemoved = new java.util.HashSet<>();
+    final java.util.Set<Long> heldOnLoad = new java.util.HashSet<>(); // chunks it owned when saved, until the claim map is first worked out
 
     /** Whether anyone but the hostile may right-click it here (the mod's isFreeToInteractWith). */
     public boolean freeToUse(Block b) {
@@ -290,7 +300,7 @@ public final class Colony {
         onClaimsChanged.run();
     }
 
-    /** The box the hut's building covers as built (minX, maxX+1, minZ, maxZ+1), or null before level 1. */
+    /** The box the hut's building covers as built (minX, maxX+1, minZ, maxZ+1, minY, maxY+1: its blueprint's), or null before level 1. */
     public int[] footprint(Hut h) {
         if (!h.type.isBuilding() || h.level == 0) return null;
         String at = h.builtStyle + "/" + h.level; // as it stands: its level, in the style it was built in
@@ -333,8 +343,6 @@ public final class Colony {
         return out;
     }
 
-    static final int BUILDING_BELOW = 5, BUILDING_ABOVE = 12; // ours: how far a building reaches around its hut block, for who is inside
-
     /** The beds (their heads) of a hut's building: where its blueprint has them (the mod's BedHandlingModule registers them as built), still beds. */
     List<Block> bedsIn(Hut h) {
         List<Block> found = new ArrayList<>();
@@ -364,9 +372,7 @@ public final class Colony {
     public boolean inBuilding(Location at) {
         for (Hut h : huts) {
             int[] box = footprint(h); // null below level 1; kept, so this reads no blocks
-            if (box == null || !Sickness.inside(at, h, box)) continue;
-            int up = at.getBlockY() - h.block.getY();
-            if (up >= -BUILDING_BELOW && up <= BUILDING_ABOVE) return true;
+            if (box != null && Sickness.within(at, h, box)) return true;
         }
         return false;
     }
@@ -426,9 +432,14 @@ public final class Colony {
      * female); its skills rolled up to twice the colony's happiness, at least 5 for the starting citizens (initForNewCivilian).
      */
     private Colonist newCitizen(Location at) {
+        return newCitizen(at, null, null);
+    }
+
+    /** As above, a child of {@code a} and {@code b} (either may be null): named after them (the mod's generateName). */
+    private Colonist newCitizen(Location at, Colonist a, Colonist b) {
         long females = colonists.stream().filter(Colonist::female).count();
         boolean female = colonists.isEmpty() ? ThreadLocalRandom.current().nextBoolean() : females < colonists.size() / 2.0;
-        Colonist c = Colonist.random(uniqueName(female), female, at);
+        Colonist c = Colonist.random(a == null && b == null ? uniqueName(female) : childName(female, a, b), female, at);
         int cap = (int) happiness.overall() * 2;
         c.skills.roll(colonists.size() < STARTING_CITIZENS ? Math.max(5, cap) : cap);
         return c;
@@ -465,6 +476,22 @@ public final class Colony {
         milestones.population(colonists.size());
     }
 
+    /**
+     * The mod's generateName with parents: a first name of its own and the last name of one parent at random (a made-up
+     * one for a missing parent), again until no citizen has it.
+     */
+    private String childName(boolean female, Colonist a, Colonist b) {
+        var rnd = ThreadLocalRandom.current();
+        List<String> first = female ? FEMALE : MALE;
+        for (int i = 0; i < 100; i++) {
+            Colonist from = rnd.nextBoolean() ? a : b;
+            String last = from == null ? LAST.get(rnd.nextInt(LAST.size())) : from.name.substring(from.name.indexOf(' ') + 1);
+            String name = first.get(rnd.nextInt(first.size())) + " " + last;
+            if (colonists.stream().noneMatch(c -> c.name.equals(name)) && visitors.list.stream().noneMatch(v -> v.colonist.name.equals(name))) return name;
+        }
+        return uniqueName(female); // every first name taken with both last names
+    }
+
     String uniqueName(boolean female) {
         var rnd = ThreadLocalRandom.current();
         List<String> first = female ? FEMALE : MALE;
@@ -490,18 +517,44 @@ public final class Colony {
         if (moving) birth();
     }
 
+    private static final int PARTNER_RANGE = 50; // the mod's: another home within 50 blocks across (x plus z) for a second parent
+
     /**
      * The mod's trySpawnChild: with room in the colony, at least 2 citizens, a man and a woman among them (not visitors)
-     * and a house or tavern with a spare bed, a child is born there. No parents need live in that house.
+     * and a house or tavern with a spare bed, a child is born there. Its first parent is a grown-up living there, if any;
+     * the second that one's partner, else half the time a free grown-up of the same home not related to it, else one from
+     * another home within 50 blocks; two parents become partners. It is named after them, takes their children as its
+     * siblings, and its skills from them (a random citizen stands in for a missing parent).
      */
     private void birth() {
         if (!hasRoom() || colonists.size() < 2) return;
         if (colonists.stream().noneMatch(Colonist::female) || colonists.stream().allMatch(Colonist::female)) return;
         Hut house = spareBed();
         if (house == null) return;
-        Colonist child = newCitizen(house.block.getLocation().toCenterLocation());
-        var rnd = ThreadLocalRandom.current(); // ours: two citizens at random stand in for its parents (no families yet)
-        child.skills.inherit((int) happiness.overall(), colonists.get(rnd.nextInt(colonists.size())).skills, colonists.get(rnd.nextInt(colonists.size())).skills);
+        var rnd = ThreadLocalRandom.current();
+        List<Colonist> here = residents(house).stream().filter(c -> !c.child).toList();
+        Colonist first = here.isEmpty() ? null : here.get(rnd.nextInt(here.size())), second = null;
+        if (first != null) {
+            Colonist f = first;
+            second = colonists.stream().filter(c -> c.id.equals(f.family.partner)).findFirst().orElse(null);
+            if (second == null) {
+                List<Colonist> free = here.stream().filter(c -> c.family.partner == null && !c.name.equals(f.name) && !c.family.relatedTo(f)).toList();
+                if (!free.isEmpty() && rnd.nextBoolean()) second = free.get(rnd.nextInt(free.size()));
+                else {
+                    List<Hut> homes = huts.stream().filter(h -> h.type.isHome() && h != house && h.block.getWorld() == house.block.getWorld()
+                            && Math.abs(h.block.getX() - house.block.getX()) + Math.abs(h.block.getZ() - house.block.getZ()) < PARTNER_RANGE).toList();
+                    if (!homes.isEmpty()) {
+                        List<Colonist> there = residents(homes.get(rnd.nextInt(homes.size()))).stream()
+                                .filter(c -> !c.child && c.family.partner == null && !c.family.relatedTo(f)).toList();
+                        if (!there.isEmpty()) second = there.get(rnd.nextInt(there.size()));
+                    }
+                }
+            }
+        }
+        Colonist child = newCitizen(house.block.getLocation().toCenterLocation(), first, second);
+        child.skills.inherit((int) happiness.overall(), (first != null ? first : colonists.get(rnd.nextInt(colonists.size()))).skills,
+                (second != null ? second : colonists.get(rnd.nextInt(colonists.size()))).skills);
+        dev.minecp.citizen.Family.born(child, first, second, colonists);
         child.setChild(true);
         child.home = house;
         join(child);
@@ -826,7 +879,7 @@ public final class Colony {
             List<PlantField> planted = dev.minecp.job.Plantation.fieldsOf(order); // the mod's plantation field block, placed
             if (!planted.isEmpty()) {
                 plantFields.removeIf(f -> order.plantFields.containsKey(f.block())); // built again
-                plantFields.addAll(planted);
+                for (PlantField f : planted) plantFields.add(new PlantField(f.block(), f.kind(), f.plots(), built));
                 for (PlantField f : planted) leisure.sites.add(f.block()); // the mod's: the field block is a leisure site
                 tell("A plantation field is ready for a planter.");
             }
@@ -1037,6 +1090,8 @@ public final class Colony {
         for (Builder b : builders()) if (b.work != null && b.work.hut() == hut) b.cancel();
     }
 
+    String welcomeBack; // told once a member who gets colony messages is online (the researchers' catch-up); not saved
+
     /** A message to every online member allowed colony messages (the mod's RECEIVE_MESSAGES). */
     public void tell(String message) {
         for (Player p : Bukkit.getOnlinePlayers())
@@ -1047,6 +1102,10 @@ public final class Colony {
         reindexWorkers(); // a change made elsewhere is seen from the next tick on
         assignWork();
         if (++colonyTick % COLONY_TICK == 0) {
+            if (welcomeBack != null && Bukkit.getOnlinePlayers().stream().anyMatch(p -> permissions.has(permissions.rank(p.getUniqueId()), Action.RECEIVE_MESSAGES))) {
+                tell(welcomeBack); // ours: held until someone is there to read it (the mod tells whoever is online as the colony loads)
+                welcomeBack = null;
+            }
             boolean moving = setting(Settings.MOVE_IN); // off: no new citizens, children or visitors (the mod's MOVE_IN)
             // the mod's: nobody moves in without a town hall
             if (moving && townHall() != null && colonists.size() < STARTING_CITIZENS && (moveIn -= COLONY_TICK + 60 * townHall().level) <= 0) { // also refills them if they die, as in the mod
@@ -1082,11 +1141,13 @@ public final class Colony {
         int air = research.effect(Effects.MORE_AIR) > 0 ? 600 : 300; // the mod's Fresh Air
         for (Colonist c : List.copyOf(colonists)) { // a citizen may die during its tick
             Job job = jobOf(c);
+            if (colonyTick % 20 == 0) chat(c, job);
             if (job != null && job.away()) { c.despawn(); continue; }
             if (!c.tick()) continue;
             if (job != null && job.arrived(c)) continue;
             c.pace = walking; // for its next tick's walk; working sets its job's pace below
             c.climbsVines = vines;
+            c.waypoints = waypoints;
             if (colonyTick % 20 == 0) c.maxAir(air);
             if (colonyTick % 20 == 0) { // the mod's gatherXp, every 20 ticks: the jobless take orbs too, but learn nothing from them
                 double xp = c.gatherOrbs();
@@ -1156,6 +1217,32 @@ public final class Colony {
             }
         }
         leisure.forget(colonyTick);
+    }
+
+    /**
+     * What it has to say to players (the mod's interactions), checked once a second: why its work is stuck (the mod's
+     * blocking lines, from the job's note; not a rest, when it is only done for now), and each thing its hut waits on a
+     * player for (the mod's player resolver line, "pending" as its async requests). Then its own lines and head icon.
+     */
+    private void chat(Colonist c, Job job) {
+        if (job != null) {
+            String note = job.note;
+            c.chat.raise(note, Chat.Priority.BLOCKING, () -> note != null && jobOf(c) == job && note.equals(job.note) && !note.equals(job.rest));
+            for (Requests.Request r : requests.of(job)) {
+                String label = r.label();
+                c.chat.raise("It would make my job much easier if I had " + label + ".", Chat.Priority.PENDING,
+                        () -> jobOf(c) == job && requests.of(job).stream().anyMatch(o -> o.state == Requests.State.WAITING && o.label().equals(label)));
+            }
+        }
+        if (c.disease != null) { // the mod's EntityAISickTask lines, blocking
+            var d = c.disease;
+            String cure = c.disease.label + " and need to be cured with " + d.cureLabel() + "!";
+            c.chat.raise("I have " + cure + " Please build a Hospital (or give me the items directly).", Chat.Priority.BLOCKING,
+                    () -> c.disease == d && sickness.hospital(c) == null);
+            c.chat.raise("I'm waiting to be cured of " + cure, Chat.Priority.BLOCKING, () -> c.disease == d && sickness.hospital(c) != null);
+        }
+        happiness.complain(c);
+        c.heard(world().getGameTime());
     }
 
     private Warehouse warehouse;

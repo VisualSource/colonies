@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/colony_population_10",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "text": "A Town"
+    },
+    "description": {
+      "text": "Have 25 citizens"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

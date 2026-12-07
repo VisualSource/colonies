@@ -202,8 +202,8 @@ def handler(world, textures):
                 return self.file(os.path.join(REPO, "tools", "blocks-26.3.json"), "application/json")
             if self.path.startswith("/api/report/"):
                 style = self.structure_path("/api/report/")
-                f = style and os.path.join(REPO, "docs", "structures", style + ".md")
-                return self.file(f, "text/markdown; charset=utf-8") if f and os.path.isfile(f) else self.send(404, "{}")
+                f = style and os.path.join(REPO, "docs", "structures", style + ".json")
+                return self.file(f, "application/json") if f and os.path.isfile(f) else self.send(404, "{}")
             if self.path.startswith("/api/structure/"):
                 path = self.structure_path("/api/structure/")
                 f = path and find(world, path)
