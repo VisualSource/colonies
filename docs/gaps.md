@@ -8,7 +8,7 @@ An inventory of what is still different from MineColonies, built on 2026-12-04 f
 
 Size: **S** is under an hour or so, **M** is a day or less, **L** is more. Where: the entry in `docs/parity.md` (by name; line numbers moved as it grew).
 
-Not listed: what is decided as not planned (quests, the scan tool, the mod's crops and foods, plate and pirate armour, the Santa hat, the adventure token, the Ancient Tome glinting only on raid nights), and differences that only exist because a vanilla client can't show something (custom blocks, screens, models).
+Not listed: what is decided as not planned (quests, the scan tool, the mod's crops and foods, plate and pirate armour, the Santa hat, the adventure token, the Ancient Tome glinting only on raid nights, huts' statistics pages, the mod's own sounds such as the off-to-bed voice and the alchemist's, and "great food", which needs the mod's foods), and differences that only exist because a vanilla client can't show something (custom blocks, screens, models).
 
 ## Missing features
 
@@ -20,20 +20,12 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 | **Research advancements** | Research | S |
 | **Offline research catch-up** (University level 3+, from researcher "mana") | Research | M |
 | **Waypoints**: citizens using them on long walks, and the block's item and recipe | Waypoint | M |
-| **Raids**: sky raiders (off by default in the mod), waypoints from a path the raiders found, raiders coming back after they unload | Raids | M each |
+| **Raids**: sky raiders (off by default in the mod), waypoints from a path the raiders found | Raids | M each |
 | **Colony map**: buildings with how full they are | Colony map | M |
 | **Stable**: the mod's horse pathing rules (gates, turning), getting off before ladders, the shield against projectiles with research | Stable | M |
 | **Stable**: training llamas and camels too, and a player's own horses (ours takes only unowned horses) | Stable | S |
-| **Happiness**: "great food" (needs the mod's tier-3 foods, so blocked while foods are skipped) | Happiness | blocked |
 | **Families**: parents and siblings aren't kept, so a new child's parents are two citizens at random and only housemates mourn | Citizens, Mourning | M |
-
-## Messages, sounds and statistics
-
-All **S**:
-- Composted dirt as an input (Composter's Hut).
-- The off-to-bed sound, one of the mod's own voice sounds (Day/night routine).
-- The alchemist's sounds (Alchemist).
-- Statistics pages: quarry, school, barracks, archery and combat academy, stable, hospital (Quarrier, School and Library, Barracks, Archery and Combat Academy, Stable, Sickness and the Hospital). The mod has a stats module on most huts; ours has none.
+| **Composter**: composted dirt as an input | Composter's Hut | S |
 
 ## Differences we could close
 
@@ -43,8 +35,6 @@ From the "Ours:" notes in parity.md. Each is a small rule where we picked someth
 |---|---|---|---|
 | A building's reach is a box from 5 below to 12 above the hut block | The blueprint's own box | Chunk claims (mob spawns) | M |
 | Herders and academies look around the hut block | The whole building | Animal herders, Archery and Combat Academy | S (with the above) |
-| The postbox matches items by type only | Compares item data | Postbox and stash | S |
-| A stash's pickup comes after deliveries | Top priority | Postbox and stash | S |
 | Plantation fields are assigned by switches in its settings | Players assign fields from a list | Plantation | M |
 | A simpler stuck-raider schedule | Its escalating levels (written up in parity) | Raids | M |
 | The decoration controller's level goes up when the build is done | With its blocks (looked at 2026-12-04: ours is a marker, not a block the builder places, so it has no step to tie to; left as is) | Decoration controller | S |
@@ -57,9 +47,7 @@ The remaining `shortcut:` comments: state a restart loses, and performance limit
 
 | What | File | Size |
 |---|---|---|
-| Citizens' interaction answers (hidden lines, answered notifications) are forgotten over a restart | `citizen/Chat.java` | S |
 | Contested building claims after a restart go by founding date | `colony/ClaimMap.java` | S |
-| Raiders aren't saved, so a restart ends the raid (the mod respawns them) | `colony/Raids.java` | M |
 | Florist compost on the ground isn't saved (the mod's isn't either) | `job/Florist.java` | S |
 | Water and lava in tunnels are removed, not walled off | `job/Miner.java` | S |
 | The Nether tree search reads up to 48 blocks a column | `job/Lumberjack.java` | S |

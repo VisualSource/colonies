@@ -12,7 +12,7 @@ import java.util.function.BooleanSupplier;
  * while its condition holds, keyed by its text as the mod's are by their inquiry. A player's answer hides it for a
  * while, by the mod's times (ServerCitizenInteraction): "I will work on it" and "Skip" 5 minutes, "Remind me later"
  * an hour, "Don't mention it again" 6 hours. A notification (the mod's SimpleNotificationInteraction) holds until
- * answered with the first or third of those. Ours: not saved, so answers are forgotten over a restart.
+ * answered with the first or third of those. Answers and unanswered notifications are saved (see {@link #save}).
  */
 public final class Chat {
     /** The mod's ChatPriority, lowest first; HIDDEN is left out, as nothing of ours uses it. */
@@ -52,15 +52,19 @@ public final class Chat {
         }
     }
 
-    // shortcut: not saved, so answers are forgotten over a restart; save them with the colonist if players mind
     private final Map<String, Line> lines = new LinkedHashMap<>();
+    private final Map<String, Long> hiddenOnLoad = new java.util.HashMap<>(); // saved answers, for lines raised again after a load
 
     /**
      * A line kept while {@code valid} holds (the mod's triggerInteraction: a line already there stays as it is, its
      * answer too); nothing is raised while it doesn't. A line dropped and raised again starts unanswered, as the mod's.
      */
     public void raise(String text, Priority priority, BooleanSupplier valid) {
-        if (valid.getAsBoolean()) lines.putIfAbsent(text, new Line(text, priority, valid));
+        if (!valid.getAsBoolean() || lines.containsKey(text)) return;
+        Line l = new Line(text, priority, valid);
+        Long until = hiddenOnLoad.remove(text);
+        if (until != null) l.hiddenUntil = until;
+        lines.put(text, l);
     }
 
     /** A line kept until a player answers it with "I will work on it" or "Don't mention it again". */
@@ -93,5 +97,33 @@ public final class Chat {
         if (l == null) return;
         l.hiddenUntil = now + a.hides;
         if (a == Answer.OKAY || a == Answer.IGNORE) l.answered = true;
+    }
+
+    /**
+     * What a restart must keep (the mod saves its interactions): lines still hidden at game time {@code now}, by their
+     * text and until when ("hidden;until;text"), and unanswered notifications ("notice;priority;until;text"). Lines
+     * held by a condition are raised again by their cause after a load and pick their answer up then.
+     */
+    public List<String> save(long now) {
+        List<String> out = new ArrayList<>();
+        for (Line l : lines.values()) {
+            if (l.valid == null && !l.answered) out.add("notice;" + l.priority + ";" + l.hiddenUntil + ";" + l.text);
+            else if (l.valid != null && l.hiddenUntil > now) out.add("hidden;" + l.hiddenUntil + ";" + l.text);
+        }
+        hiddenOnLoad.forEach((text, until) -> { if (until > now) out.add("hidden;" + until + ";" + text); }); // not raised again yet
+        return out;
+    }
+
+    public void load(List<String> saved) {
+        for (String s : saved) {
+            String[] p = s.split(";", s.startsWith("notice;") ? 4 : 3);
+            try {
+                if (p[0].equals("notice") && p.length == 4) {
+                    Line l = new Line(p[3], Priority.valueOf(p[1]), null);
+                    l.hiddenUntil = Long.parseLong(p[2]);
+                    lines.put(l.text, l);
+                } else if (p[0].equals("hidden") && p.length == 3) hiddenOnLoad.put(p[2], Long.parseLong(p[1]));
+            } catch (IllegalArgumentException e) { /* a line from a newer version: skipped */ }
+        }
     }
 }

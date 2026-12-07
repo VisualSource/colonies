@@ -1059,7 +1059,7 @@ public final class Menus {
 
     /**
      * The item named (a vanilla item id, "minecraft:" optional), or the one in hand if blank, as an order takes it
-     * (PostBox.orderable: worn or renamed doesn't matter, which enchanted book or potion does); says why if none.
+     * (PostBox.orderable: a worn or renamed one in hand orders a plain one; which enchanted book or potion is kept). Deliveries match by type and data, wear ignored; says why if none.
      */
     private static ItemStack itemFrom(Player p, String typed) {
         String name = typed == null ? "" : typed.trim();

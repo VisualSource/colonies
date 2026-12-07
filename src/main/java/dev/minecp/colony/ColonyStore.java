@@ -129,6 +129,8 @@ public final class ColonyStore {
         cs.set("immunity", c.immunity);
         cs.set("sick-days", c.sickDays);
         cs.set("skills", c.skills.save());
+        List<String> chat = colony == null ? List.of() : c.chat.save(colony.world().getGameTime()); // a grave's copy keeps none
+        if (!chat.isEmpty()) cs.set("chat", chat);
         var inv = c.inventory();
         if (inv != null) {
             cs.set("inventory-size", inv.getSize());
@@ -176,6 +178,7 @@ public final class ColonyStore {
         c.immunity = cs.getInt("immunity");
         c.sickDays = cs.getInt("sick-days");
         c.skills.load(cs.getStringList("skills"));
+        c.chat.load(cs.getStringList("chat")); // absent before 1.4.0
         if (cs.contains("inventory-size")) {
             var inv = c.inventory(cs.getInt("inventory-size"));
             for (String it : cs.getStringList("inventory")) {

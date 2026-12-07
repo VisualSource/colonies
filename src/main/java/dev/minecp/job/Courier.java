@@ -146,10 +146,17 @@ public final class Courier extends Job {
     }
 
     /**
-     * Picks the next job: something a crafter made for a hut (the mod's delivery requests: straight from the crafter),
-     * then a want the warehouse can fill, else a hut with surplus. @return false if there is none.
+     * Picks the next job: a stash with something in it first (the mod's stash pickup, top priority), then something a
+     * crafter made for a hut (the mod's delivery requests: straight from the crafter), then a want the warehouse can
+     * fill, else a hut with surplus. @return false if there is none.
      */
     private boolean pickTask(Warehouse wh) {
+        if (wh != null) for (Job j : colony.jobs) {
+            if (!(j instanceof Stash) || taken(j) || !hasSurplus(j)) continue;
+            serving = j; want = null; crafted = null;
+            task = "Emptying the Stash into the warehouse.";
+            return true;
+        }
         for (Requests.Request r : colony.requests.all()) {
             if (!craftedReady(r) || taken(r.job) || r.job == r.crafter) continue; // made for itself: already in its own chest
             serving = r.job; crafted = r; toWarehouse = false;

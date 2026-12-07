@@ -212,7 +212,23 @@ public final class Raids {
         final List<Block> campfires = new ArrayList<>();
         int initial, killed, camp; // killed: died, not just unloaded; camp: updates left camping by the fires
         final Location landed; // where it spawned: the mod's first waypoint
+        final List<Respawn> respawns = new ArrayList<>(); // raiders unloaded or lost to a restart, to come back (the mod's respawns)
         Horde(Culture culture, Docked ship, Location landed) { this.culture = culture; this.ship = ship; this.landed = landed; }
+    }
+
+    /** A raider to spawn again, of this kind, where it was last. */
+    private record Respawn(Spec spec, Location at) {}
+
+    private static String role(Culture c, Spec s) {
+        return s == c.chief ? "chief" : s == c.archer ? "archer" : "melee";
+    }
+
+    private static Spec spec(Culture c, String role) {
+        return switch (role) {
+            case "chief" -> c.chief;
+            case "archer" -> c.archer != null ? c.archer : c.melee;
+            default -> c.melee;
+        };
     }
 
     /** A raider stuck on its march (the mod's PathingStuckHandler, simplified): where it was, for how long. */
@@ -230,7 +246,7 @@ public final class Raids {
     private BossBar bar;
     private int nightsLeft, lost, startedAt, ticks, picks;
     private double raidModifier; // the difficulty modifier the raiders were made with
-    private boolean fewWarned, escaped; // escaped: a horde timed out or unloaded rather than being beaten
+    private boolean fewWarned, escaped; // escaped: a horde timed out rather than being beaten
 
     private enum End { BEATEN, LEFT, DEFEAT }
     private Hut target; // the hut the raiders' picks give, changed after max(6, raiders / 3) picks
@@ -436,12 +452,7 @@ public final class Raids {
         escaped = false;
         Horde first = hordes.getFirst();
         Location from = first.landed;
-        String dir = direction(colony.hall().getLocation(), from);
-        bar = BossBar.bossBar(Component.text(first.culture.title + " - " + dir), 1, BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
-        // the mod's screen effects: darkness for mummies and pirates on land and drowned pirates, fog for norsemen and amazons
-        if (first.culture == Culture.MUMMIES || first.culture == Culture.DROWNED || first.culture == Culture.PIRATES && first.ship == null)
-            bar.addFlag(BossBar.Flag.DARKEN_SCREEN);
-        if (first.culture == Culture.NORSEMEN || first.culture == Culture.AMAZONS) bar.addFlag(BossBar.Flag.CREATE_WORLD_FOG);
+        String dir = makeBar();
         int count = hordes.stream().mapToInt(h -> h.raiders.size()).sum();
         history.add(new Past(from.getWorld().getGameTime(), amount, String.join(" ", where), 0, 0, Math.round(d * 100) / 100.0));
         Colony.log.info(colony.where() + ": raid started, " + count + " " + first.culture.title + (first.ship != null ? " by ship" : "")
@@ -455,6 +466,18 @@ public final class Raids {
                     p.playSound(p.getLocation().add(toward), Sound.EVENT_RAID_HORN, SoundCategory.HOSTILE, 64, 1);
                 }
         return null;
+    }
+
+    /** The raid's boss bar, named for its first horde and where it came from. @return that direction. */
+    private String makeBar() {
+        Horde first = hordes.getFirst();
+        String dir = direction(colony.hall().getLocation(), first.landed);
+        bar = BossBar.bossBar(Component.text(first.culture.title + " - " + dir), 1, BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
+        // the mod's screen effects: darkness for mummies and pirates on land and drowned pirates, fog for norsemen and amazons
+        if (first.culture == Culture.MUMMIES || first.culture == Culture.DROWNED || first.culture == Culture.PIRATES && first.ship == null)
+            bar.addFlag(BossBar.Flag.DARKEN_SCREEN);
+        if (first.culture == Culture.NORSEMEN || first.culture == Culture.AMAZONS) bar.addFlag(BossBar.Flag.CREATE_WORLD_FOG);
+        return dir;
     }
 
     /**
@@ -691,7 +714,7 @@ public final class Raids {
         return at.getWorld().spawn(at, s.mob(), m -> {
             m.addScoreboardTag(TAG);
             m.setInvulnerable(true); // the mod's 2 s after spawning, against suffocating and crowding (tick)
-            m.setPersistent(false); // shortcut: not saved with the world, so a restart or unloaded chunk ends them; the mod respawns them
+            m.setPersistent(false); // not saved with the world: the raid saves where they are and spawns them again (respawn)
             m.setPersistenceRequired(true); // no natural despawning far from players (the mod: 30 minutes)
             m.setCanPickupItems(false);
             if (m instanceof Zombie z) {
@@ -873,6 +896,7 @@ public final class Raids {
         if (ticks % UPDATE == 0) {
             Location centre = centre();
             for (Horde h : hordes) {
+                respawn(h);
                 if (h.camp > 0) h.camp--;
                 if (h.ship != null && centre != null && !h.ship.spawners.isEmpty() && h.raiders.size() < h.ship.spawners.size() * 2) land(h, centre, level(), raidModifier);
                 boolean glow = spies || (h.ship != null ? h.ship.spawners.isEmpty() : h.raiders.size() < Math.round(0.15 * h.initial));
@@ -884,19 +908,24 @@ public final class Raids {
         float progress = 0;
         int alive = 0;
         for (Horde h : List.copyOf(hordes)) {
-            h.raiders.removeIf(m -> !m.isValid() || m.isDead());
+            for (Mob m : List.copyOf(h.raiders)) {
+                if (m.isValid() && !m.isDead()) continue;
+                h.raiders.remove(m);
+                Spec spec = h.specs.remove(m);
+                if (!m.isDead() && spec != null) h.respawns.add(new Respawn(spec, m.getLocation())); // unloaded: back later, as the mod's
+            }
             if (h.ship != null) spawners(h);
             int standing = h.initial - h.killed; // unloaded raiders still count: walking away isn't a win
             boolean beaten = h.ship != null ? h.ship.spawners.isEmpty() && h.raiders.isEmpty() // the mod's: every spawner and raider gone
                     : standing < Math.floor(0.1 * h.initial) || standing <= 0; // the mod's win: under a tenth left
-            if (timedOut || beaten || h.ship == null && h.raiders.isEmpty()) {
+            if (timedOut || beaten || h.ship == null && h.raiders.isEmpty() && h.respawns.isEmpty()) {
                 if (!beaten) escaped = true;
                 end(h);
                 continue;
             }
             for (Mob m : h.raiders) steer(h, m);
             alive += h.raiders.size();
-            progress += h.ship != null ? (float) h.ship.spawners.size() / Math.max(1, h.ship.maxSpawners) : (float) h.raiders.size() / Math.max(1, h.initial);
+            progress += h.ship != null ? (float) h.ship.spawners.size() / Math.max(1, h.ship.maxSpawners) : (float) (h.raiders.size() + h.respawns.size()) / Math.max(1, h.initial);
         }
         if (hordes.isEmpty()) { finish(escaped ? End.LEFT : End.BEATEN); return; }
         bar.progress(Math.clamp(progress / hordes.size(), 0, 1));
@@ -910,6 +939,24 @@ public final class Raids {
             fewWarned = true;
             colony.tell("Only " + alive + " raiders left!");
         }
+    }
+
+    /**
+     * Each update, raiders waiting to come back spawn where they were last, else where the horde landed, once that spot is
+     * loaded (the mod's: a loaded spot from there toward the colony); until then they wait, up to the raid's 30 minutes.
+     */
+    private void respawn(Horde h) {
+        for (Respawn r : List.copyOf(h.respawns)) {
+            Location at = loaded(r.at()) ? r.at() : loaded(h.landed) ? h.landed : null;
+            if (at == null) continue;
+            Block floor = at.getWorld().getHighestBlockAt(at);
+            add(h, r.spec(), floor.getRelative(BlockFace.UP).getLocation().add(0.5, 0, 0.5), level(), raidModifier);
+            h.respawns.remove(r);
+        }
+    }
+
+    private static boolean loaded(Location l) {
+        return l.getWorld() != null && l.getWorld().isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4);
     }
 
     /** A horde is done: its raiders and campfires go; its ship stays until the next nightfall, as the mod's. */
@@ -1276,7 +1323,7 @@ public final class Raids {
     // ---- end ------------------------------------------------------------------------------------------------------
 
     /**
-     * Every horde is beaten, the colony lost, or the raiders left (timed out, gave up after their nights, or unloaded):
+     * Every horde is beaten, the colony lost, or the raiders left (timed out or gave up after their nights):
      * what is left of them goes and the colony hears how it went. As the mod's onRaidEventFinished, a raid the raiders
      * left ends as a beaten one: the difficulty changes at the next nightfall, and with nobody lost everyone is happier.
      */
@@ -1315,7 +1362,7 @@ public final class Raids {
         h.campfires.clear();
     }
 
-    /** The plugin stops: raiders and campfires go, and ships sail off at once (neither is saved). */
+    /** The plugin stops: raiders and campfires go (the raid was saved first), and ships sail off at once. */
     void despawn() {
         for (Horde h : List.copyOf(hordes)) end(h);
         forgetRaiders();
@@ -1359,6 +1406,69 @@ public final class Raids {
         if (tonightAmount > 0) s.set("tonight-amount", tonightAmount);
         if (adaptPending) s.set("last-lost", List.of(lastLost, lastMax));
         if (!history.isEmpty()) s.set("history", history.stream().map(Past::save).toList());
+        if (underway()) saveRaid(s.createSection("raid"));
+    }
+
+    /**
+     * The raid under way (the mod saves its raid events and the world its raiders): each horde's kind, landing spot, size,
+     * deaths and camping left, and where each raider is, to spawn again on load. Ours: a ship's raiders come back as a
+     * horde on land (the ship sails off at shutdown), and campfires don't come back.
+     */
+    private void saveRaid(ConfigurationSection s) {
+        s.set("nights-left", nightsLeft);
+        s.set("lost", lost);
+        s.set("elapsed", Bukkit.getCurrentTick() - startedAt);
+        s.set("modifier", raidModifier);
+        s.set("few-warned", fewWarned);
+        s.set("spies", spies);
+        int i = 0;
+        for (Horde h : hordes) {
+            var hs = s.createSection("hordes." + i++);
+            hs.set("culture", h.culture.id);
+            ColonyStore.putLocation(hs, "landed", h.landed);
+            List<Respawn> all = new ArrayList<>(h.respawns);
+            // unloaded since the last check too: still standing, so it must come back
+            for (Mob m : h.raiders) if (!m.isDead()) all.add(new Respawn(h.specs.get(m), m.getLocation()));
+            // a ship's initial counts only its first landing; its later ones died or are in all, so this is the size it had
+            hs.set("initial", h.ship != null ? h.killed + all.size() : h.initial);
+            hs.set("killed", h.killed);
+            hs.set("camp", h.camp);
+            int j = 0;
+            for (Respawn r : all) {
+                hs.set("raiders." + j + ".kind", role(h.culture, r.spec()));
+                ColonyStore.putLocation(hs, "raiders." + j++ + ".at", r.at());
+            }
+        }
+    }
+
+    private void loadRaid(ConfigurationSection s) {
+        var all = s.getConfigurationSection("hordes");
+        if (all == null) return;
+        for (String k : all.getKeys(false)) {
+            var hs = all.getConfigurationSection(k);
+            Culture c = culture(hs.getString("culture"));
+            Location landed = ColonyStore.getLocation(hs, "landed");
+            if (c == null || landed == null) continue;
+            Horde h = new Horde(c, null, landed);
+            h.initial = hs.getInt("initial");
+            h.killed = hs.getInt("killed");
+            h.camp = hs.getInt("camp");
+            var rs = hs.getConfigurationSection("raiders");
+            if (rs != null) for (String r : rs.getKeys(false)) {
+                Location at = ColonyStore.getLocation(rs, r + ".at");
+                h.respawns.add(new Respawn(spec(c, rs.getString(r + ".kind", "melee")), at != null ? at : landed));
+            }
+            hordes.add(h);
+        }
+        if (hordes.isEmpty()) return;
+        nightsLeft = s.getInt("nights-left", NIGHTS);
+        lost = s.getInt("lost");
+        startedAt = Bukkit.getCurrentTick() - s.getInt("elapsed");
+        raidModifier = s.getDouble("modifier", 1);
+        fewWarned = s.getBoolean("few-warned");
+        spies = s.getBoolean("spies");
+        escaped = false;
+        makeBar();
     }
 
     void load(ConfigurationSection s) {
@@ -1372,5 +1482,6 @@ public final class Raids {
         if (last.size() == 2) { adaptPending = true; lastLost = last.get(0); lastMax = last.get(1); }
         for (String p : s.getStringList("history")) { Past x = Past.load(p); if (x != null) history.add(x); }
         restoreLeftovers();
+        if (s.isConfigurationSection("raid")) loadRaid(s.getConfigurationSection("raid"));
     }
 }

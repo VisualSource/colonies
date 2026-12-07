@@ -55,4 +55,21 @@ class ChatTest {
         chat.raise("x", Chat.Priority.BLOCKING, on::get);
         assertEquals(Chat.Priority.BLOCKING, chat.top(1));
     }
+
+    @Test
+    void answersAndNoticesSurviveARestart() {
+        Chat chat = new Chat();
+        chat.raise("stuck", Chat.Priority.BLOCKING, () -> true);
+        chat.answer("stuck", Chat.Answer.IGNORE, 100);
+        chat.notice("far; away", Chat.Priority.IMPORTANT);
+        var saved = chat.save(200);
+
+        Chat after = new Chat();
+        after.load(saved);
+        assertEquals("far; away", after.visible(200).getFirst().text, "the notification is back, text intact");
+        after.raise("stuck", Chat.Priority.BLOCKING, () -> true); // its cause raises it again
+        assertEquals(1, after.visible(200).size(), "still hidden");
+        assertEquals(2, after.visible(100 + 20L * 60 * 60 * 6).size(), "until its 6 hours are up");
+        assertTrue(after.save(Long.MAX_VALUE).stream().noneMatch(x -> x.startsWith("hidden")), "spent answers aren't saved");
+    }
 }

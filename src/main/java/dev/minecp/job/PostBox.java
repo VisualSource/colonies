@@ -26,7 +26,7 @@ public final class PostBox extends Job {
     public static final int MAX_ORDER = 1000;
     /** Items it keeps in stock: the mod's 5 per building level, its level always 1. */
     private static final int STOCK_PER_LEVEL = 5;
-    /** Items told apart by their data (which enchantment, which potion); any other item matches by type, worn or renamed. */
+    /** Items ordered with their data (which enchantment, which potion); any other is ordered as a plain one. Matching is by type and data, wear ignored (same). */
     private static final Set<Material> BY_DATA = Set.of(Material.ENCHANTED_BOOK, Material.POTION, Material.SPLASH_POTION,
             Material.LINGERING_POTION, Material.TIPPED_ARROW);
 
@@ -80,13 +80,19 @@ public final class PostBox extends Job {
     }
 
     /**
-     * Whether {@code i} fills an order for {@code wanted}: the same enchantment or potion for {@link #BY_DATA}; else the
-     * same type and the same kind of MineCP item, or a plain one for a plain order (paper isn't a mesh, nor a mesh paper).
+     * Whether {@code i} fills an order for {@code wanted}: the same item with the same data, worn or not (the mod's Stack
+     * request matching NBT but not damage). So a plain order takes only plain items: no renamed or enchanted ones, no
+     * mesh for paper; an enchanted book or potion only the same one.
      */
     static boolean same(ItemStack wanted, ItemStack i) {
-        if (i == null) return false;
-        if (BY_DATA.contains(wanted.getType())) return wanted.isSimilar(i);
-        return i.getType() == wanted.getType() && ours(i).equals(ours(wanted));
+        if (i == null || i.getType() != wanted.getType()) return false;
+        return unworn(wanted).isSimilar(unworn(i));
+    }
+
+    private static ItemStack unworn(ItemStack item) {
+        ItemStack one = item.asOne();
+        one.resetData(io.papermc.paper.datacomponent.DataComponentTypes.DAMAGE);
+        return one;
     }
 
     /** MineCP's tags on an item, with their text values ("minecp:mesh=IRON"), sorted; empty for a plain item. */
