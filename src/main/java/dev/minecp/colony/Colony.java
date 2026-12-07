@@ -73,7 +73,7 @@ public final class Colony {
     /** Blocks of these kinds, and these spots, anyone but the hostile may use (the mod's free blocks and positions; the permission tool). Saved. */
     public final java.util.Set<Material> freeBlocks = java.util.EnumSet.noneOf(Material.class);
     public final java.util.Set<Block> freePositions = new java.util.LinkedHashSet<>();
-    /** Waypoints its builder built (the mod's colony waypoints): recorded, for citizens' long walks later. Saved. */
+    /** Waypoints its builder built (the mod's colony waypoints): citizens walk by them on long walks (Colonist.goBeside). Saved. */
     public final java.util.Set<Block> waypoints = new java.util.LinkedHashSet<>();
     /**
      * Queued work orders and builds a player assigned to a Builder's Hut, by that hut (the mod's claimed work orders):
@@ -1096,6 +1096,7 @@ public final class Colony {
             if (job != null && job.arrived(c)) continue;
             c.pace = walking; // for its next tick's walk; working sets its job's pace below
             c.climbsVines = vines;
+            c.waypoints = waypoints;
             if (colonyTick % 20 == 0) c.maxAir(air);
             if (colonyTick % 20 == 0) { // the mod's gatherXp, every 20 ticks: the jobless take orbs too, but learn nothing from them
                 double xp = c.gatherOrbs();

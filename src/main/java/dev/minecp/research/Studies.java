@@ -365,6 +365,19 @@ public final class Studies {
     }
 
     /**
+     * One step of a random research in progress (a researcher's offline catch-up, the mod's study with mana).
+     * @return false if none is in progress.
+     */
+    public boolean stepRandom() {
+        var on = inProgress();
+        if (on.isEmpty()) return false;
+        Research r = on.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(on.size()));
+        Entry e = started.get(r.id());
+        if (++e.progress >= ResearchTree.steps(r)) finish(r, e);
+        return true;
+    }
+
+    /**
      * The hidden Unlockables branch (the sifter's meshes): each research there starts and finishes by itself once its
      * parent is done and its huts are built (the mod's autostart and instant). Ours: checked each colony tick, where the
      * mod checks when a building is upgraded.

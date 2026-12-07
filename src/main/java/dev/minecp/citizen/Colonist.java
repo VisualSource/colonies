@@ -135,6 +135,7 @@ public final class Colonist {
     public double health = MAX_HEALTH;               // saved with the colony
     public double pace = 1;                          // walking speed multiplier (research, a running undertaker); the colony sets it each tick
     public boolean climbsVines;                      // vines are ladders to it (research); the colony sets it each tick
+    public java.util.Collection<Block> waypoints = List.of(); // its colony's waypoints, for long walks; the colony sets it each tick
     public int leisureTime;                          // ticks of free time left (the mod's leisureTime, Leisure); saved
     public int hurtTicks;   // ticks since a mob or player last hurt it are still counted down: no healing meanwhile
     public int fleeTicks;   // running away: no work until it runs out
@@ -1006,9 +1007,38 @@ public final class Colonist {
      * leads and goes on from there; it teleports only when no path gets it any closer.
      */
     public void goBeside(Block block) {
+        Block via = legs == null || mount != null ? null : proxy(block);
+        if (via != null && walk(via.getLocation().add(0.5, 0, 0.5))) return;
         if (walkBeside(block) != null) return;
         if (approach(block.getLocation().toCenterLocation(), Double.MAX_VALUE)) return;
         teleportNear(block);
+    }
+
+    private static final double DIRECT_PATH = 400; // MIN_RANGE_FOR_DIRECT_PATH, squared: nearer than 20 blocks it walks straight there
+    private static final double NEXT_PROXY = 25;   // MIN_DISTANCE, squared: within 5 blocks of a waypoint it heads past it
+
+    /** The waypoint to walk to first on the way to {@code target}, or null to walk straight there (the mod's walk-to proxy). */
+    private Block proxy(Block target) {
+        if (waypoints.isEmpty()) return null;
+        org.bukkit.util.Vector best = proxy(waypoints.stream().filter(b -> b.getWorld().equals(target.getWorld())).map(Block::getLocation).map(Location::toVector).toList(),
+                legs.getLocation().getBlock().getLocation().toVector(), target.getLocation().toVector());
+        return best == null ? null : target.getWorld().getBlockAt(best.getBlockX(), best.getBlockY(), best.getBlockZ());
+    }
+
+    /**
+     * The mod's getProxy, from where it stands: the waypoint that weighs least by (distance to it)² + 2 × distance on to the
+     * target (both squared), among those more than 5 blocks off, nearer than the target, and leaving well under the way
+     * there (× 1.5). Picked afresh at each waypoint, which gives the mod's chain, as each pick must close in on the target.
+     */
+    static org.bukkit.util.Vector proxy(List<org.bukkit.util.Vector> waypoints, org.bukkit.util.Vector from, org.bukkit.util.Vector target) {
+        double toTarget = from.distanceSquared(target), weight = Double.MAX_VALUE;
+        if (toTarget <= DIRECT_PATH) return null;
+        org.bukkit.util.Vector best = null;
+        for (org.bukkit.util.Vector p : waypoints) {
+            double near = from.distanceSquared(p), on = p.distanceSquared(target), wt = near * near + on + on;
+            if (wt < weight && on * 1.5 < toTarget && near > NEXT_PROXY && near < toTarget) { best = p; weight = wt; }
+        }
+        return best;
     }
 
     /** Starving citizens walk slowly, as in the mod. */

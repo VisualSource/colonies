@@ -8,17 +8,14 @@ An inventory of what is still different from MineColonies, built on 2026-12-04 f
 
 Size: **S** is under an hour or so, **M** is a day or less, **L** is more. Where: the entry in `docs/parity.md` (by name; line numbers moved as it grew).
 
-Not listed: what is decided as not planned (quests, the scan tool, the mod's crops and foods, plate and pirate armour, the Santa hat, the adventure token, the Ancient Tome glinting only on raid nights, huts' statistics pages, the mod's own sounds such as the off-to-bed voice and the alchemist's, "great food", which needs the mod's foods, and re-reading recipes on `/minecraft:reload`: restart after changing data-pack recipes), and differences that only exist because a vanilla client can't show something (custom blocks, screens, models).
+Not listed: what is decided as not planned (quests, the scan tool, the mod's crops and foods, plate and pirate armour, the Santa hat, the adventure token, the Ancient Tome glinting only on raid nights, huts' statistics pages, the mod's own sounds such as the off-to-bed voice and the alchemist's, "great food", which needs the mod's foods, re-reading recipes on `/minecraft:reload` (restart after changing data-pack recipes), crafter recipes from data packs (ours are written into the plugin, all the mod's with vanilla results), the decoration controller's level going up with its blocks (ours is a marker the builder doesn't place, so it goes up when the build is done), saving florist compost on the ground (the mod doesn't either), and the waypoint block's item (placed by a player it does nothing in the mod)), and differences that only exist because a vanilla client can't show something (custom blocks, screens, models).
 
 ## Missing features
 
 | Gap | Where | Size |
 |---|---|---|
-| **Crafter recipes from data packs**: the mod reads `crafterrecipes` from data packs, so servers can add their own. Ours are written into the plugin (all the mod's with vanilla results are in) | Crafters | M |
 | **Special crafting types** other than brewing (the mod's custom crafter types) | Crafters | M |
 | **Research effects that do nothing yet**: Rails (citizens riding minecarts), Assistant Hammers, Knowledge of the End's chorus bread | Research | M each |
-| **Offline research catch-up** (University level 3+, from researcher "mana") | Research | M |
-| **Waypoints**: citizens using them on long walks, and the block's item and recipe | Waypoint | M |
 | **Raids**: sky raiders (off by default in the mod), waypoints from a path the raiders found | Raids | M each |
 | **Colony map**: buildings with how full they are | Colony map | M |
 | **Stable**: the mod's horse pathing rules (gates, turning), getting off before ladders, the shield against projectiles with research | Stable | M |
@@ -34,7 +31,6 @@ From the "Ours:" notes in parity.md. Each is a small rule where we picked someth
 | Herders and academies look around the hut block | The whole building | Animal herders, Archery and Combat Academy | S (with the above) |
 | Plantation fields are assigned by switches in its settings | Players assign fields from a list | Plantation | M |
 | A simpler stuck-raider schedule | Its escalating levels (written up in parity) | Raids | M |
-| The decoration controller's level goes up when the build is done | With its blocks (looked at 2026-12-04: ours is a marker, not a block the builder places, so it has no step to tie to; left as is) | Decoration controller | S |
 
 ## Shortcuts in the code
 
@@ -43,7 +39,6 @@ The remaining `shortcut:` comments: state a restart loses, and performance limit
 | What | File | Size |
 |---|---|---|
 | Contested building claims after a restart go by founding date | `colony/ClaimMap.java` | S |
-| Florist compost on the ground isn't saved (the mod's isn't either) | `job/Florist.java` | S |
 | Water and lava in tunnels are removed, not walled off | `job/Miner.java` | S |
 | The Nether tree search reads up to 48 blocks a column | `job/Lumberjack.java` | S |
 | Crafting tasks can fill a crafter's inventory | `job/Crafter.java` | S |

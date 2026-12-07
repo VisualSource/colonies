@@ -96,6 +96,7 @@ public final class ColonyStore {
         colony.raids.save(s.createSection("raids"));
         if (colony.attackers.away > 0) s.set("away", colony.attackers.away);
         if (colony.mercenaries.hiredAt != 0) s.set("mercenaries-hired", colony.mercenaries.hiredAt);
+        s.set("last-online", System.currentTimeMillis()); // for the researchers' catch-up after downtime
         s.set("free-blocks", colony.freeBlocks.stream().map(Material::name).toList());
         s.set("free-positions", colony.freePositions.stream().map(ColonyStore::spot).toList());
         s.set("waypoints", colony.waypoints.stream().map(ColonyStore::spot).toList());
@@ -319,6 +320,9 @@ public final class ColonyStore {
         colony.assignHomes();
         colony.assignJobs();
         colony.reindexWorkers(); // the jobs' workers are read after the citizens
+        long last = s.getLong("last-online"); // absent before 1.4.0: no catch-up the first time
+        if (last > 0) for (var j : colony.jobs)
+            if (j instanceof dev.minecp.job.Researcher r && colony.worker(r) instanceof dev.minecp.citizen.Colonist w) r.offline(System.currentTimeMillis() - last, w);
         return colony;
     }
 

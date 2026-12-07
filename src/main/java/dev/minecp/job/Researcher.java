@@ -27,9 +27,15 @@ public final class Researcher extends Job {
         return true;
     }
     static final int STUDY_DELAY = 1200;
+    // The mod's offline catch-up (JobResearch.processOfflineTime): from University level 3, after more than an hour away.
+    private static final int OFFLINE_LEVEL = 3;
+    private static final long OFFLINE_MIN_MS = 60L * 60 * 1000;   // ONE_HOUR_IN_MILLIS
+    private static final int MANA_PER_LEVEL = 4 * 60 * 60 / 100;  // MANA_PER_SECOND: seconds of mana a Mana level holds (4 h at 99)
+    private static final int TICKRATE_PER_SECOND = 500 / 20;      // MAX_TICKRATE / TICKS_SECOND: the units mana is kept in
 
     private Block shelf;
     private int studying;
+    private int mana; // studies left that move a research one more step (the mod's currentMana); saved
 
     public Researcher(Hut hut, Colony colony) {
         super(hut, colony);
@@ -41,7 +47,8 @@ public final class Researcher extends Job {
         int here = c.research.researchers(hut);
         return List.of(Component.text(hut.level == 0 ? "The researcher starts once level 1 is built."
                 : on.isEmpty() ? "Nothing to study: start a research." : here + " researcher" + (here == 1 ? "" : "s") + " here, each moving one research on ("
-                + hut.level + " at this level).", NamedTextColor.GRAY));
+                + hut.level + " at this level)." + (mana > 0 ? " Catching up for the time the server was down: " + mana + " studies speed a research up." : ""),
+                NamedTextColor.GRAY));
     }
 
     @Override
@@ -64,9 +71,40 @@ public final class Researcher extends Job {
         w.swing();
         shelf.getWorld().playSound(shelf.getLocation().toCenterLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.25f, 1.5f);
         experience(w, 2); // the mod's XP_PER_STUDYPOS
+        if (mana > 0 && colony.research.stepRandom()) mana--; // the mod's: one extra step of a random research in progress
         shelf = null;
         studying = 0;
         cooldown = STUDY_DELAY;
+    }
+
+    /**
+     * The server was down {@code awayMs} (the mod: the colony wasn't loaded): after more than an hour, at a University of
+     * level 3 or more, it stores (seconds / 100) × its Knowledge, on top of what it had, up to 144 seconds a Mana level,
+     * as the mod's processOfflineTime (its units of 25 kept). Ours: only downtime counts, as our colonies tick whenever
+     * the server runs.
+     */
+    public void offline(long awayMs, Colonist w) {
+        if (awayMs <= OFFLINE_MIN_MS || hut.level < OFFLINE_LEVEL) return;
+        mana = mana(mana, awayMs, w.skills.level(dev.minecp.citizen.Skills.Skill.MANA), w.skills.level(dev.minecp.citizen.Skills.Skill.KNOWLEDGE));
+    }
+
+    /** The mod's sum: what it had and what the time away gives, capped by its Mana level. */
+    static int mana(int had, long awayMs, int manaLevel, int knowledge) {
+        long max = (long) MANA_PER_LEVEL * manaLevel;
+        long gained = (awayMs / 1000 / 100) * knowledge;
+        return (int) (Math.min(gained + (long) had * TICKRATE_PER_SECOND, max) / TICKRATE_PER_SECOND);
+    }
+
+    @Override
+    public void save(org.bukkit.configuration.ConfigurationSection s, Colony c) {
+        super.save(s, c);
+        if (mana > 0) s.set("mana", mana);
+    }
+
+    @Override
+    public void load(org.bukkit.configuration.ConfigurationSection s, Colony c) {
+        super.load(s, c);
+        mana = s.getInt("mana");
     }
 
     /** A bookshelf of its building (its blueprint's, still there; the mod registers them as built), or the hut block if it has none (the mod's getRandomBookShelf). */
