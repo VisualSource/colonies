@@ -158,6 +158,7 @@ public final class Items implements Listener {
         ship.shape("B B", "BBB");
         ship.setIngredient('B', RecipeChoice.exactChoice(Tag.ITEMS_BOATS.getValues().stream().map(ItemStack::new).toList()));
         add(ship);
+        add(dev.minecp.job.Compost.dirtRecipe(key("composted_dirt"))); // MineColonies' composted dirt: 8 dirt around a compost
     }
 
     /**

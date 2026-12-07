@@ -58,6 +58,7 @@ public final class Claims {
         int cx = c.center.getX() >> 4, cz = c.center.getZ() >> 4, x = x(key), z = z(key);
         if (!near(x, z, cx, cz)) return out;
         for (Hut h : c.huts) {
+            if (!claims(h)) continue;
             int r = c.claimRadius(h), hx = h.block.getX() >> 4, hz = h.block.getZ() >> 4;
             int[] box = c.footprint(h);
             boolean inBox = false;
@@ -67,12 +68,18 @@ public final class Claims {
         return out;
     }
 
+    /** Whether a hut claims chunks: not a barracks tower before it is built, as the mod's onPlacement skips buildings with a parent. */
+    private static boolean claims(Hut h) {
+        return h.type != Hut.Type.BARRACKS_TOWER || h.level > 0;
+    }
+
     /** All the chunks {@code c} claims, as {@link #key} values in its town hall's world. */
     static Set<Long> of(Colony c) {
         Set<Long> out = core(c);
         out.addAll(c.claimsAdded); // ours: anywhere in its world, as the mod's claim command doesn't check the distance
         int cx = c.center.getX() >> 4, cz = c.center.getZ() >> 4;
         for (Hut h : c.huts) {
+            if (!claims(h)) continue;
             square(out, h.block.getX() >> 4, h.block.getZ() >> 4, c.claimRadius(h), cx, cz);
             int[] box = c.footprint(h); // the building as built, or null
             if (box != null) for (long k : chunks(box)) if (near(x(k), z(k), cx, cz)) out.add(k);

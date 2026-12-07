@@ -170,7 +170,7 @@ public final class Menus {
         if (h.type == Hut.Type.UNIVERSITY && h.level > 0) buttons.add(button("Research", p, c, h, player -> research.branches(player, c, h)));
         if (job instanceof dev.minecp.job.Composter cp && h.level > 0)
             buttons.add(button("Compost list (" + cp.list.size() + ")", p, c, h, player -> itemList(player, c, h, "compost list",
-                    "It asks for these and composts them. How much one fills a barrel of 64: rich foods 8, most plants and foods 4, "
+                    "It asks for these and composts them. How much one fills a barrel of 64: rich foods, podzol and composted dirt 8, most plants and foods 4, "
                             + "seeds, saplings and poor foods 2.", cp.list, i -> dev.minecp.job.Compost.strength(i) > 0,
                     dev.minecp.job.Compost::label, "doesn't compost.")));
         java.util.Set<Material> fuel = job instanceof dev.minecp.job.Cook ck ? ck.fuel

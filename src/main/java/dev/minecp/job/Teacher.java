@@ -147,8 +147,8 @@ public final class Teacher extends Job {
     }
 
     /**
-     * The teacher (the mod's EntityAIWorkTeacher): it keeps paper, picks a pupil sitting in class, stays with it for a
-     * while, gives it a paper if it has none, and teaches it intelligence: 1.5 x (1 + its own intelligence / 10) x
+     * The teacher (the mod's EntityAIWorkTeacher): it keeps paper, picks a pupil sitting in class, sits down beside it
+     * for a while, gives it a paper if it has none, and teaches it intelligence: 1.5 x (1 + its own intelligence / 10) x
      * (1 + its knowledge / 10), more with research.
      */
     @Override
@@ -160,13 +160,14 @@ public final class Teacher extends Job {
         }
         if (w.isMoving() || --cooldown > 0) return;
         cooldown = 20;
-        if (has(Teacher::isPaper) == 0 && inChest(Teacher::isPaper) > 0) {
+        if (w.seat() == null && has(Teacher::isPaper) == 0 && inChest(Teacher::isPaper) > 0) { // not mid-lesson
             if (!atHut(w)) { w.setStatus("Teacher: getting paper"); goToHut(w); return; }
             fetch(Teacher::isPaper, PAPER_ASKED);
         }
         List<Colonist> in = myPupils();
         if (teaching != null && (!in.contains(teaching) || !seat(teaching, pupils.get(teaching.id)))) teaching = null;
         if (teaching == null) {
+            w.standUp(); // its pupil got up or left: the lesson is off, as the mod's
             List<Colonist> sitting = in.stream().filter(c -> pupils.containsKey(c.id) && seat(c, pupils.get(c.id))).toList();
             if (sitting.isEmpty()) {
                 note = in.isEmpty() ? "No children to teach." : null;
@@ -184,7 +185,9 @@ public final class Teacher extends Job {
             w.goBeside(teaching.location().getBlock());
             return;
         }
+        if (w.seat() == null) w.sitOn(w.location().getBlock()); // the mod's: it sits down where it stands, beside the pupil
         if (--teachLeft > 0) return;
+        w.standUp();
         Inventory theirs = teaching.inventory(colony.inventorySlots());
         if (paper(teaching) == 0 && theirs.firstEmpty() >= 0 && use(Teacher::isPaper, 1) > 0) theirs.addItem(new ItemStack(Material.PAPER)); // never into a full inventory
         double xp = LESSON_XP * (1 + w.skills.level(Skill.INTELLIGENCE) / 10.0) * (1 + colony.research.effect(Effects.TEACHING)) * (1 + skill(0) / 10.0);
