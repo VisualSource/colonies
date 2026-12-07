@@ -49,7 +49,24 @@ import java.util.UUID;
 public final class Flags implements Listener {
     private static final int BANNER = 0, DYE = 1, PATTERN = 2, RESULT = 3; // a loom's slots
 
-    private record Design(Colony colony, Hut townHall, LoomView view) {}
+    /**
+     * One player's loom. {@code layer} is the pattern picked to change (the mod's activeLayer), -1 for a new one at the
+     * end; while picked it is lifted off the shown banner ({@code lifted}), so the loom (6 patterns at most) has room for
+     * its replacement, and put back if none is taken.
+     */
+    private static final class Design {
+        final Colony colony;
+        final Hut townHall;
+        final LoomView view;
+        int layer = -1;
+        Pattern lifted;
+
+        Design(Colony colony, Hut townHall, LoomView view) {
+            this.colony = colony;
+            this.townHall = townHall;
+            this.view = view;
+        }
+    }
 
     private final MineCP plugin;
     private final Map<UUID, Design> designing = new HashMap<>();
@@ -64,10 +81,11 @@ public final class Flags implements Listener {
         LoomView view = MenuType.LOOM.builder().title(Component.text("Flag of " + c.name)).checkReachable(false).build(p);
         p.openInventory(view);
         if (!p.getOpenInventory().getTopInventory().equals(view.getTopInventory())) return; // another plugin refused it
-        designing.put(p.getUniqueId(), new Design(c, townHall, view));
+        Design d = new Design(c, townHall, view);
+        designing.put(p.getUniqueId(), d);
         Inventory loom = view.getTopInventory();
         ItemStack flag = c.flag.banner();
-        loom.setItem(BANNER, shown(flag));
+        show(loom, d, Flag.base(flag), Flag.patterns(flag));
         loom.setItem(DYE, dye(Flag.base(flag) == DyeColor.BLACK ? DyeColor.WHITE : DyeColor.BLACK)); // the mod's first colour
     }
 
@@ -80,13 +98,27 @@ public final class Flags implements Listener {
         Inventory loom = d.view.getTopInventory();
         ItemStack banner = loom.getItem(BANNER);
         if (banner == null) return;
-        List<Pattern> patterns = Flag.patterns(banner);
+        List<Pattern> patterns = full(d, banner);
+        DyeColor base = Flag.base(banner);
         switch (e.getRawSlot()) {
             case BANNER -> {
-                if (e.getClick().isShiftClick()) loom.setItem(BANNER, shown(d.colony.flag.banner()));
-                else if (e.getClick() == ClickType.DROP && !patterns.isEmpty())
-                    loom.setItem(BANNER, shown(Flag.banner(Flag.base(banner), patterns.subList(0, patterns.size() - 1))));
-                else if (step != 0) loom.setItem(BANNER, shown(Flag.banner(next(List.of(DyeColor.values()), Flag.base(banner), step), patterns)));
+                if (e.getClick() == ClickType.NUMBER_KEY) { // the mod's layer buttons: pick a pattern to change, or a new one after the last
+                    int n = e.getHotbarButton(); // 0 for key 1
+                    pick(d, patterns, n < patterns.size() ? n : -1);
+                    show(loom, d, base, patterns);
+                    if (d.layer >= 0) loom.setItem(DYE, dye(patterns.get(d.layer).getColor())); // as the mod selects that layer's colour
+                    return;
+                }
+                if (e.getClick().isShiftClick()) {
+                    ItemStack was = d.colony.flag.banner();
+                    pick(d, patterns, -1);
+                    show(loom, d, Flag.base(was), Flag.patterns(was));
+                } else if (e.getClick() == ClickType.DROP && !patterns.isEmpty()) { // the mod's remove button: the picked pattern, else the last
+                    List<Pattern> left = new ArrayList<>(patterns);
+                    left.remove(d.layer >= 0 ? d.layer : left.size() - 1);
+                    pick(d, left, -1);
+                    show(loom, d, base, left);
+                } else if (step != 0) show(loom, d, next(List.of(DyeColor.values()), base, step), patterns);
             }
             case DYE -> {
                 ItemStack dye = loom.getItem(DYE);
@@ -102,7 +134,12 @@ public final class Flags implements Listener {
             case RESULT -> {
                 ItemStack made = loom.getItem(RESULT);
                 if (made == null || made.isEmpty()) return;
-                loom.setItem(BANNER, shown(Flag.banner(Flag.base(made), Flag.patterns(made))));
+                Pattern added = Flag.patterns(made).getLast(); // the loom adds its pattern at the end
+                List<Pattern> now = new ArrayList<>(patterns);
+                if (d.layer >= 0) now.set(d.layer, added); // the mod's setLayer: in place of the picked one
+                else now.add(added);
+                pick(d, now, -1);
+                show(loom, d, Flag.base(made), now);
                 Player p = (Player) e.getWhoClicked();
                 p.playSound(p.getLocation(), Sound.UI_LOOM_TAKE_RESULT, SoundCategory.BLOCKS, 1, 1);
             }
@@ -129,7 +166,8 @@ public final class Flags implements Listener {
         Design d = designing.remove(p.getUniqueId());
         if (d == null) return null;
         Inventory loom = d.view.getTopInventory();
-        ItemStack banner = loom.getItem(BANNER);
+        ItemStack shownBanner = loom.getItem(BANNER);
+        ItemStack banner = shownBanner == null ? null : Flag.banner(Flag.base(shownBanner), full(d, shownBanner)); // a lifted pattern goes back
         for (int slot : new int[]{BANNER, DYE, PATTERN, RESULT}) loom.setItem(slot, null);
         if (banner == null || !d.colony.huts.contains(d.townHall)) return d;
         if (!d.colony.permissions.has(p, Action.MANAGE_HUTS)) { plugin.protection.deny(p, d.colony, Action.MANAGE_HUTS); return d; }
@@ -164,9 +202,31 @@ public final class Flags implements Listener {
         return all.get(Math.floorMod(all.indexOf(now) + step, all.size()));
     }
 
-    private static ItemStack shown(ItemStack banner) {
-        return labelled(banner, "The flag", "Pick a pattern and take the result to add it",
-                "Right slot below: special patterns", "Left or right-click: the base colour", "Drop key: take the last pattern off",
+    /** The design's patterns: the shown banner's, with the picked one put back in its place. */
+    private static List<Pattern> full(Design d, ItemStack banner) {
+        List<Pattern> all = new ArrayList<>(Flag.patterns(banner));
+        if (d.lifted != null) all.add(Math.min(d.layer, all.size()), d.lifted);
+        return all;
+    }
+
+    /** Picks pattern {@code layer} of {@code patterns} to change (-1: none, a new one goes at the end). */
+    private static void pick(Design d, List<Pattern> patterns, int layer) {
+        d.layer = layer;
+        d.lifted = layer >= 0 ? patterns.get(layer) : null;
+    }
+
+    /** Shows the design in the loom, the picked pattern lifted off. */
+    private static void show(Inventory loom, Design d, DyeColor base, List<Pattern> patterns) {
+        List<Pattern> rest = new ArrayList<>(patterns);
+        if (d.layer >= 0) rest.remove(d.layer);
+        loom.setItem(BANNER, shown(Flag.banner(base, rest), d.layer, patterns.size()));
+    }
+
+    private static ItemStack shown(ItemStack banner, int layer, int n) {
+        return labelled(banner, "The flag", layer >= 0 ? "Changing pattern " + (layer + 1) + " of " + n + ": lifted off until you take its new look"
+                : "Pick a pattern and take the result to add it",
+                "Number keys 1-6: pick a pattern to change (past the last: add one)", "Right slot below: special patterns",
+                "Left or right-click: the base colour", "Drop key: take the picked pattern off (else the last)",
                 "Shift-click: the flag as it was", "Close to keep it");
     }
 
@@ -187,6 +247,25 @@ public final class Flags implements Listener {
     }
 
     // ---- colony banners --------------------------------------------------------------------------------------------
+
+    /**
+     * Right-clicking a banner with Colony Banners copies its design onto them (the mod's ItemColonyFlagBanner.useOn): a
+     * banner placed from them shows it until a colony owns the ground, then that colony's flag, as the mod's.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onCopy(org.bukkit.event.player.PlayerInteractEvent e) {
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        ItemStack held = e.getItem();
+        Block b = e.getClickedBlock();
+        if (!Flag.is(held) || b == null || !(b.getState(false) instanceof Banner banner)) return;
+        e.setCancelled(true);
+        List<Pattern> design = new ArrayList<>();
+        DyeColor base = banner.getBaseColor(); // a colony banner's block is white, its base a pattern already
+        if (base != DyeColor.WHITE) design.add(new Pattern(base, org.bukkit.block.banner.PatternType.BASE));
+        design.addAll(banner.getPatterns());
+        held.editMeta(org.bukkit.inventory.meta.BannerMeta.class, m -> m.setPatterns(design));
+        e.getPlayer().sendMessage(Component.text("Copied the banner's design onto the Colony Banner.", NamedTextColor.GREEN));
+    }
 
     /** A placed one belongs to the colony it stands in, else the player's own (the mod's setPlacedBy). */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

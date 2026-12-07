@@ -150,6 +150,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, () -> colonies.values().forEach(Colony::tape), 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, this::saveAll, AUTOSAVE_TICKS, AUTOSAVE_TICKS);
         getServer().getScheduler().runTaskTimer(this, this::borderTitles, 10L, 10L);
+        getServer().getScheduler().runTaskTimer(this, this::itemCounts, 40L, 40L); // the mod's decorators update every 40 ticks
         if (dev.minecp.colony.Attackers.pvp) getServer().getScheduler().runTaskTimer(this, this::guardsAbroad, 10L, 10L);
         getServer().getPluginManager().registerEvents(slowBreaking, this);
         getServer().getScheduler().runTaskTimer(this, slowBreaking::tick, 1L, 1L);
@@ -576,6 +577,33 @@ public final class MineCP extends JavaPlugin implements Listener {
         else menus.resourceScroll(p, c, items.scrollHut(held));
     }
 
+    /**
+     * Each online player's clipboards and colony maps show their counts (the mod's decorators): a clipboard every request
+     * waiting for a player (postbox stock too, whatever its toggle, as the mod's), a colony map the citizens with an important or blocking line.
+     */
+    private void itemCounts() {
+        for (Player p : getServer().getOnlinePlayers()) {
+            var inv = p.getInventory();
+            for (int slot = 0; slot < inv.getSize(); slot++) {
+                ItemStack i = inv.getItem(slot);
+                if (i == null) continue;
+                boolean changed;
+                if (items.isClipboard(i)) {
+                    Colony c = colony(items.boundTo(i));
+                    changed = items.showCount(i, "Clipboard", c == null ? 0 : (int) c.requests.all().stream()
+                            .filter(r -> r.state == dev.minecp.logistics.Requests.State.WAITING).count());
+                } else if (items.isColonyMap(i) && i.getItemMeta() instanceof org.bukkit.inventory.meta.MapMeta mm && mm.hasMapId()) {
+                    int id = mm.getMapId();
+                    Colony c = colonies.values().stream().filter(o -> o.mapIds[0] == id || o.mapIds[1] == id).findFirst().orElse(null);
+                    long now = p.getWorld().getGameTime();
+                    changed = items.showCount(i, "Colony Map", c == null ? 0 : (int) c.colonists.stream()
+                            .filter(x -> { var top = x.chat.top(now); return top != null && top.compareTo(dev.minecp.citizen.Chat.Priority.IMPORTANT) >= 0; }).count());
+                } else continue;
+                if (changed) inv.setItem(slot, i);
+            }
+        }
+    }
+
     /** Right-click a citizen for its menu (the mod's citizen window), or a visitor to recruit it. */
     @EventHandler
     public void onClickCitizen(org.bukkit.event.player.PlayerInteractEntityEvent e) {
@@ -591,6 +619,9 @@ public final class MineCP extends JavaPlugin implements Listener {
             if (w != null && !p.isSneaking() && c.sickness.interact(p, w, p.getInventory().getItemInMainHand())) return;
             // food is eaten at once (a child takes only a cookie), as the mod's; sneak to open the menu instead
             if (w != null && !p.isSneaking() && dev.minecp.citizen.Meal.fedBy(p, c, w, p.getInventory().getItemInMainHand())) return;
+            if (w != null && !p.isSneaking() && dev.minecp.citizen.Meal.givenBy(p, w, p.getInventory().getItemInMainHand())) return;
+            // a visitor eats what it's given and stays longer, as the mod's; sneak to open its window instead
+            if (v != null && !p.isSneaking() && c.visitors.feed(p, v, p.getInventory().getItemInMainHand())) return;
             (w != null ? w : v.colonist).talkTo(p);
             if (w != null) menus.talk(p, c, w); // what it has to say first, then its menu
             else menus.visitor(p, c, v);

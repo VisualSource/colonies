@@ -21,16 +21,11 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 | **Offline research catch-up** (University level 3+, from researcher "mana") | Research | M |
 | **Waypoints**: citizens using them on long walks, and the block's item and recipe | Waypoint | M |
 | **Raids**: sky raiders (off by default in the mod), waypoints from a path the raiders found, raiders coming back after they unload | Raids | M each |
-| **Permissions**: the map and explosion actions, and denial messages to the owner | Permissions | S |
-| **Colony map**: buildings with how full they are, citizens waiting for a reply | Colony map | M |
-| **Supply camp**: the story screen before the first placement, free deployers in vanilla loot chests | Supply camp | S each |
-| **Colony flag**: changing a pattern below the last one, copying another banner's patterns onto the item | Colony flag | S |
+| **Colony map**: buildings with how full they are | Colony map | M |
 | **Stable**: the mod's horse pathing rules (gates, turning), getting off before ladders, the shield against projectiles with research | Stable | M |
 | **Stable**: training llamas and camels too, and a player's own horses (ours takes only unowned horses) | Stable | S |
-| **Sickness**: the citizen's other food interactions (feeding it, books for children, cactus) | Sickness and the Hospital | S |
 | **Happiness**: "great food" (needs the mod's tier-3 foods, so blocked while foods are skipped) | Happiness | blocked |
 | **Families**: parents and siblings aren't kept, so a new child's parents are two citizens at random and only housemates mourn | Citizens, Mourning | M |
-| **Tool outlines while held**: the guard scepter's patrol points, the Hive Tool's hives | Guard scepter, Scepters | S each |
 
 ## Messages, sounds and statistics
 
@@ -38,7 +33,6 @@ All **S**:
 - Composted dirt as an input (Composter's Hut).
 - The off-to-bed sound, one of the mod's own voice sounds (Day/night routine).
 - The alchemist's sounds (Alchemist).
-- The plantation field block's window (Plantation field).
 - Statistics pages: quarry, school, barracks, archery and combat academy, stable, hospital (Quarrier, School and Library, Barracks, Archery and Combat Academy, Stable, Sickness and the Hospital). The mod has a stats module on most huts; ours has none.
 
 ## Differences we could close

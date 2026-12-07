@@ -93,6 +93,11 @@ public final class Plantation extends Crafter {
         final int minHeight, maxHeight; // harvested once this long; with a maximum, by chance: its length / the maximum
         final String research;
 
+        /** What it plants and asks for. */
+        public Material item() {
+            return item;
+        }
+
         Kind(String field, String tag, Shape shape, Material item, Material planted, Material body, int minHeight, int maxHeight, String research) {
             this.field = field;
             this.tag = tag;

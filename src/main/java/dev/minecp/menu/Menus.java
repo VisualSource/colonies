@@ -716,11 +716,17 @@ public final class Menus {
 
     /**
      * Right-click: what it has to say, the most urgent line first, with the mod's four answers (its WindowInteraction);
-     * each answer hides that line and shows the next, and "Skip the chit-chat" or the last line leads to its menu.
+     * each answer hides that line and shows the next (chit-chat only first, as the mod skips it after), and "Skip the
+     * chit-chat" or the last line leads to its menu.
      */
     public void talk(Player p, Colony c, Colonist x) {
+        talk(p, c, x, true);
+    }
+
+    private void talk(Player p, Colony c, Colonist x, boolean first) {
         long now = x.location().getWorld().getGameTime();
-        List<dev.minecp.citizen.Chat.Line> lines = x.chat.visible(now);
+        List<dev.minecp.citizen.Chat.Line> lines = new ArrayList<>(x.chat.visible(now));
+        if (!first) lines.removeIf(l -> l.priority == dev.minecp.citizen.Chat.Priority.CHITCHAT);
         if (lines.isEmpty()) { citizen(p, c, x); return; }
         var line = lines.getFirst();
         List<ActionButton> buttons = new ArrayList<>();
@@ -730,7 +736,7 @@ public final class Menus {
                 x.chat.answer(line.text, a, t);
                 x.heard(t);
                 if (a == dev.minecp.citizen.Chat.Answer.SKIP) citizen(player, c, x);
-                else talk(player, c, x);
+                else talk(player, c, x, false);
             }));
         Dialogs.show(p, x.name, List.of(text(Component.text(x.name + ": " + line.text))), List.of(), buttons, 1);
     }
@@ -1184,8 +1190,19 @@ public final class Menus {
         buttons.add(button("What each rank may do", p, c, townHall, Action.EDIT_PERMISSIONS, player -> ranks(player, c, townHall)));
         buttons.add(button("Permission Tool", p, c, townHall, Action.EDIT_PERMISSIONS, player -> plugin.scepters.give(player, dev.minecp.Scepters.Kind.PERMISSION, c, townHall)));
         buttons.add(button("Free to use (" + (c.freeBlocks.size() + c.freePositions.size()) + ")", p, c, townHall, Action.EDIT_PERMISSIONS, player -> freeToUse(player, c, townHall)));
+        buttons.add(button("Refused (" + c.permissions.refusals().size() + ")", p, c, townHall, Action.EDIT_PERMISSIONS, player -> refusals(player, c, townHall)));
         buttons.add(button("Back", p, c, townHall, player -> hut(player, c, townHall)));
         Dialogs.show(p, "Permissions", body, List.of(), buttons, 1);
+    }
+
+    /** The mod's permission events: who was refused what and where, newest first, until a restart. */
+    private void refusals(Player p, Colony c, Hut townHall) {
+        List<DialogBody> body = new ArrayList<>();
+        var all = c.permissions.refusals();
+        if (all.isEmpty()) body.add(text(Component.text("Nobody has been refused anything here.", NamedTextColor.GRAY)));
+        for (var r : all) body.add(text(Component.text(r.name() + ": " + (r.action() == null ? "explosion" : r.action().label.toLowerCase())
+                + " at " + r.at().getX() + " " + r.at().getY() + " " + r.at().getZ())));
+        Dialogs.show(p, "Refused", body, List.of(), List.of(button("Back", p, c, townHall, player -> permissions(player, c, townHall))), 1);
     }
 
     private static final List<Rank> MEMBER_RANKS = List.of(Rank.OFFICER, Rank.FRIEND, Rank.HOSTILE);

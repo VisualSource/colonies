@@ -124,8 +124,16 @@ public final class Colony {
     private static boolean near(Builder b, Hut hut) {
         return b.hut.block.getWorld() == hut.block.getWorld() && b.hut.block.getLocation().distanceSquared(hut.block.getLocation()) <= BUILDER_RANGE_SQ;
     }
-    /** A plantation field (the mod's PlantationField): its field block (its building's hut block for its own plots), its kind, and its plots. */
-    public record PlantField(Block block, dev.minecp.job.Plantation.Kind kind, List<Block> plots) {}
+    /**
+     * A plantation field (the mod's PlantationField): its field block (its building's hut block for its own plots), its
+     * kind, its plots, and the build it came with, to repair it from its field block (null for a hut's own plots, and
+     * for fields saved before 1.4.0).
+     */
+    public record PlantField(Block block, dev.minecp.job.Plantation.Kind kind, List<Block> plots, Decoration built) {
+        public PlantField(Block block, dev.minecp.job.Plantation.Kind kind, List<Block> plots) {
+            this(block, kind, plots, null);
+        }
+    }
     /** The colony's plantation fields, as they were built (one per kind on a field block). Saved. */
     public final List<PlantField> plantFields = new ArrayList<>();
     /** Chunks claimed and first chunks let go with the claim command, as {@link Claims#key} values. Saved. */
@@ -826,7 +834,7 @@ public final class Colony {
             List<PlantField> planted = dev.minecp.job.Plantation.fieldsOf(order); // the mod's plantation field block, placed
             if (!planted.isEmpty()) {
                 plantFields.removeIf(f -> order.plantFields.containsKey(f.block())); // built again
-                plantFields.addAll(planted);
+                for (PlantField f : planted) plantFields.add(new PlantField(f.block(), f.kind(), f.plots(), built));
                 for (PlantField f : planted) leisure.sites.add(f.block()); // the mod's: the field block is a leisure site
                 tell("A plantation field is ready for a planter.");
             }
@@ -1174,6 +1182,14 @@ public final class Colony {
                         () -> jobOf(c) == job && requests.of(job).stream().anyMatch(o -> o.state == Requests.State.WAITING && o.label().equals(label)));
             }
         }
+        if (c.disease != null) { // the mod's EntityAISickTask lines, blocking
+            var d = c.disease;
+            String cure = c.disease.label + " and need to be cured with " + d.cureLabel() + "!";
+            c.chat.raise("I have " + cure + " Please build a Hospital (or give me the items directly).", Chat.Priority.BLOCKING,
+                    () -> c.disease == d && sickness.hospital(c) == null);
+            c.chat.raise("I'm waiting to be cured of " + cure, Chat.Priority.BLOCKING, () -> c.disease == d && sickness.hospital(c) != null);
+        }
+        happiness.complain(c);
         c.heard(world().getGameTime());
     }
 

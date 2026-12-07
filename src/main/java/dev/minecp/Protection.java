@@ -71,7 +71,7 @@ final class Protection implements Listener {
     boolean allowed(Player p, Location at, Action action) {
         Colony c = enabled ? plugin.claims.colonyAt(at) : null;
         if (c == null || may(p, c, action)) return true;
-        deny(p, c, action);
+        deny(p, c, action, at.getBlock());
         return false;
     }
 
@@ -90,6 +90,12 @@ final class Protection implements Listener {
     }
 
     void deny(Player p, Colony c, Action action) {
+        deny(p, c, action, p.getLocation().getBlock());
+    }
+
+    /** Tells {@code p} no (at most once a second) and logs it for the town hall's list. */
+    void deny(Player p, Colony c, Action action, Block at) {
+        c.permissions.refused(new dev.minecp.colony.Permissions.Refusal(p.getUniqueId(), p.getName(), action, at));
         long now = System.currentTimeMillis();
         Long last = told.get(p.getUniqueId());
         if (last != null && now - last < 1000) return;
@@ -271,15 +277,17 @@ final class Protection implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onExplode(EntityExplodeEvent e) {
-        keepColonyBlocks(e.blockList());
+        keepColonyBlocks(e.blockList(), e.getLocation().getBlock());
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onExplode(BlockExplodeEvent e) {
-        keepColonyBlocks(e.blockList());
+        keepColonyBlocks(e.blockList(), e.getBlock());
     }
 
-    private void keepColonyBlocks(List<Block> blocks) {
+    private void keepColonyBlocks(List<Block> blocks, Block at) {
+        Colony c = explosions == Explosions.NOTHING ? plugin.claims.colonyAt(at.getLocation()) : null; // the mod logs only explosions it stops
+        if (c != null) c.permissions.refused(new dev.minecp.colony.Permissions.Refusal(null, "-", null, at));
         // Hut blocks (a Town Hall not founded yet too), graves and decoration controllers always survive; the rest of the claim as config.yml says.
         blocks.removeIf(b -> plugin.colonyAt(b) != null || Founding.pendingAt(b) != null || plugin.graveColony(b) != null || DecorationController.is(b)
                 || explosions != Explosions.EVERYTHING && plugin.claims.colonyAt(b.getLocation()) != null);

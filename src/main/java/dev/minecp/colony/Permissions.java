@@ -17,6 +17,12 @@ public final class Permissions {
     /** A member: the name is kept for menus, as the player may be offline. */
     public record Member(String name, Rank rank) {}
 
+    /** A refused attempt in the colony (the mod's PermissionEvent): who (null for an explosion), what (null: an explosion), where. */
+    public record Refusal(UUID player, String name, Action action, org.bukkit.block.Block at) {}
+
+    private static final int MAX_REFUSALS = 100; // the mod's MAX_COLONY_EVENTS
+    private final java.util.LinkedList<Refusal> refusals = new java.util.LinkedList<>(); // oldest first; not saved, as the mod's
+
     private UUID owner; // null: abandoned
     private final Map<UUID, Member> members = new LinkedHashMap<>(); // everyone but the owner and neutral players
     private final Map<Rank, Set<Action>> actions = new EnumMap<>(Rank.class);
@@ -45,7 +51,7 @@ public final class Permissions {
 
     /**
      * What stays closed in a fully abandoned colony: the mod's fullyAbandonedPermissionsFlag leaves out the first four
-     * (it has no map actions, as ours). Ours: messages too, as the mod sends a colony's only to players near it, and
+     * (and its EXPLODE, which no rank has). Ours: messages too, as the mod sends a colony's only to players near it, and
      * ours go to whoever online may receive them, which would be everyone.
      */
     static final Set<Action> CLOSED_WHEN_ABANDONED = EnumSet.of(Action.EDIT_PERMISSIONS, Action.MANAGE_HUTS,
@@ -53,7 +59,7 @@ public final class Permissions {
 
     /**
      * Fully abandoned (the mod's): no owner and no officer left. Everyone, of any rank, may then do anything there but
-     * what {@link #CLOSED_WHEN_ABANDONED} keeps closed. Ours is worked out each time; the mod's flag is checked when ranks change.
+     * what {@link #CLOSED_WHEN_ABANDONED} keeps closed (the map actions are open, as the mod's). Ours is worked out each time; the mod's flag is checked when ranks change.
      */
     public boolean fullyAbandoned() {
         return owner == null && members.values().stream().noneMatch(m -> m.rank() == Rank.OFFICER);
@@ -73,7 +79,10 @@ public final class Permissions {
     public boolean setRank(UUID player, String name, Rank rank) {
         if (player.equals(owner) || rank == Rank.OWNER) return false;
         if (rank == Rank.NEUTRAL) members.remove(player);
-        else members.put(player, new Member(name, rank));
+        else {
+            members.put(player, new Member(name, rank));
+            refusals.removeIf(r -> player.equals(r.player())); // the mod's removePermissionEvents
+        }
         return true;
     }
 
@@ -93,6 +102,18 @@ public final class Permissions {
         return r != Rank.NEUTRAL && r != Rank.HOSTILE;
     }
 
+    /** Logs a refusal for the town hall's list, once for the same who, what and where, keeping the last 100. */
+    public void refused(Refusal r) {
+        if (refusals.contains(r)) return;
+        if (refusals.size() >= MAX_REFUSALS) refusals.removeFirst();
+        refusals.add(r);
+    }
+
+    /** The refusals, newest first. */
+    public java.util.List<Refusal> refusals() {
+        return refusals.reversed();
+    }
+
     public void allow(Rank rank, Action action, boolean on) {
         if (on) actions.get(rank).add(action);
         else actions.get(rank).remove(action);
@@ -104,6 +125,7 @@ public final class Permissions {
             s.set("members." + id + ".rank", m.rank().name());
         });
         actions.forEach((r, set) -> s.set("ranks." + r.name(), set.stream().map(Enum::name).toList()));
+        s.set("ranks-known", java.util.Arrays.stream(Action.values()).map(Enum::name).toList());
     }
 
     void load(ConfigurationSection s) {
@@ -111,10 +133,15 @@ public final class Permissions {
         if (ms != null) for (String id : ms.getKeys(false))
             members.put(UUID.fromString(id), new Member(ms.getString(id + ".name", "?"), Rank.valueOf(ms.getString(id + ".rank", "FRIEND"))));
         var rs = s.getConfigurationSection("ranks");
+        // Actions newer than the save (before 1.4.0 no list was saved: the map actions are new) start at their defaults.
+        Set<String> known = new java.util.HashSet<>(s.getStringList("ranks-known"));
+        if (known.isEmpty()) for (Action a : Action.values()) if (a != Action.MAP_BORDER && a != Action.MAP_DEATHS) known.add(a.name());
         if (rs != null) for (String r : rs.getKeys(false)) {
+            Rank rank = Rank.valueOf(r);
             Set<Action> set = EnumSet.noneOf(Action.class);
             for (String a : rs.getStringList(r)) set.add(Action.valueOf(a));
-            actions.put(Rank.valueOf(r), set);
+            for (Action a : rank.defaults()) if (!known.contains(a.name())) set.add(a);
+            actions.put(rank, set);
         }
     }
 }

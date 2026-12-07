@@ -98,6 +98,33 @@ public final class Meal {
         return true;
     }
 
+    private static final int BOOK_XP = 50, TOY_COOLDOWN = 20 * 60 * 5, GLOW_TICKS = 20 * 60 * 3; // the mod's
+
+    /**
+     * The mod's other hand-given items: a book teaches a child (50 Intelligence experience), a cactus pricks the citizen
+     * (it backs 5 blocks away from you), glowstone dust makes it glow for 3 minutes. Each takes one, then the citizen
+     * takes nothing for 5 minutes (3 after glowstone). Not for a sick citizen. @return false for any other item.
+     */
+    public static boolean givenBy(org.bukkit.entity.Player p, Colonist c, ItemStack held) {
+        org.bukkit.Material m = held.getType();
+        boolean book = m == org.bukkit.Material.BOOK && c.child;
+        if (!book && m != org.bukkit.Material.CACTUS && m != org.bukkit.Material.GLOWSTONE_DUST || c.disease != null) return false;
+        var at = c.location();
+        if (c.interactCooldown > 0) {
+            at.getWorld().playSound(at, Sound.ENTITY_VILLAGER_NO, SoundCategory.NEUTRAL, 0.5f, 1);
+            p.sendMessage(net.kyori.adventure.text.Component.text(c.name + " can't take that now.", net.kyori.adventure.text.format.NamedTextColor.RED));
+            return true;
+        }
+        if (book) c.learn(Skills.Skill.INTELLIGENCE, BOOK_XP);
+        else if (m == org.bukkit.Material.CACTUS) {
+            p.sendMessage(c.name + ": Oh, is that for me... Ouch!");
+            c.flee(p.getLocation(), 5);
+        } else c.living().addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.GLOWING, GLOW_TICKS, 0));
+        if (p.getGameMode() != org.bukkit.GameMode.CREATIVE) held.subtract();
+        c.interactCooldown = m == org.bukkit.Material.GLOWSTONE_DUST ? GLOW_TICKS : TOY_COOLDOWN;
+        return true;
+    }
+
     /** What its job lets it eat (the mod's canEat): not the planter's crops. */
     public static java.util.function.Predicate<ItemStack> may(Job job) {
         return job == null ? i -> true : job::canEat;

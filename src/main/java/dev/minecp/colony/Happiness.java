@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.citizen.Chat;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.job.Guard;
 import dev.minecp.job.Job;
@@ -82,14 +83,47 @@ public final class Happiness {
             c.hurtDays = Math.max(0, c.hurtDays - 1);
             c.griefDays = Math.max(0, c.griefDays - 1);
             c.defendedDays = Math.max(0, c.defendedDays - 1);
-            // The mod's complaints at 7 days and demands at 14, as colony messages instead of its chat bubbles.
-            if (c.home == null && (c.homelessDays == 8 || c.homelessDays == 15))
-                colony.tell(c.name + (c.homelessDays == 8 ? " is unhappy without a home." : " demands a home!"));
-            if (!c.child && job == null && (c.joblessDays == 8 || c.joblessDays == 15))
-                colony.tell(c.name + (c.joblessDays == 8 ? " is unhappy without a job." : " demands a job!"));
-            if (c.disease != null && (c.sickDays == 8 || c.sickDays == 15))
-                colony.tell(c.name + (c.sickDays == 8 ? " is unhappy to be sick so long." : " demands a cure!"));
         }
+    }
+
+    private static final int COMPLAIN_DAYS = 7, DEMAND_DAYS = 14; // HappinessConstants: COMPLAIN_ and DEMANDS_DAYS_WITHOUT_HOUSE/_JOB
+
+    /**
+     * Its complaints, as the mod's interactions (chit-chat, kept while they hold): after more than 7 days homeless or
+     * jobless, and demands after more than 14 (the mod raises them at day's end, ours once a second); with a full food
+     * history, too little variety or too little good food for its house's level (the mod's food validators, raised after
+     * a meal: urgent ones important). Not the mod's sleep complaint: its validator (days <= 0) never holds when raised.
+     */
+    void complain(Colonist c) {
+        c.chat.raise("I'd really like a house to live in.", Chat.Priority.CHITCHAT,
+                () -> c.home == null && c.homelessDays > COMPLAIN_DAYS && c.homelessDays <= DEMAND_DAYS);
+        c.chat.raise("I haven't had a house for over 2 weeks! I'm getting really upset!", Chat.Priority.CHITCHAT,
+                () -> c.home == null && c.homelessDays > DEMAND_DAYS);
+        c.chat.raise("Having a job would really be great.", Chat.Priority.CHITCHAT,
+                () -> !c.child && colony.jobOf(c) == null && c.joblessDays > COMPLAIN_DAYS && c.joblessDays <= DEMAND_DAYS);
+        c.chat.raise("I've been waiting for over two weeks to get a job! I'm getting very upset!", Chat.Priority.CHITCHAT,
+                () -> !c.child && colony.jobOf(c) == null && c.joblessDays > DEMAND_DAYS);
+        // the mod's food stats: diversity is the kinds of food among the last 10, quality how many were good food
+        c.chat.raise("I wish the dining hall menu would contain a bit more variety", Chat.Priority.CHITCHAT,
+                () -> fullDiet(c) && c.home.level > 1 && kinds(c) < c.home.level && kinds(c) >= c.home.level / 2.0);
+        c.chat.raise("I feel like I'm eating the same food everyday! The dining hall menu should contain more options.", Chat.Priority.IMPORTANT,
+                () -> fullDiet(c) && c.home.level > 1 && kinds(c) < c.home.level / 2.0);
+        c.chat.raise("I wish the dining hall menu would contain some better food options", Chat.Priority.CHITCHAT,
+                () -> fullDiet(c) && c.home.level > 2 && good(c) < c.home.level - 2 && good(c) >= c.home.level - 3);
+        c.chat.raise("I haven't had a decent meal in a while! The dining hall menu should have better options!", Chat.Priority.IMPORTANT,
+                () -> fullDiet(c) && c.home.level > 2 && good(c) < c.home.level - 3);
+    }
+
+    private static boolean fullDiet(Colonist c) {
+        return c.home != null && c.diet.size() >= Colonist.DIET_SIZE;
+    }
+
+    private static int kinds(Colonist c) {
+        return new HashSet<>(c.diet).size();
+    }
+
+    private static long good(Colonist c) {
+        return c.diet.stream().filter(Happiness::made).count();
     }
 
     /** A citizen got hurt: unhappy for a day (the mod's "damage", value 0 for 1 day). */

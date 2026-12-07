@@ -104,6 +104,7 @@ public final class ColonyStore {
             s.set("plant-fields." + i + ".block", spot(f.block()));
             s.set("plant-fields." + i + ".kind", f.kind().name());
             s.set("plant-fields." + i + ".plots", f.plots().stream().map(ColonyStore::spot).toList());
+            if (f.built() != null) putDecoration(s.createSection("plant-fields." + i + ".built"), f.built());
         }
         if (!colony.leisure.sites.isEmpty()) s.set("leisure-sites", colony.leisure.sites.stream().map(ColonyStore::spot).toList());
         if (!colony.claimsAdded.isEmpty()) s.set("claims-added", List.copyOf(colony.claimsAdded));
@@ -305,7 +306,8 @@ public final class ColonyStore {
             List<org.bukkit.block.Block> plots = new ArrayList<>();
             for (String p : pf.getStringList(i + ".plots")) if (spotAt(p) instanceof org.bukkit.block.Block b) plots.add(b);
             if (spotAt(pf.getString(i + ".block", "")) instanceof org.bukkit.block.Block b && !plots.isEmpty())
-                colony.plantFields.add(new Colony.PlantField(b, dev.minecp.job.Plantation.Kind.valueOf(pf.getString(i + ".kind")), List.copyOf(plots)));
+                colony.plantFields.add(new Colony.PlantField(b, dev.minecp.job.Plantation.Kind.valueOf(pf.getString(i + ".kind")), List.copyOf(plots),
+                        pf.isConfigurationSection(i + ".built") ? getDecoration(pf.getConfigurationSection(i + ".built")) : null)); // none before 1.4.0
         }
         for (String p : s.getStringList("leisure-sites")) if (spotAt(p) instanceof org.bukkit.block.Block b) colony.leisure.sites.add(b);
         colony.claimsAdded.addAll(s.getLongList("claims-added"));

@@ -58,6 +58,15 @@ public final class Visitors {
             {Material.GHAST_TEAR, Material.EXPERIENCE_BOTTLE, Material.ENCHANTED_BOOK, Material.GOLDEN_APPLE},
     };
 
+    /** The boots a visitor wears for what it asks, by rarity (the mod's RARITY_TO_BOOT_MAP): richer visitors, finer boots. */
+    private static final Material[] BOOTS = {Material.LEATHER_BOOTS, Material.LEATHER_BOOTS, Material.GOLDEN_BOOTS, Material.GOLDEN_BOOTS,
+            Material.IRON_BOOTS, Material.IRON_BOOTS, Material.DIAMOND_BOOTS, Material.DIAMOND_BOOTS, Material.NETHERITE_BOOTS};
+
+    static Material boots(Material item) {
+        for (int r = 0; r < COSTS.length; r++) for (Material m : COSTS[r]) if (m == item) return BOOTS[r];
+        return BOOTS[0];
+    }
+
     /** A visitor: its body, the tavern it stays at, what it asks to join, and ticks left before it leaves. */
     public static final class Visitor {
         public final Colonist colonist;
@@ -166,6 +175,8 @@ public final class Visitors {
         for (Visitor v : List.copyOf(list)) {
             if (--v.stay <= 0) { leave(v); continue; }
             if (!v.colonist.tick()) continue;
+            var eq = v.colonist.living().getEquipment(); // again after each respawn of its body
+            if (eq.getBoots().isEmpty()) eq.setBoots(new ItemStack(boots(v.item)));
             if (v.target != null) {
                 v.colonist.standUp();
                 v.activity = Activity.IDLE;
@@ -291,6 +302,25 @@ public final class Visitors {
         Colony.log.info(colony.where() + ": visitor " + v.colonist.name + " died (" + cause + ").");
         colony.tell("Visitor " + v.colonist.name + " died (" + cause.name().toLowerCase().replace('_', ' ') + ") at "
                 + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + ".");
+    }
+
+    /**
+     * {@code p} feeds the visitor what it holds: its stay grows by the food's value at 2500 ticks a point (the mod's
+     * saturation, which drops 0.02 every 50 ticks), up to a full stay. @return false when {@code held} isn't food.
+     */
+    public boolean feed(Player p, Visitor v, ItemStack held) {
+        if (!held.getType().isEdible()) return false;
+        ItemStack one = held.asOne();
+        v.stay = (int) Math.min(STAY_TICKS, v.stay + dev.minecp.citizen.Food.nutrition(one) * dev.minecp.citizen.Meal.fills(colony) * 50 * 50);
+        Location at = v.colonist.location();
+        at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EAT, SoundCategory.NEUTRAL, 1.5f, 1);
+        if (p.getGameMode() != GameMode.CREATIVE) {
+            held.subtract();
+            ItemStack left = dev.minecp.citizen.Food.remainder(one);
+            if (left != null) p.getInventory().addItem(left).values().forEach(o -> p.getWorld().dropItemNaturally(p.getLocation(), o));
+        }
+        p.sendMessage(v.colonist.name + ": Tasty food? I guess I'll stay a bit longer here.");
+        return true;
     }
 
     private void leave(Visitor v) {

@@ -1,6 +1,7 @@
 package dev.minecp.build;
 
 import dev.minecp.MineCP;
+import dev.minecp.colony.Action;
 import dev.minecp.colony.Colony;
 
 import org.bukkit.Bukkit;
@@ -13,6 +14,7 @@ import org.bukkit.event.server.MapInitializeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapCanvas;
+import org.bukkit.map.MapCursor;
 import org.bukkit.map.MapRenderer;
 import org.bukkit.map.MapView;
 
@@ -93,7 +95,20 @@ public final class MapBorders extends MapRenderer implements Listener {
         for (int x = 0; x < owners.length; x++) for (int z = 0; z < owners.length; z++) owners[x][z] = plugin.claims.colonyAt(world, cx + x, cz + z);
         for (int px = 0; px < SIZE; px++) for (int pz = 0; pz < SIZE; pz++) {
             Colony c = outlined((x, z) -> owners[(x >> 4) - cx][(z >> 4) - cz], left + px * step, top + pz * step, step);
+            if (c != null && !c.permissions.has(p, Action.MAP_BORDER)) c = null;
             canvas.setPixelColor(px, pz, c == null ? null : c.permissions.isMember(p.getUniqueId()) ? OWN : OTHER);
+        }
+        // The colonies' graves, for whoever has MAP_DEATHS there (the mod's JourneyMap death points): a red X named for who lies there.
+        var cursors = canvas.getCursors();
+        while (cursors.size() > 0) cursors.removeCursor(cursors.getCursor(0));
+        for (Colony c : plugin.allColonies()) {
+            if (!c.permissions.has(p, Action.MAP_DEATHS)) continue;
+            for (var g : c.graves) {
+                if (!g.block.getWorld().equals(world)) continue;
+                int x = (g.block.getX() - map.getCenterX()) * 2 / step, z = (g.block.getZ() - map.getCenterZ()) * 2 / step; // half pixels
+                if (x < -128 || x > 127 || z < -128 || z > 127) continue;
+                cursors.addCursor(new MapCursor((byte) x, (byte) z, (byte) 0, MapCursor.Type.RED_X, true, net.kyori.adventure.text.Component.text(g.name)));
+            }
         }
     }
 
@@ -104,10 +119,13 @@ public final class MapBorders extends MapRenderer implements Listener {
                 || owner.apply(x, z + step) != here || owner.apply(x, z - step) != here) ? here : null;
     }
 
-    /** Changes with the claims and with the colonies {@code p} belongs to. */
+    /** Changes with the claims, with the colonies {@code p} belongs to and may see on maps, and with their graves. */
     private int state(Player p) {
         int state = plugin.claims.version();
-        for (Colony c : plugin.allColonies()) state = 31 * state + (c.permissions.isMember(p.getUniqueId()) ? 1 : 0);
+        for (Colony c : plugin.allColonies()) {
+            state = 31 * state + (c.permissions.isMember(p.getUniqueId()) ? 1 : 0) + (c.permissions.has(p, Action.MAP_BORDER) ? 2 : 0);
+            if (c.permissions.has(p, Action.MAP_DEATHS)) for (var g : c.graves) state = 31 * state + g.block.hashCode();
+        }
         return state;
     }
 }

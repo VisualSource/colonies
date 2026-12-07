@@ -236,7 +236,7 @@ public final class Scrolls implements Listener {
         p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 0.2f, 1);
     }
 
-    /** The mod's supply loot in vanilla structures' chests: 1 in 100 a supply camp (or ship), 1 in 10 four buff scrolls. Ours: the camp isn't the mod's instant one. */
+    /** The mod's supply loot in vanilla structures' chests: 1 in 100 a supply camp (or ship), 1 in 10 four buff scrolls. The camp is the mod's free one. */
     @EventHandler
     public void onLoot(org.bukkit.event.world.LootGenerateEvent e) {
         var key = e.getLootTable().getKey();
@@ -245,7 +245,7 @@ public final class Scrolls implements Listener {
         boolean camp = CAMP_CHESTS.contains(id);
         if (!camp && !SHIP_CHESTS.contains(id)) return;
         var rnd = ThreadLocalRandom.current();
-        if (rnd.nextFloat() < 0.01f) e.getLoot().add(plugin.items.supply(!camp));
+        if (rnd.nextFloat() < 0.01f) e.getLoot().add(plugin.items.supply(!camp, true));
         if (rnd.nextFloat() < 0.1f) e.getLoot().add(item(Kind.BUFF, 4));
     }
 
