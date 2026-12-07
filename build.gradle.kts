@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     java
     id("io.papermc.paperweight.userdev") version "2.0.0-beta.24"
@@ -44,7 +46,7 @@ tasks.runServer {
 
 // The structure data packs (tools/convert_blueprints.py), from the mod's blueprints in the local MineColonies checkout
 // (minecolonies/, git-ignored). `./gradlew datapacks` builds build/datapacks/minecp-<style>-<version>.zip, each pack's
-// description naming the plugin version, and refreshes docs/structures/<style>.md; `./gradlew installDatapacks` also
+// description naming the plugin version, and refreshes docs/structures/<style>.json; `./gradlew installDatapacks` also
 // puts them in run/world/datapacks for the dev server (restart it or /reload to load them). Neither touches the jar.
 val packStyles = listOf("medievaloak", "medievalspruce", "medievalbirch", "medievaldarkoak", "cavern")
 // Each pack and the blueprint folder it is made from. The original style is also the one every style borrows the huts
@@ -58,7 +60,7 @@ val convertTasks = packSources.keys.associateWith { pack ->
         description = "Converts the $pack blueprints into a data pack folder."
         val source = blueprints.dir(packSources.getValue(pack))
         val out = layout.buildDirectory.dir("datapacks/minecp-$pack")
-        val report = layout.projectDirectory.file("docs/structures/$pack.md")
+        val report = layout.projectDirectory.file("docs/structures/$pack.json")
         val v = project.version.toString()
         inputs.dir(source)
         inputs.file("tools/convert_blueprints.py")
@@ -140,6 +142,7 @@ tasks.register<xyz.jpenilla.runpaper.task.RunServer>("serverTest") {
     minecraftVersion("26.3")
     runDirectory(serverTestDir.get().asFile)
     pluginJars(serverTestJar.flatMap { it.archiveFile })
+    timeout = Duration.ofMinutes(30) // if the tests never start (MineCP failed to enable, or plugin.yml's main: changed), the server never stops
     systemProperty("com.mojang.eula.agree", "true")
     systemProperty("minecp.servertest.only", providers.gradleProperty("only").getOrElse("")) // -Ponly=nms runs the tests whose names contain it
     val packs = listOf("original", "medievaloak" /* Colony.DEFAULT_STYLE */)
@@ -160,6 +163,7 @@ tasks.register<xyz.jpenilla.runpaper.task.RunServer>("serverTest") {
         val report = serverTestDir.get().asFile.resolve("server-tests.txt")
         if (!report.isFile) throw GradleException("The server stopped before the tests finished: see build/server-test/logs/latest.log")
         val text = report.readText()
+        if (text.isBlank()) throw GradleException("No server test ran: none matched -Ponly (it is case-sensitive)")
         println(text)
         if (text.lines().any { it.startsWith("FAIL") }) throw GradleException("Server tests failed: see build/server-test/server-tests.txt")
     }

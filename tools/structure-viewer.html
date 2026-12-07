@@ -221,24 +221,15 @@ function parseState(s) {
 }
 
 /**
- * Reads the converter's report: "## <style>/<path>" headings, then "- **Nx** <note>: `x y z` ..." lines.
+ * Reads the converter's report (docs/structures/<style>.json): {structures: {"<style>/<path>": {replaced: [...]}}}
+ * (see docs/structures/README.md).
  * Returns Map of lower-case structure key -> [{count, note, from, to, positions: [[x,y,z]...]}].
  */
-function parseReport(text) {
-  const out = new Map();
-  let cur = null;
-  for (const line of text.split(/\r?\n/)) {
-    let m = /^## (\S+\/\S+)\s*$/.exec(line);
-    if (m) { cur = []; out.set(m[1].toLowerCase(), cur); continue; }
-    if (!cur) continue;
-    m = /^- \*\*(\d+)x\*\* (.*?)(?:: (`.*))?$/.exec(line);
-    if (!m) continue;
-    const positions = [...(m[3] || "").matchAll(/`(-?\d+) (-?\d+) (-?\d+)`/g)].map(p => [+p[1], +p[2], +p[3]]);
-    const arrow = m[2].indexOf(" -> ");
-    const to = arrow < 0 ? null : (/^(minecraft:[a-z0-9_]+|structure void)/.exec(m[2].slice(arrow + 4)) || [null, null])[1];
-    cur.push({ count: +m[1], note: m[2], from: arrow < 0 ? m[2] : m[2].slice(0, arrow), to, positions });
-  }
-  return out;
+function readReport(json) {
+  // empty fields are left out of the file; "note" is the converter's one-line description, as the page shows it
+  const group = g => ({ ...g, to: g.to ?? null, positions: g.positions ?? [],
+    note: g.from + (g.to ? " -> " + g.to : "") + (g.why ? ` (${g.why})` : "") });
+  return new Map(Object.entries(json.structures || {}).map(([k, v]) => [k.toLowerCase(), (v.replaced ?? []).map(group)]));
 }
 
 /** Drops properties the block doesn't have, as the converter does (blocks: the block list JSON, or null to keep all). */
@@ -276,7 +267,7 @@ function tagsOf(root) {
 // ---- page state ---------------------------------------------------------------------------------------------------
 const $ = id => document.getElementById(id);
 const files = [];            // {path, fixed}: every structure the server lists ("style/path", lower case, no .nbt)
-let report = null;           // parseReport result, or null
+let report = null;           // readReport result, or null
 let blockList = null;        // {"minecraft:x": {properties: {...}}}, or null
 const opened = new Map();    // path -> structure model (kept so edits survive switching structures)
 let cur = null;              // the structure on screen
@@ -632,7 +623,7 @@ async function load() {
     report = new Map();
     for (const style of new Set(files.map(f => f.path.split("/")[0]))) {
       const res = await fetch("/api/report/" + style);
-      if (res.ok) for (const [k, v] of parseReport(await res.text())) report.set(k, v);
+      if (res.ok) for (const [k, v] of readReport(await res.json())) report.set(k, v);
     }
     $("onlyReplaced").checked = report.size > 0;
   } catch (e) {

@@ -397,7 +397,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
     }
 
     /** The part of founding that needs no player (the server tests found colonies with it too). */
-    Colony found(java.util.UUID owner, String name, Block at, Hut.Placing placed) {
+    Colony found(UUID owner, String name, Block at, Hut.Placing placed) {
         Colony c = Colony.found(owner, name, at);
         colonies.put(c.id, c);
         hook(c);

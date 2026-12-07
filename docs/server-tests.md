@@ -11,7 +11,8 @@
 5. Writes `build/server-test/server-tests.txt` and stops the server. The task prints it and fails if any scenario failed. Details are in `build/server-test/logs/latest.log` (search for `[test]`).
 
 Options:
-- `-Ponly=nms` runs the scenarios whose names contain `nms`.
+- `-Ponly=nms` runs the scenarios whose names contain `nms` (case-sensitive). If none matches, the task fails.
+- The task stops the server after 30 minutes if the tests never finish, for example when MineCP fails to start.
 - To test another Minecraft version, change `minecraftVersion` in the `serverTest` task (and the dev bundle, if the API changed).
 
 A run takes about two minutes, most of it server startup. After an edit to `build.gradle.kts`, the packs are rebuilt once (several minutes).
