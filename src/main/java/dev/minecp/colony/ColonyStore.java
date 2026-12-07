@@ -96,6 +96,7 @@ public final class ColonyStore {
         colony.raids.save(s.createSection("raids"));
         if (colony.attackers.away > 0) s.set("away", colony.attackers.away);
         if (colony.mercenaries.hiredAt != 0) s.set("mercenaries-hired", colony.mercenaries.hiredAt);
+        if (colony.claimMap != null) s.set("claims-held", colony.claimMap.heldBy(colony)); // owners of contested chunks, kept across restarts
         s.set("last-online", System.currentTimeMillis()); // for the researchers' catch-up after downtime
         s.set("free-blocks", colony.freeBlocks.stream().map(Material::name).toList());
         s.set("free-positions", colony.freePositions.stream().map(ColonyStore::spot).toList());
@@ -316,6 +317,7 @@ public final class ColonyStore {
         for (String p : s.getStringList("leisure-sites")) if (spotAt(p) instanceof org.bukkit.block.Block b) colony.leisure.sites.add(b);
         colony.claimsAdded.addAll(s.getLongList("claims-added"));
         colony.claimsRemoved.addAll(s.getLongList("claims-removed"));
+        colony.heldOnLoad.addAll(s.getLongList("claims-held")); // absent before 1.4.0: contested chunks go by founding date once
         if (s.isConfigurationSection("connections")) colony.connections.load(s.getConfigurationSection("connections"));
         colony.assignHomes();
         colony.assignJobs();

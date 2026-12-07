@@ -264,6 +264,7 @@ public final class Menus {
         if (Settings.hires(h.type) || !Settings.of(h.type).isEmpty())
             buttons.add(button("Settings", p, c, h, player -> settings(player, c, h)));
         if (h.type == Hut.Type.BUILDER) buttons.add(button("Work orders (" + (c.workOrders.size() + c.decorations.size()) + ")", p, c, h, player -> workOrders(player, c, h)));
+        if (h.type == Hut.Type.PLANTATION && h.level > 0) buttons.add(button("Fields (" + c.plantFields.size() + ")", p, c, h, player -> plantFields(player, c, h)));
         if (h.type == Hut.Type.GATE_HOUSE && h.level > 0) buttons.add(button("Travel", p, c, h, player -> travel(player, c, h)));
         if (h.type == Hut.Type.TOWN_HALL) {
             buttons.add(button("Alliances", p, c, h, player -> connections.alliances(player, c, h)));
@@ -592,6 +593,37 @@ public final class Menus {
         if (orders.isEmpty()) body.add(text(Component.text("No work orders.", NamedTextColor.GRAY)));
         buttons.add(button("Back", p, c, builderHut, player -> hut(player, c, builderHut)));
         Dialogs.show(p, "Work orders", body, List.of(), buttons, 1);
+    }
+
+    /**
+     * The colony's plantation fields (the mod's plantation fields window): who works each, and in manual mode Assign and
+     * Free buttons (MANAGE_HUTS), with the mod's reasons a field can't be assigned.
+     */
+    void plantFields(Player p, Colony c, Hut h) {
+        if (!(c.jobsAt(h).stream().filter(j -> j instanceof dev.minecp.job.Plantation).findFirst().orElse(null) instanceof dev.minecp.job.Plantation self)) return;
+        boolean manual = self.manual();
+        List<DialogBody> body = new ArrayList<>();
+        List<ActionButton> buttons = new ArrayList<>();
+        body.add(text(Component.text(manual ? "Manual: it works its building's own plots and the fields assigned here."
+                : "Automatic: it takes free fields on its own (switch to manual in its Settings to choose).", NamedTextColor.GRAY)));
+        for (Colony.PlantField f : c.plantFields) {
+            Block b = f.block();
+            String what = dev.minecp.job.Job.name(f.kind().item()) + " field at " + b.getX() + " " + b.getY() + " " + b.getZ();
+            dev.minecp.job.Plantation by = self.workedBy(f);
+            boolean mine = self.assigned(f);
+            String problem = mine ? null : self.assignProblem(f);
+            String note = by == self ? " (worked here)" : by != null ? " (worked by the plantation at " + by.hut.block.getX() + " " + by.hut.block.getY() + " " + by.hut.block.getZ() + ")"
+                    : mine ? " (assigned here, but it has no room or research for it)" : manual && problem != null ? " (" + problem + ")" : "";
+            body.add(text(Component.text(what + note, by == self ? NamedTextColor.GREEN : by != null ? NamedTextColor.GRAY : NamedTextColor.WHITE)));
+            if (manual && (mine || problem == null)) buttons.add(button((mine ? "Free " : "Assign ") + what, p, c, h, Action.MANAGE_HUTS, player -> {
+                if (self.assigned(f) || self.assignProblem(f) == null) self.toggle(f);
+                plugin.save(c);
+                plantFields(player, c, h);
+            }));
+        }
+        if (c.plantFields.isEmpty()) body.add(text(Component.text("No plantation fields yet (Build Tool: Agriculture, Fields).", NamedTextColor.GRAY)));
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Plantation fields", body, List.of(), buttons, 1);
     }
 
     /** The colony's default style (the mod's town hall setting): every installed style, one button each. */

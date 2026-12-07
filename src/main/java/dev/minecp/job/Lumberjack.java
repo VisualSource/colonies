@@ -255,7 +255,9 @@ public final class Lumberjack extends Crafter {
                 if (loaded() && (actions >= DUMP_AFTER || bagFull())) { state = State.TO_HUT; return; }
                 if (!w.onGround()) return; // vanilla can't plan a walk mid-air; that is not an unreachable tree
                 if (!getTools(w)) return;
-                if (!findTree()) {
+                Boolean found = findTree();
+                if (found == null) return; // still searching: the search is spread over ticks
+                if (!found) {
                     long now = hut.block.getWorld().getGameTime();
                     unreachable.values().removeIf(t -> t <= now); // skipped trees get another go once their time is up
                     note = !unreachable.isEmpty() ? "No tree it can walk to right now (" + unreachable.size() + " out of reach)."
@@ -453,8 +455,13 @@ public final class Lumberjack extends Crafter {
         return state != State.CHOP && !unloading(state == State.TO_HUT, chest());
     }
 
-    /** Picks the nearest natural tree in range that is not known to be unreachable. */
-    private boolean findTree() {
+    private static final int SCAN_COLUMNS = 1024; // ours: columns searched a tick (in the Nether each reads up to 48 blocks)
+    private int[] scanBounds; // the search under way: its box, its next column and the bases found so far; not saved
+    private int scanAt;
+    private final Set<Block> scanBases = new LinkedHashSet<>();
+
+    /** Picks the nearest natural tree in range that is not known to be unreachable. @return null while still searching. */
+    private Boolean findTree() {
         Block hutBlock = hut.block;
         var world = hutBlock.getWorld();
         boolean zone = restricted(); // the mod: only trees in its zone, wherever that is; else within its range
@@ -465,8 +472,12 @@ public final class Lumberjack extends Crafter {
         resume = null;
         List<Block> again = back != null && isWood(back.getType()) ? tree(back) : null;
         if (again != null) { pick(back, again); return true; }
-        Set<Block> bases = new LinkedHashSet<>();
-        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+        int[] bounds = {x0, x1, z0, z1};
+        if (!java.util.Arrays.equals(bounds, scanBounds)) { scanBounds = bounds; scanAt = 0; scanBases.clear(); } // a new search, or its range changed
+        Set<Block> bases = scanBases;
+        int width = z1 - z0 + 1, columns = (x1 - x0 + 1) * width, end = Math.min(columns, scanAt + SCAN_COLUMNS);
+        for (; scanAt < end; scanAt++) {
+            int x = x0 + scanAt / width, z = z0 + scanAt % width;
             if (!world.isChunkLoaded(x >> 4, z >> 4)) continue; // the mod's: trees in loaded chunks only
             Block b = trunk(world, x, z, hutBlock.getY());
             if (b == null) continue;
@@ -475,7 +486,10 @@ public final class Lumberjack extends Crafter {
             // the mod's: on solid ground, not cobblestone
             if (under.isSolid() && under != Material.COBBLESTONE && !unreachable.containsKey(b) && (!zone || inZone(b))) bases.add(b);
         }
+        if (scanAt < columns) return null;
+        scanBounds = null; // done: the next search starts afresh
         List<Block> sorted = new ArrayList<>(bases);
+        sorted.removeIf(b -> !isWood(b.getType()) || unreachable.containsKey(b)); // changed while the search went on
         sorted.sort(Comparator.comparingDouble(b -> b.getLocation().distanceSquared(hutBlock.getLocation())));
         for (Block b : sorted) {
             List<Block> tree = tree(b);
@@ -503,7 +517,6 @@ public final class Lumberjack extends Crafter {
     /**
      * The top wood block of a trunk in this column, or null. In the open: the top block ignoring leaves, or below the
      * caps of a mushroom or nether tree. Under the Nether's roof: the first wood from a little above the hut down.
-     * shortcut: in the Nether each column reads up to 48 blocks; spread the search over ticks if it lags there.
      */
     private static Block trunk(org.bukkit.World world, int x, int z, int hutY) {
         Block top = world.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);

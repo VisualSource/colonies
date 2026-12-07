@@ -136,8 +136,7 @@ public final class Visitors {
             if (box == null) continue;
             java.util.Set<UUID> now = new java.util.HashSet<>(), before = inside.getOrDefault(h, java.util.Set.of());
             for (Player p : h.block.getWorld().getPlayers()) {
-                int up = p.getLocation().getBlockY() - h.block.getY();
-                if (Sickness.inside(p.getLocation(), h, box) && up >= -Colony.BUILDING_BELOW && up <= Colony.BUILDING_ABOVE) now.add(p.getUniqueId());
+                if (Sickness.within(p.getLocation(), h, box)) now.add(p.getUniqueId());
             }
             inside.put(h, now);
             if (before.containsAll(now) || colony.routine.isDay() || musicIn.getOrDefault(h, 0) > 0 || !h.on(Settings.MUSIC)) continue;

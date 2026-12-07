@@ -23,14 +23,7 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 
 ## Differences we could close
 
-From the "Ours:" notes in parity.md. Each is a small rule where we picked something simpler.
-
-| Ours now | The mod | Where | Size |
-|---|---|---|---|
-| A building's reach is a box from 5 below to 12 above the hut block | The blueprint's own box | Chunk claims (mob spawns) | M |
-| Herders and academies look around the hut block | The whole building | Animal herders, Archery and Combat Academy | S (with the above) |
-| Plantation fields are assigned by switches in its settings | Players assign fields from a list | Plantation | M |
-| A simpler stuck-raider schedule | Its escalating levels (written up in parity) | Raids | M |
+None left from the "Ours:" notes that we picked for simplicity.
 
 ## Shortcuts in the code
 
@@ -38,11 +31,4 @@ The remaining `shortcut:` comments: state a restart loses, and performance limit
 
 | What | File | Size |
 |---|---|---|
-| Contested building claims after a restart go by founding date | `colony/ClaimMap.java` | S |
-| Water and lava in tunnels are removed, not walled off | `job/Miner.java` | S |
-| The Nether tree search reads up to 48 blocks a column | `job/Lumberjack.java` | S |
-| Crafting tasks can fill a crafter's inventory | `job/Crafter.java` | S |
-| Research costs that overlap aren't counted together | `research/Studies.java` | S |
-| Build Goggles draw at most 6000 ghost blocks | `build/Goggles.java` | S |
 | Connection pathfinding runs on the main thread | `colony/Connections.java` | M |
-| The fisherman's full search can read many blocks in a tick | `job/Fisherman.java` | S |

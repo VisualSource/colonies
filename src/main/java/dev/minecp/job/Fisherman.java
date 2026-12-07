@@ -102,13 +102,16 @@ public final class Fisherman extends Job {
                         return;
                     }
                 }
-                if (pond == null) pond = choosePond();
+                if (pond == null) {
+                    pond = choosePond();
+                    if (ring > 0) return; // still searching, a ring a tick
+                }
                 if (pond == null) {
                     note = "No pond (water 5 by 5 and 2 deep, with a shore to stand on) within " + MAX_RANGE + " blocks.";
                     w.setStatus("Fisherman: idle");
                     w.wander(hut.block.getLocation().toCenterLocation());
                     searchFailed = false; // look again after the pause
-                    cooldown = 1200; // shortcut: a full search can read many blocks in one tick; a minute apart, spread it over ticks if it lags
+                    cooldown = 1200; // ours: a minute before searching again (the mod's search is a path job off the main thread)
                     return;
                 }
                 note = null;
@@ -180,27 +183,31 @@ public final class Fisherman extends Job {
     /** A new pond while it knows fewer than 20 and the last search found one, else one it knows, at random. */
     private Pond choosePond() {
         if (ponds.size() < MAX_PONDS && !searchFailed) {
-            Pond p = search();
-            if (p != null) { ponds.add(p); return p; }
+            Pond p = search(ring);
+            if (p != null) { ring = 0; ponds.add(p); return p; }
+            ring += SEARCH_STEP;
+            if (ring <= MAX_RANGE) return null; // on with the next ring next tick
+            ring = 0;
             searchFailed = true;
         }
         return ponds.isEmpty() ? null : ponds.get(ThreadLocalRandom.current().nextInt(ponds.size()));
     }
 
-    /** The nearest pond to the hut, in rings out to 100 blocks, through loaded chunks only. */
-    private Pond search() {
+    private int ring; // the ring the search under way reaches next (0: none under way); not saved
+
+    /** A pond in ring {@code r} around the hut (rings out to 100 blocks, nearest first, a tick each), through loaded chunks only. */
+    private Pond search(int r) {
         Block hutBlock = hut.block;
         World w = hutBlock.getWorld();
-        for (int r = 0; r <= MAX_RANGE; r += SEARCH_STEP)
-            for (int dx = -r; dx <= r; dx += SEARCH_STEP) for (int dz = -r; dz <= r; dz += SEARCH_STEP) {
-                if (Math.abs(dx) != r && Math.abs(dz) != r) continue; // the ring only
-                int x = hutBlock.getX() + dx, z = hutBlock.getZ() + dz;
-                if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
-                Block top = w.getHighestBlockAt(x, z);
-                if (!isPond(top) || known(top)) continue;
-                Block stand = shore(top);
-                if (stand != null) return new Pond(top, stand);
-            }
+        for (int dx = -r; dx <= r; dx += SEARCH_STEP) for (int dz = -r; dz <= r; dz += SEARCH_STEP) {
+            if (Math.abs(dx) != r && Math.abs(dz) != r) continue; // the ring only
+            int x = hutBlock.getX() + dx, z = hutBlock.getZ() + dz;
+            if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
+            Block top = w.getHighestBlockAt(x, z);
+            if (!isPond(top) || known(top)) continue;
+            Block stand = shore(top);
+            if (stand != null) return new Pond(top, stand);
+        }
         return null;
     }
 

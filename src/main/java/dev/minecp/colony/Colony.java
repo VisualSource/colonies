@@ -138,6 +138,7 @@ public final class Colony {
     public final List<PlantField> plantFields = new ArrayList<>();
     /** Chunks claimed and first chunks let go with the claim command, as {@link Claims#key} values. Saved. */
     final java.util.Set<Long> claimsAdded = new java.util.HashSet<>(), claimsRemoved = new java.util.HashSet<>();
+    final java.util.Set<Long> heldOnLoad = new java.util.HashSet<>(); // chunks it owned when saved, until the claim map is first worked out
 
     /** Whether anyone but the hostile may right-click it here (the mod's isFreeToInteractWith). */
     public boolean freeToUse(Block b) {
@@ -298,7 +299,7 @@ public final class Colony {
         onClaimsChanged.run();
     }
 
-    /** The box the hut's building covers as built (minX, maxX+1, minZ, maxZ+1), or null before level 1. */
+    /** The box the hut's building covers as built (minX, maxX+1, minZ, maxZ+1, minY, maxY+1: its blueprint's), or null before level 1. */
     public int[] footprint(Hut h) {
         if (!h.type.isBuilding() || h.level == 0) return null;
         String at = h.builtStyle + "/" + h.level; // as it stands: its level, in the style it was built in
@@ -341,8 +342,6 @@ public final class Colony {
         return out;
     }
 
-    static final int BUILDING_BELOW = 5, BUILDING_ABOVE = 12; // ours: how far a building reaches around its hut block, for who is inside
-
     /** The beds (their heads) of a hut's building: where its blueprint has them (the mod's BedHandlingModule registers them as built), still beds. */
     List<Block> bedsIn(Hut h) {
         List<Block> found = new ArrayList<>();
@@ -372,9 +371,7 @@ public final class Colony {
     public boolean inBuilding(Location at) {
         for (Hut h : huts) {
             int[] box = footprint(h); // null below level 1; kept, so this reads no blocks
-            if (box == null || !Sickness.inside(at, h, box)) continue;
-            int up = at.getBlockY() - h.block.getY();
-            if (up >= -BUILDING_BELOW && up <= BUILDING_ABOVE) return true;
+            if (box != null && Sickness.within(at, h, box)) return true;
         }
         return false;
     }

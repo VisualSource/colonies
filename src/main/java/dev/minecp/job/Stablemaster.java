@@ -73,11 +73,10 @@ public final class Stablemaster extends Job {
 
     // ---- its horses ---------------------------------------------------------------------------------------------
 
-    /** The stable's building, a little up and down (the mod's herding area: its corners). */
+    /** The stable's building (the mod's herding area: its corners). */
     private BoundingBox area() {
         int[] f = colony.footprint(hut);
-        int y = hut.block.getY();
-        return f == null ? BoundingBox.of(hut.block.getLocation(), 8, 8, 8) : new BoundingBox(f[0], y - 4, f[2], f[1], y + 8, f[3]);
+        return f == null ? BoundingBox.of(hut.block.getLocation(), 8, 8, 8) : new BoundingBox(f[0], f[4], f[2], f[1], f[5], f[3]);
     }
 
     /** Horses in its building. */

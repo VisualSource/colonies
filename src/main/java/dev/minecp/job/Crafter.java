@@ -400,6 +400,7 @@ public class Crafter extends Job {
      */
     private Map<RecipeChoice, Integer> needed() {
         Map<RecipeChoice, Integer> need = new LinkedHashMap<>();
+        int singlesLeft = MOST_SINGLES; // shared by all its tasks, oldest first
         for (Requests.Request t : tasks) {
             Recipe r = recipeFor(t.test());
             if (r == null) continue;
@@ -407,7 +408,8 @@ public class Crafter extends Job {
             if (crafts <= 0) continue;
             Map<RecipeChoice, Integer> one = ingredients(r);
             int single = one.entrySet().stream().mapToInt(e -> e.getKey().getItemStack().getMaxStackSize() == 1 ? e.getValue() : 0).sum();
-            int batch = r instanceof BrewingRecipe ? 1 : batch(crafts, single); // ours: a chain of brews piles up bottles at each step
+            int batch = r instanceof BrewingRecipe ? 1 : batch(crafts, single, singlesLeft); // ours: a chain of brews piles up bottles at each step
+            singlesLeft = Math.max(0, singlesLeft - batch * single);
             List<ItemStack> back = givesBack.getOrDefault(r, List.of());
             one.forEach((c, n) -> {
                 if (back.stream().anyMatch(c::test)) need.merge(c, n, Math::max);
@@ -417,11 +419,15 @@ public class Crafter extends Job {
         return need;
     }
 
-    private static final int MOST_SINGLES = 9; // ours: a third of the chest. shortcut: per task, so many orders at once can still fill it; share it out if that happens
+    static final int MOST_SINGLES = 9; // ours: a third of the chest, for all its tasks together
 
-    /** How many of {@code crafts} it gets ingredients for at once, when each uses {@code single} that don't stack (bottles would fill the chest). */
-    static int batch(int crafts, int single) {
-        return single == 0 ? crafts : Math.min(crafts, Math.max(1, MOST_SINGLES / single));
+    /**
+     * How many of {@code crafts} it gets ingredients for at once, when each uses {@code single} that don't stack (bottles
+     * would fill the chest) and {@code left} of its room for those is still free: always one while none is taken yet.
+     */
+    static int batch(int crafts, int single, int left) {
+        if (single == 0) return crafts;
+        return Math.min(crafts, left == MOST_SINGLES ? Math.max(1, left / single) : left / single);
     }
 
     /** Ingredients for its tasks and what it made for them stay (a courier takes those straight to the hut); the rest goes. */

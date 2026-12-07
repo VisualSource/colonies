@@ -58,9 +58,7 @@ final class Ghosts {
 
     /** The blocks the order covers: x0, y0, z0, x1, y1, z1, all inclusive. */
     static int[] bounds(BuildOrder o) {
-        int y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
-        for (BuildOrder.Step st : o.steps) { y0 = Math.min(y0, st.block().getY()); y1 = Math.max(y1, st.block().getY()); }
-        return new int[]{o.minX, y0, o.minZ, o.maxX, y1, o.maxZ};
+        return new int[]{o.minX, o.minY, o.minZ, o.maxX, o.maxY, o.maxZ};
     }
 
     /** A blue line box around everything the order covers (the mod's blueprint box). */

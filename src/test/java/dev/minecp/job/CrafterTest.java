@@ -30,11 +30,14 @@ class CrafterTest {
 
     @Test
     void ingredientsThatDontStackComeAFewCraftsAtATime() {
-        assertEquals(64, Crafter.batch(64, 0));
-        assertEquals(3, Crafter.batch(22, 3), "9 buckets");
-        assertEquals(2, Crafter.batch(2, 3), "no more than needed");
-        assertEquals(9, Crafter.batch(64, 1));
-        assertEquals(1, Crafter.batch(5, 12), "always one");
+        assertEquals(64, Crafter.batch(64, 0, Crafter.MOST_SINGLES));
+        assertEquals(3, Crafter.batch(22, 3, Crafter.MOST_SINGLES), "9 buckets");
+        assertEquals(2, Crafter.batch(2, 3, Crafter.MOST_SINGLES), "no more than needed");
+        assertEquals(9, Crafter.batch(64, 1, Crafter.MOST_SINGLES));
+        assertEquals(1, Crafter.batch(5, 12, Crafter.MOST_SINGLES), "always one");
+        assertEquals(2, Crafter.batch(22, 3, 6), "what another task left");
+        assertEquals(0, Crafter.batch(22, 3, 2), "waits once another task took the room");
+        assertEquals(64, Crafter.batch(64, 0, 0), "stacking ingredients aren't held back");
     }
 
     @Test

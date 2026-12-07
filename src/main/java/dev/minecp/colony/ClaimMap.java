@@ -18,7 +18,7 @@ public final class ClaimMap {
     /**
      * Works the owners out again after any colony's claims changed. As in the mod, a chunk stays with the colony that
      * claimed it first: a colony's first chunks are always its own (no colony can be founded where they would overlap),
-     * chunks a colony already held stay its own, and only new claims are shared out, the older colony first.
+     * chunks a colony already held stay its own (saved, so also after a restart), and only new claims are shared out, the older colony first.
      */
     public void update(Collection<Colony> colonies) {
         version++;
@@ -27,9 +27,10 @@ public final class ClaimMap {
         for (Colony c : colonies) for (long k : Claims.core(c)) chunks(c).put(k, c);
         for (Colony c : colonies) {
             var held = old.getOrDefault(world(c).getUID(), Map.of());
-            for (long k : c.claims()) if (held.get(k) == c) chunks(c).putIfAbsent(k, c);
+            for (long k : c.claims()) if (held.get(k) == c || c.heldOnLoad.contains(k)) chunks(c).putIfAbsent(k, c);
+            c.heldOnLoad.clear(); // from now on what it holds is in the map
         }
-        // shortcut: after a restart nothing was held yet, so contested building claims go by founding date; save the owners if that matters
+        // Claims nobody held yet go by founding date (as do contested ones in saves from before 1.4.0, which didn't keep owners).
         colonies.stream().sorted(Comparator.comparingLong(c -> c.founded))
                 .forEach(c -> { for (long k : c.claims()) chunks(c).putIfAbsent(k, c); });
     }
@@ -55,6 +56,11 @@ public final class ClaimMap {
     /** The colony whose land {@code at} is on, or null. */
     public Colony colonyAt(Location at) {
         return colonyAt(at.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
+    }
+
+    /** The chunks {@code c} owns (Claims.key), for its save. */
+    public java.util.List<Long> heldBy(Colony c) {
+        return owners.getOrDefault(world(c).getUID(), Map.of()).entrySet().stream().filter(e -> e.getValue() == c).map(Map.Entry::getKey).toList();
     }
 
     /** Whether every chunk under a building's box (minX, maxX+1, minZ, maxZ+1) is {@code c}'s. */

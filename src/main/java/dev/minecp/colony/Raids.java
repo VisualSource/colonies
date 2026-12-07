@@ -231,12 +231,23 @@ public final class Raids {
         };
     }
 
-    /** A raider stuck on its march (the mod's PathingStuckHandler, simplified): where it was, for how long. */
+    /** A raider's stuck handler (the mod's PathingStuckHandler): where it was, its stuck level and timers. Not saved. */
     private static final class Stuck {
         Location last;
-        int ticks;
+        Hut goal;                     // its prevDestination: the global timer runs while this stays the same
+        int global;                   // ticks marching on the same goal
+        int level = START_LEVEL;      // stuckLevel
+        int delay = FIRST_DELAY;      // ticks to its next unstuck action
+        int moving;                   // checks in a row it got somewhere (the mod's progressed nodes)
+        int pause;                    // ticks it walks off on its own before marching again (the mod's pause ticks)
+        BlockFace away = BlockFace.EAST; // the way it walks off next, turning clockwise each time
         Stuck(Location last) { this.last = last; }
     }
+
+    // The mod's PathingStuckHandler numbers, as raiders set it up (AbstractEntityMinecoloniesRaider).
+    private static final int START_LEVEL = -5, FIRST_DELAY = 5 * 20, MIN_COMPLETE = 120 * 20, MIN_COMPLETE_DIST = 10,
+            TICKS_PER_BLOCK_STUCK = 200, TICKS_PER_BLOCK_WALKED = 7, BREAK_RANGE = 6;
+    private static final double AT_GOAL = 3, SKIP_WALK_OFF = 0.20, STUCK_DAMAGE = 0.4;
 
     private final Colony colony;
     private final List<Horde> hordes = new ArrayList<>();
@@ -972,8 +983,8 @@ public final class Raids {
      * A raider without a target looks for a citizen or player within sight; else, done camping, it marches on the shared
      * target hut in steps of up to 32 blocks (vanilla paths reach about that far; the mod follows waypoints along a path
      * it found). As in the mod, a step that isn't the hut and lies over 50 blocks (Manhattan) from where the horde landed
-     * is walked at 1.8, else 1.1. A barbarian chief speeds up those around it now and then; one stuck on its march breaks
-     * its way through.
+     * is walked at 1.8, else 1.1. A barbarian chief speeds up those around it now and then; one stuck on its march tries
+     * its way out (see unstick).
      */
     private void steer(Horde h, Mob m) {
         dev.minecp.citizen.Nms.keepActive(m, 40);
@@ -985,13 +996,13 @@ public final class Raids {
         }
         Hut goal = t != null || h.camp > 0 ? null : goal(m);
         if (goal != null && breakGate(m)) return;
-        unstick(m, goal);
+        if (unstick(m, goal)) return; // walking off on its own for a while
         if (goal == null || m.getPathfinder().hasPath()) return;
         Location at = m.getLocation(), there = goal.block.getLocation().toCenterLocation();
         double dist = at.distance(there);
         if (dist < 5) { goals.remove(m); return; } // reached: another hut next (the mod roams its bounds for 30 s first)
         Location step = dist <= 32 ? there : at.clone().add(there.toVector().subtract(at.toVector()).normalize().multiply(32));
-        if (dist > 32) step = step.getWorld().getHighestBlockAt(step).getLocation().add(0.5, 1, 0.5);
+        if (dist > 32) step = step.isChunkLoaded() ? step.getWorld().getHighestBlockAt(step).getLocation().add(0.5, 1, 0.5) : there; // never load a chunk to read its ground
         double fromLanding = Math.abs(step.getX() - h.landed.getX()) + Math.abs(step.getY() - h.landed.getY()) + Math.abs(step.getZ() - h.landed.getZ());
         m.getPathfinder().moveTo(step, dist > 32 && fromLanding > 50 ? 1.8 : 1.1);
     }
@@ -1009,39 +1020,144 @@ public final class Raids {
     }
 
     /**
-     * A raider on its march that hasn't moved for 5 s breaks a block in its way every 3 s (the mod's PathingStuckHandler,
-     * raidersbreakblocks): the first of the block it stands in, the one at its head, above that, then ahead of it at its
-     * head and its feet, toward its goal; it takes max(0.5, health / 20) damage for each while over a third of its health.
-     * After 2 minutes stuck it takes 40% of its health (with blocks off too) and breaks the first block toward its goal within 6. Never a hut
-     * block, a decoration controller, a container (ours), or what can't be broken. No drops, as the mod's.
-     * Ours: no ladders or leaf bridges.
+     * The mod's PathingStuckHandler for raiders, checked once a second (the mod: every 10 ticks): getting nowhere (under a
+     * block a second; ours, as vanilla's path isn't the mod's) on its march, each action waits on the one before. First it
+     * skips ahead a step on its path (5 tries, 1.5 s apart), then searches again (10 s), then goes up a level a try
+     * (2.5 s apart; 1 in 6 drops back 2, not under 1): at level 1, and 1 in 5 tries at any level, it walks 20-40 blocks off
+     * in a direction turning each time; at 3-5 it puts ladders up where it stands (half the time) or a leaf bridge under it;
+     * at 6-8 it breaks a block in its way (with raids.break-blocks); at 9 comes the complete-stuck action. That also comes
+     * once it has marched on the same hut for 2 minutes and 10 s a block of the way left (at least 10 blocks): 40% of its
+     * health, and the first blocks toward its goal within 6 broken. Getting somewhere 5 checks running starts it over.
+     * Never a hut block, a decoration controller, a container (ours), or what can't be broken. No drops, as the mod's.
+     * @return whether it is walking off on its own (its march waits).
      */
-    private void unstick(Mob m, Hut goal) {
+    private boolean unstick(Mob m, Hut goal) {
         Stuck st = stuck.computeIfAbsent(m, k -> new Stuck(m.getLocation()));
         Location here = m.getLocation();
-        if (goal == null || here.getWorld() != st.last.getWorld() || here.distanceSquared(st.last) >= 1) { st.last = here; st.ticks = 0; return; }
-        st.ticks += 20;
-        Vector toward = goal.block.getLocation().toCenterLocation().toVector().subtract(here.toVector()).setY(0);
-        BlockFace ahead = toward.lengthSquared() == 0 ? BlockFace.NORTH
-                : Math.abs(toward.getX()) > Math.abs(toward.getZ()) ? (toward.getX() > 0 ? BlockFace.EAST : BlockFace.WEST) : (toward.getZ() > 0 ? BlockFace.SOUTH : BlockFace.NORTH);
-        Block feet = here.getBlock();
-        if (st.ticks >= 2400) { // the mod's last resort (completeStuckBlockBreak 6, the damage whether or not blocks break)
-            m.damage(m.getAttribute(Attribute.MAX_HEALTH).getValue() * 0.4);
-            for (int i = 1; i <= 6 && breakBlocks; i++) {
-                Block b = feet.getRelative(ahead, i);
-                if (breakable(b)) { b.setType(Material.AIR); break; }
-                if (breakable(b.getRelative(BlockFace.UP))) { b.getRelative(BlockFace.UP).setType(Material.AIR); break; }
-            }
-            st.ticks = 0;
-            return;
+        if (goal == null) { stuck.remove(m); return false; } // fighting or camping: the mod's no destination
+        if (st.pause > 0) st.pause -= 20;
+        if (goal != st.goal) { st.goal = goal; st.global = 0; reset(st); }
+        else if ((st.global += 20) > MIN_COMPLETE) {
+            int dist = Math.max(MIN_COMPLETE_DIST, Math.abs(goal.block.getX() - here.getBlockX()) + Math.abs(goal.block.getY() - here.getBlockY()) + Math.abs(goal.block.getZ() - here.getBlockZ()));
+            if (st.global > TICKS_PER_BLOCK_STUCK * dist) { completeStuck(m, st, goal); return false; }
         }
-        if (!breakBlocks || st.ticks < 100 || (st.ticks - 100) % 60 != 0) return;
-        for (Block b : List.of(feet, feet.getRelative(BlockFace.UP), feet.getRelative(0, 2, 0), feet.getRelative(BlockFace.UP).getRelative(ahead), feet.getRelative(ahead))) {
-            if (!breakable(b)) continue;
-            b.setType(Material.AIR);
-            double hp = m.getHealth(), max = m.getAttribute(Attribute.MAX_HEALTH).getValue();
-            if (hp >= max / 3) m.damage(Math.max(0.5, hp / 20));
-            return;
+        if (here.distance(goal.block.getLocation().toCenterLocation()) < AT_GOAL) { st.global = 0; reset(st); return false; }
+        st.delay -= 20;
+        boolean moved = here.getWorld() == st.last.getWorld() && here.distanceSquared(st.last) >= 1;
+        st.last = here;
+        if (moved) {
+            st.delay = Math.max(st.delay, 100);
+            if (++st.moving > 5) reset(st);
+            return st.pause > 0;
+        }
+        st.moving = 0;
+        if (st.delay > 0) return st.pause > 0;
+        st.delay = 50;
+        var rnd = ThreadLocalRandom.current();
+        var path = m.getPathfinder().getCurrentPath();
+        if (st.level < 0) { // skip ahead a step, hoping the other way gets it loose
+            if (path != null && path.getNextPointIndex() < path.getPoints().size() - 1) {
+                m.getPathfinder().moveTo(path.getPoints().get(path.getNextPointIndex() + 1), 1.1);
+                st.delay = 30;
+                st.level++;
+            } else st.level = 0;
+            return false;
+        }
+        if (st.level == 0) { // search again
+            st.level++;
+            st.delay = 200;
+            m.getPathfinder().stopPathfinding();
+            return false;
+        }
+        int last = st.level++;
+        if (st.level > 1 && rnd.nextInt(6) == 0) st.level = Math.max(1, st.level - 2);
+        if (rnd.nextDouble() < SKIP_WALK_OFF || last == 1) { // walk off somewhere else for a while
+            int range = 20 + rnd.nextInt(20);
+            Location to = here.clone().add(st.away.getDirection().multiply(range));
+            st.away = switch (st.away) { case EAST -> BlockFace.SOUTH; case SOUTH -> BlockFace.WEST; case WEST -> BlockFace.NORTH; default -> BlockFace.EAST; };
+            if (!to.isChunkLoaded()) return false; // reading its ground would load the chunk: the next try goes another way
+            m.getPathfinder().moveTo(to.getWorld().getHighestBlockAt(to).getLocation().add(0.5, 1, 0.5), 1.0);
+            st.pause = range * TICKS_PER_BLOCK_WALKED;
+            st.delay = (int) (range * TICKS_PER_BLOCK_WALKED * 1.5);
+            return true;
+        }
+        BlockFace ahead = facing(here, goal);
+        Block feet = here.getBlock();
+        if (last >= 3 && last <= 5) {
+            if (rnd.nextBoolean()) { // raiders place ladders and build leaf bridges
+                st.delay = 200;
+                Block b = feet;
+                while (b.getType() == Material.LADDER) b = b.getRelative(BlockFace.UP);
+                for (int i = 0; i < 3; i++) ladder(b.getRelative(0, i, 0));
+            } else {
+                st.delay = 100;
+                BlockFace back = ahead.getOppositeFace();
+                for (BlockFace f : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
+                    if (f == back) continue;
+                    for (int i = 1; i <= (f == ahead ? 3 : 1); i++) {
+                        Block under = feet.getRelative(BlockFace.DOWN).getRelative(f, i);
+                        if (!under.isEmpty()) break;
+                        under.setType(Material.ACACIA_LEAVES); // not persistent: it decays later, as the mod's
+                    }
+                }
+            }
+        }
+        if (last >= 6 && last <= 8 && breakBlocks) {
+            st.delay = 200;
+            if (breakAhead(feet, ahead) && m.getHealth() >= m.getAttribute(Attribute.MAX_HEALTH).getValue() / 3) m.damage(Math.max(0.5, m.getHealth() / 20));
+        }
+        if (last == 9) completeStuck(m, st, goal);
+        return false;
+    }
+
+    /** The mod's resetStuckTimers. */
+    private static void reset(Stuck st) {
+        st.delay = FIRST_DELAY;
+        st.moving = 0;
+        st.level = START_LEVEL;
+    }
+
+    /** The mod's completeStuckAction for raiders: 40% of its health, and the first blocks toward its goal within 6. */
+    private void completeStuck(Mob m, Stuck st, Hut goal) {
+        m.damage(m.getAttribute(Attribute.MAX_HEALTH).getValue() * STUCK_DAMAGE);
+        Block feet = m.getLocation().getBlock();
+        BlockFace ahead = facing(m.getLocation(), goal);
+        for (int i = 1; i <= BREAK_RANGE && breakBlocks; i++) {
+            Block b = feet.getRelative(ahead, i);
+            if (!b.isEmpty() || !b.getRelative(BlockFace.UP).isEmpty()) { breakAhead(feet.getRelative(ahead, i - 1), ahead); break; }
+        }
+        m.getPathfinder().stopPathfinding();
+        st.global = 0;
+        reset(st);
+    }
+
+    /** The way toward the goal, across. */
+    private static BlockFace facing(Location here, Hut goal) {
+        Vector toward = goal.block.getLocation().toCenterLocation().toVector().subtract(here.toVector()).setY(0);
+        return toward.lengthSquared() == 0 ? BlockFace.NORTH
+                : Math.abs(toward.getX()) > Math.abs(toward.getZ()) ? (toward.getX() > 0 ? BlockFace.EAST : BlockFace.WEST) : (toward.getZ() > 0 ? BlockFace.SOUTH : BlockFace.NORTH);
+    }
+
+    /**
+     * The mod's breakBlocksAhead: the first that isn't air of the block at {@code start}, 3 above it, ahead at head height,
+     * and ahead at its feet; broken if it may be. @return whether one was found.
+     */
+    private boolean breakAhead(Block start, BlockFace ahead) {
+        for (Block b : List.of(start, start.getRelative(0, 3, 0), start.getRelative(BlockFace.UP).getRelative(ahead), start.getRelative(ahead))) {
+            if (b.isEmpty()) continue;
+            if (breakable(b)) b.setType(Material.AIR);
+            return true;
+        }
+        return false;
+    }
+
+    /** The mod's tryPlaceLadderAt: a ladder against the first solid side, where it may go (breaking a block only with raids.break-blocks). */
+    private void ladder(Block b) {
+        if (b.getType() == Material.LADDER || !(b.isEmpty() || b.isReplaceable() || breakBlocks && breakable(b))) return;
+        for (BlockFace f : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
+            org.bukkit.block.data.type.Ladder l = (org.bukkit.block.data.type.Ladder) Material.LADDER.createBlockData();
+            l.setFacing(f.getOppositeFace());
+            if (b.getRelative(f).getType().isSolid() && l.isSupported(b)) { b.setBlockData(l); return; }
         }
     }
 

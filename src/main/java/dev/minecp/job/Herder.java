@@ -77,7 +77,6 @@ public final class Herder extends Job {
     private static final int FEED_CHILDREN_SKILL = 10; // LIMIT_TO_FEED_CHILDREN, of its second skill: from here its feed makes the young grow
     private static final int ACTIONS_FOR_DUMP = 10;
     private static final int FOOD_WANTED = 16, FOOD_MIN = 2; // 2 per breeding × 8, as the mod asks
-    private static final int AREA_BELOW = 4, AREA_ABOVE = 8;  // ours: how far up and down the building's box reaches
     private static final int CHASE_TRIES = 30;          // ours: steps of chasing an animal before giving up on it
 
     private enum Act { NONE, PICKUP, BUTCHER, BREED, FEED, SHEAR, MILK }
@@ -374,12 +373,11 @@ public final class Herder extends Job {
         return supplies().contains(i.getType()) && i.getPersistentDataContainer().isEmpty();
     }
 
-    /** The building's box (the mod's hut corners), a little up and down. */
+    /** The building's box (the mod's getEntitiesWithinBuilding: its corners). */
     private BoundingBox area() {
         int[] f = colony.footprint(hut);
-        int y = hut.block.getY();
         if (f == null) return BoundingBox.of(hut.block.getLocation(), 8, 8, 8);
-        return new BoundingBox(f[0], y - AREA_BELOW, f[2], f[1], y + AREA_ABOVE, f[3]);
+        return new BoundingBox(f[0], f[4], f[2], f[1], f[5], f[3]);
     }
 
     private List<Animals> animals() {
