@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/citizen_resurrect",
+  "display": {
+    "icon": {
+      "id": "minecraft:totem_of_undying"
+    },
+    "title": {
+      "text": "A Powerful Artifact"
+    },
+    "description": {
+      "text": "Your undertaker tries to bring a citizen back with a totem of undying (needs Raising the Dead)"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_hoe"
+    },
+    "title": {
+      "text": "Green Fields"
+    },
+    "description": {
+      "text": "Finish a Farmer's Hut"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

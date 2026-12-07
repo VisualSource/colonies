@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/colony_population_25",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond"
+    },
+    "title": {
+      "text": "A City"
+    },
+    "description": {
+      "text": "Have 50 citizens"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

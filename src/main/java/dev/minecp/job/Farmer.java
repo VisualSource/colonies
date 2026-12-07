@@ -77,7 +77,7 @@ public final class Farmer extends Crafter {
         private static org.bukkit.inventory.Recipe mud() {
             var r = new OwnRecipe(new org.bukkit.NamespacedKey(dev.minecp.MineCP.NAMESPACE, "farmer_mud"), new ItemStack(Material.MUD));
             r.addIngredient(new org.bukkit.inventory.RecipeChoice.MaterialChoice(Material.DIRT));
-            r.addIngredient(new org.bukkit.inventory.RecipeChoice.ExactChoice(Alchemist.waterBottle()));
+            r.addIngredient(org.bukkit.inventory.RecipeChoice.exactChoice(Alchemist.waterBottle()));
             return r;
         }
     }

@@ -23,6 +23,15 @@ import java.util.function.Predicate;
  * items; the Forge and Domum Ornamentum tags they include are replaced by the vanilla items in them.
  */
 public final class CraftRules {
+    /** An item a recipe choice takes: its first (what Bukkit's deprecated getItemStack gave), or air for none. */
+    public static org.bukkit.inventory.ItemStack sample(org.bukkit.inventory.RecipeChoice c) {
+        return switch (c) {
+            case org.bukkit.inventory.RecipeChoice.ExactChoice e -> e.getChoices().getFirst().clone();
+            case org.bukkit.inventory.RecipeChoice.MaterialChoice m -> new org.bukkit.inventory.ItemStack(m.getChoices().getFirst());
+            default -> org.bukkit.inventory.ItemStack.empty();
+        };
+    }
+
     private CraftRules() {}
 
     /** One crafter's four tags. */
@@ -287,7 +296,7 @@ public final class CraftRules {
         List<Material> out = new ArrayList<>();
         for (RecipeChoice c : Crafter.ingredients(r).keySet()) {
             if (c instanceof RecipeChoice.MaterialChoice mc) out.addAll(mc.getChoices());
-            else out.add(c.getItemStack().getType());
+            else out.add(sample(c).getType());
         }
         return out;
     }
@@ -300,7 +309,7 @@ public final class CraftRules {
     private static double woodRatio(Recipe r) {
         int planksAndLogs = 0, otherWood = 0, rest = 0;
         for (var e : Crafter.ingredients(r).entrySet()) {
-            Material m = e.getKey().getItemStack().getType();
+            Material m = sample(e.getKey()).getType();
             if (Tag.PLANKS.isTagged(m) || Tag.LOGS.isTagged(m)) planksAndLogs += e.getValue();
             else if (woodTagged(m)) otherWood += e.getValue();
             else rest += e.getValue();

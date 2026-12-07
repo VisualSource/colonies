@@ -30,6 +30,7 @@ tasks.jar {
 
 tasks.compileJava {
     options.release = 25
+    options.compilerArgs.add("-Xlint:deprecation") // list every deprecated call, so each Paper update shows what to move off
 }
 
 tasks.test {

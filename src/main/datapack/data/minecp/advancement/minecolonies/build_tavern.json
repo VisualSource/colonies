@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/build_builder",
+  "display": {
+    "icon": {
+      "id": "minecraft:barrel"
+    },
+    "title": {
+      "text": "A Warm Welcome"
+    },
+    "description": {
+      "text": "Finish a Tavern"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -904,7 +904,7 @@ public final class Raids {
     void tick() {
         if (hordes.isEmpty()) return;
         ticks++;
-        for (Horde h : hordes) for (Mob m : h.raiders) if (m.isInvulnerable() && m.getTicksLived() >= SPAWN_SHIELD) m.setInvulnerable(false);
+        for (Horde h : hordes) for (Mob m : h.raiders) if (m.isMarkedInvulnerable() && m.getTicksLived() >= SPAWN_SHIELD) m.setInvulnerable(false);
         if (ticks % UPDATE == 0) {
             Location centre = centre();
             for (Horde h : hordes) {

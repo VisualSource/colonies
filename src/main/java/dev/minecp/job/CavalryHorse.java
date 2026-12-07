@@ -53,7 +53,7 @@ public final class CavalryHorse {
         h.setTamed(true); // ours: a tame horse doesn't buck its rider (the mod's never does)
         h.setOwner(null); // the colony's now: the mod makes a new cavalry horse of it, nobody's
         h.setPersistent(true);
-        h.setRemoveWhenFarAway(false);
+        h.setPersistenceRequired(true); // never despawns far from players
         PersistentDataContainer d = h.getPersistentDataContainer();
         d.set(HOME, PersistentDataType.STRING, h.getWorld().getName() + ";" + stable.block.getX() + ";" + stable.block.getY() + ";" + stable.block.getZ());
         d.set(COOLDOWN, PersistentDataType.DOUBLE, h.getAttribute(Attribute.MAX_HEALTH).getValue()); // the mod's: it starts unready

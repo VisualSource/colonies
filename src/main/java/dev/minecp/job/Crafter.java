@@ -293,7 +293,7 @@ public class Crafter extends Job {
 
     /** Whether the recipe uses something matching {@code test}: a crafter never makes what it would use up (a loop). */
     public static boolean uses(Recipe r, Predicate<ItemStack> test) {
-        for (RecipeChoice c : ingredients(r).keySet()) if (test.test(c.getItemStack())) return true;
+        for (RecipeChoice c : ingredients(r).keySet()) if (test.test(CraftRules.sample(c))) return true;
         return false;
     }
 
@@ -309,7 +309,7 @@ public class Crafter extends Job {
         else if (r instanceof CookingRecipe<?> c) out.put(c.getInputChoice(), 1);
         else if (r instanceof BrewingRecipe b && Alchemist.input(b) instanceof ItemStack in) {
             out.put(b.getIngredient(), 1);
-            out.put(new RecipeChoice.ExactChoice(in), BOTTLES);
+            out.put(RecipeChoice.exactChoice(in), BOTTLES);
         }
         return out;
     }
@@ -330,7 +330,7 @@ public class Crafter extends Job {
     }
 
     private static String label(RecipeChoice c) {
-        ItemStack first = c.getItemStack();
+        ItemStack first = CraftRules.sample(c);
         boolean more = c instanceof RecipeChoice.MaterialChoice mc && mc.getChoices().size() > 1;
         return PostBox.label(first) + (more ? " or similar" : "");
     }
@@ -407,7 +407,7 @@ public class Crafter extends Job {
             int crafts = craftsLeft(t, r, true);
             if (crafts <= 0) continue;
             Map<RecipeChoice, Integer> one = ingredients(r);
-            int single = one.entrySet().stream().mapToInt(e -> e.getKey().getItemStack().getMaxStackSize() == 1 ? e.getValue() : 0).sum();
+            int single = one.entrySet().stream().mapToInt(e -> CraftRules.sample(e.getKey()).getMaxStackSize() == 1 ? e.getValue() : 0).sum();
             int fits = batch(crafts, single, singlesLeft);
             int batch = r instanceof BrewingRecipe ? Math.min(1, fits) : fits; // ours: a chain of brews piles up bottles at each step
             singlesLeft = Math.max(0, singlesLeft - batch * single);

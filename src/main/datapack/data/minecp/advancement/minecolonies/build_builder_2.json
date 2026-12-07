@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/build_builder",
+  "display": {
+    "icon": {
+      "id": "minecraft:crafting_table"
+    },
+    "title": {
+      "text": "Bigger Projects"
+    },
+    "description": {
+      "text": "Upgrade the Builder's Hut to level 2"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

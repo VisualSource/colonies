@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:production/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "text": "A Place for Everything"
+    },
+    "description": {
+      "text": "Finish the Warehouse"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

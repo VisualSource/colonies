@@ -1183,7 +1183,7 @@ public final class Colonist {
         if (mount != null && mount.isValid()) { // on horseback the horse goes too: getting off there would leave it to run back for it
             stats.teleports++;
             mount.getPathfinder().stopPathfinding();
-            mount.teleport(to, io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
+            mount.teleport(to); // its rider stays on: Paper keeps passengers on a teleport (the old RETAIN_PASSENGERS flag)
             legs.teleport(to);
             last = to;
             return;

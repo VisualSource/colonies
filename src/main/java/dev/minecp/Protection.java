@@ -163,7 +163,7 @@ final class Protection implements Listener {
         if (free(e.getPlayer(), b)) return; // the permission tool's free blocks and spots
         Action action = b.getState(false) instanceof BlockInventoryHolder ? Action.OPEN_CONTAINER
                 : b.getBlockData() instanceof Openable ? Action.ACCESS_TOGGLEABLES
-                : b.getType().isInteractable() ? Action.RIGHTCLICK_BLOCK : null;
+                : interactable(b) ? Action.RIGHTCLICK_BLOCK : null;
         if (ofHut != null && action != null && enabled && !ofHut.permissions.has(e.getPlayer(), action)) { // a hut's own chest: no PvP attacker's, as the mod's
             deny(e.getPlayer(), ofHut, action);
             e.setUseInteractedBlock(Event.Result.DENY);
@@ -304,5 +304,17 @@ final class Protection implements Listener {
             case NOTHING -> true;
         };
         if (spare && !(hit instanceof Player) && plugin.claims.colonyAt(hit.getLocation()) != null) e.setCancelled(true);
+    }
+
+    /**
+     * Whether right-clicking the block does something (buttons, levers, beds, workstations...). Paper deprecates this
+     * for missing item-defined interactions, with no replacement; it covers the blocks the mod's RIGHTCLICK_BLOCK guards.
+     * shortcut: the warning is suppressed because there is no replacement yet; on each Paper update, check for one
+     * (an API saying whether a block reacts to a right-click) and switch to it. A hand-kept block list was turned down,
+     * as it needs updating for every new block.
+     */
+    @SuppressWarnings("deprecation")
+    static boolean interactable(org.bukkit.block.Block b) {
+        return b.getType().isInteractable();
     }
 }

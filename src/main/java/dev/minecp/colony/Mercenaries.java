@@ -88,7 +88,7 @@ public final class Mercenaries {
             v.addScoreboardTag(TAG);
             v.customName(Component.text(leader ? "Mercenary Leader" : "Mercenary"));
             v.setPersistent(false); // not saved with the world: a restart ends them
-            v.setRemoveWhenFarAway(false);
+            v.setPersistenceRequired(true); // never despawns far from players
             v.setCanJoinRaid(false);
             v.setPatrolLeader(false);
             v.setCanPickupItems(false);

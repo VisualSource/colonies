@@ -158,7 +158,7 @@ public final class Health {
         Location at = c.location();
         // the mod's dropExperience: killed with a player's hit in the last 5 s (its recentlyHit), with mob loot on
         if ((source instanceof Player || at.getWorld().getGameTime() - c.lastPlayerHit <= RECENTLY_HIT)
-                && Boolean.TRUE.equals(at.getWorld().getGameRuleValue(org.bukkit.GameRule.DO_MOB_LOOT))) c.dropExperience(at);
+                && Boolean.TRUE.equals(at.getWorld().getGameRuleValue(org.bukkit.GameRules.MOB_DROPS))) c.dropExperience(at);
         c.despawn();
         colony.colonists.remove(c);
         colony.reindexWorkers();

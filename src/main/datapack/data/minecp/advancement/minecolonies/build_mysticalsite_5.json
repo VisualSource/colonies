@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/build_mysticalsite",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_block"
+    },
+    "title": {
+      "text": "Higher Powers"
+    },
+    "description": {
+      "text": "Upgrade a Mystical Site to level 5"
+    },
+    "frame": "challenge",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

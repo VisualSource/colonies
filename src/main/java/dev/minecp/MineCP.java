@@ -112,7 +112,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         if (!ok) getLogger().warning("research.reset-cost.item isn't an item; using ancient_tome.");
         dev.minecp.research.Studies.clipboard = items::isClipboard;
         dev.minecp.colony.GuardPost.banner = (item, hut) -> items.rallying(item) && items.bannerHuts(item).contains(hut.block);
-        Advancements.load(getLogger()); // first: it may reload data, which could drop recipes added before it
+        Advancements.check(getLogger());
         items.addRecipes();
         saves = new Saves(new File(getDataFolder(), "colonies"), getLogger());
         saves.loadAll(colonies);
@@ -558,7 +558,7 @@ public final class MineCP extends JavaPlugin implements Listener {
                 || a == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK && colonyAt(e.getClickedBlock()) == null)) return;
         ItemStack held = e.getItem();
         if (items.isColonyMap(held) && held.getType() != Material.FILLED_MAP) { // not a colony's yet
-            if (e.getClickedBlock() == null || !e.getClickedBlock().getType().isInteractable()) e.getPlayer().sendMessage(Component.text("Right-click a hut of a colony to map it first.", NamedTextColor.RED));
+            if (e.getClickedBlock() == null || !Protection.interactable(e.getClickedBlock())) e.getPlayer().sendMessage(Component.text("Right-click a hut of a colony to map it first.", NamedTextColor.RED));
             return;
         }
         boolean clipboard = items.isClipboard(held);

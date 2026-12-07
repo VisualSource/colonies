@@ -1164,7 +1164,7 @@ public final class Menus {
         List<ActionButton> buttons = new ArrayList<>();
         for (var r : cr.teachable()) {
             if (!(r instanceof org.bukkit.inventory.CookingRecipe<?> cooking)) continue; // a crafter that also crafts: table recipes are taught at a table
-            var in = cooking.getInputChoice().getItemStack();
+            var in = dev.minecp.job.CraftRules.sample(cooking.getInputChoice());
             String label = Job.name(in.getType()) + " → " + Job.name(r.getResult().getType());
             buttons.add(teachButton(label, p, c, h, cr, r, player -> teachSmelting(player, c, h, cr)));
         }
@@ -1195,7 +1195,7 @@ public final class Menus {
         for (var r : cr.teachable()) {
             ItemStack in = r instanceof org.bukkit.inventory.BrewingRecipe b ? dev.minecp.job.Alchemist.input(b) : null;
             if (in == null || in.getType() != bottle) continue;
-            String label = PostBox.label(in) + " + " + Job.name(((org.bukkit.inventory.BrewingRecipe) r).getIngredient().getItemStack().getType()) + " → " + PostBox.label(r.getResult());
+            String label = PostBox.label(in) + " + " + Job.name(dev.minecp.job.CraftRules.sample(((org.bukkit.inventory.BrewingRecipe) r).getIngredient()).getType()) + " → " + PostBox.label(r.getResult());
             buttons.add(teachButton(label, p, c, h, cr, r, player -> teachBrewing(player, c, h, cr, bottle)));
         }
         showTeach(p, c, h, cr, buttons, 1);

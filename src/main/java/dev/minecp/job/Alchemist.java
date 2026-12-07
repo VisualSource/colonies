@@ -71,8 +71,8 @@ public final class Alchemist extends Crafter {
     public Alchemist(Hut hut, Colony colony) {
         super(hut, colony, r -> true, "potions in its brewing stands, from brewing recipes", Kind.BREW);
         ShapelessRecipe r = new ShapelessRecipe(new NamespacedKey(MineCP.NAMESPACE, "alchemist_magic_potion"), magicPotion());
-        r.addIngredient(new RecipeChoice.ExactChoice(mistletoe()));
-        r.addIngredient(new RecipeChoice.ExactChoice(waterBottle()));
+        r.addIngredient(RecipeChoice.exactChoice(mistletoe()));
+        r.addIngredient(RecipeChoice.exactChoice(waterBottle()));
         learn(magicPotion = r, 1, s -> s.effect(Effects.DRUID_POTIONS) > 0);
     }
 
