@@ -111,3 +111,56 @@ tasks.register("installDatapacks") {
     description = "Builds the data packs and puts them in run/world/datapacks for the dev server."
     dependsOn(installTasks)
 }
+
+// Server tests (src/serverTest): `./gradlew serverTest` starts a throwaway Paper server in build/server-test with a
+// fresh flat world, loads the plugin with the tests in it (dev.minecp.ServerTests, a MineCP subclass, so tests can use
+// package-private code), runs every scenario and stops. Results go to build/server-test/server-tests.txt; the task
+// fails if any failed. The real jar (build/libs) isn't touched. Needs the MineColonies checkout for the data packs.
+val serverTest: SourceSet = sourceSets.create("serverTest") {
+    compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+}
+tasks.named<JavaCompile>("compileServerTestJava") { options.release = 25 }
+
+val serverTestJar = tasks.register<Jar>("serverTestJar") {
+    group = "minecp"
+    description = "The plugin with its server tests in it, for serverTest only."
+    archiveFileName = "Colonies-servertest.jar"
+    destinationDirectory = layout.buildDirectory.dir("server-test-jar") // never build/libs, which runServer loads
+    from(sourceSets.main.get().output) {
+        filesMatching("plugin.yml") { filter { it.replace("main: dev.minecp.MineCP", "main: dev.minecp.ServerTests") } }
+    }
+    from(serverTest.output)
+}
+
+val serverTestDir = layout.buildDirectory.dir("server-test")
+val packDir = layout.buildDirectory.dir("datapacks")
+tasks.register<xyz.jpenilla.runpaper.task.RunServer>("serverTest") {
+    group = "minecp"
+    description = "Runs the server tests on a throwaway Paper server (build/server-test)."
+    minecraftVersion("26.3")
+    runDirectory(serverTestDir.get().asFile)
+    pluginJars(serverTestJar.flatMap { it.archiveFile })
+    systemProperty("com.mojang.eula.agree", "true")
+    systemProperty("minecp.servertest.only", providers.gradleProperty("only").getOrElse("")) // -Ponly=nms runs the tests whose names contain it
+    val packs = listOf("original", "medievaloak" /* Colony.DEFAULT_STYLE */)
+    packs.forEach { dependsOn(convertTasks.getValue(it)) }
+    doFirst {
+        val dir = serverTestDir.get().asFile
+        listOf("world", "world_nether", "world_the_end", "plugins/Colonies", "server-tests.txt").forEach { dir.resolve(it).deleteRecursively() }
+        dir.mkdirs()
+        dir.resolve("eula.txt").writeText("eula=true\n")
+        dir.resolve("server.properties").writeText(listOf(
+            "level-type=minecraft:flat", "generator-settings={\"layers\":[{\"block\":\"minecraft:bedrock\",\"height\":1},{\"block\":\"minecraft:dirt\",\"height\":2},{\"block\":\"minecraft:grass_block\",\"height\":1}],\"biome\":\"minecraft:plains\"}",
+            "generate-structures=false", "online-mode=false", "spawn-protection=0",
+            "pause-when-empty-seconds=-1", // the server would stop ticking with nobody online
+            "server-port=25599", "view-distance=4", "simulation-distance=4", "spawn-monsters=false", "max-tick-time=-1").joinToString("\n") + "\n")
+        packs.forEach { pack -> packDir.get().asFile.resolve("minecp-$pack").copyRecursively(dir.resolve("world/datapacks/minecp-$pack")) }
+    }
+    doLast {
+        val report = serverTestDir.get().asFile.resolve("server-tests.txt")
+        if (!report.isFile) throw GradleException("The server stopped before the tests finished: see build/server-test/logs/latest.log")
+        val text = report.readText()
+        println(text)
+        if (text.lines().any { it.startsWith("FAIL") }) throw GradleException("Server tests failed: see build/server-test/server-tests.txt")
+    }
+}

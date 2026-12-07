@@ -42,10 +42,8 @@ That was the only compile error.
 ## How to re-run the check
 
 1. Copy `src`, `gradle`, `gradlew`, `settings.gradle.kts`, `build.gradle.kts` and `tools` to a scratch folder.
-2. Make the changes above there. Run `./gradlew compileJava test`.
-3. Pack `build/classes/java/main` and `build/resources/main` into a jar.
-4. Put the jar in a scratch Paper 26.4 server, with `eula=true` and `online-mode=false`.
-5. Run a temporary self-test class behind `-Dminecp.selftest=true`.
+2. Make the changes above there, including `minecraftVersion("26.4")` in the `serverTest` task. Run `./gradlew compileJava test`.
+3. Run `./gradlew serverTest`. It runs the same `Nms` checks as the self-test above, and more (`docs/server-tests.md`), on a throwaway server of that version.
 
 Never build the real jar (`build` or `jar`) for this.
 

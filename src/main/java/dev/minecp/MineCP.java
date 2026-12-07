@@ -45,7 +45,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** The plugin: colonies by owner, their ticks and saves, and the world events on their huts, graves and citizens. */
-public final class MineCP extends JavaPlugin implements Listener {
+public class MineCP extends JavaPlugin implements Listener { // not final: the server tests (src/serverTest) extend it
     /**
      * The namespace of MineCP's tags, recipes, structures and advancements. Fixed, not the plugin's name ("Colonies"),
      * because the converted data packs, item tags and the resource pack are written with it.
@@ -387,19 +387,25 @@ public final class MineCP extends JavaPlugin implements Listener {
      * first hut, turned, versioned and styled as it was placed; its style becomes the colony's, as the mod's.
      */
     void found(Player p, String name, Block at, Hut.Placing placed) {
-        Colony c = Colony.found(p.getUniqueId(), name, at);
-        colonies.put(c.id, c);
-        hook(c);
-        c.place(c.townHall(), placed);
-        c.style = c.townHall().style; // its style becomes the colony's, as the mod's (by hand: the default)
+        Colony c = found(p.getUniqueId(), name, at, placed);
         Advancements.award(p, "minecolonies/place_townhall");
         getLogger().info("Colony " + c.where() + " founded by " + p.getName() + ".");
-        reindex();
-        save(c);
         p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_CAMPFIRE_CRACKLE, 2.5f, 0.8f); // the mod's sound
         // the mod's dragon breath particles at the town hall; how many and how spread out are ours
         at.getWorld().spawnParticle(org.bukkit.Particle.DRAGON_BREATH, at.getLocation().toCenterLocation(), 30, 0.5, 0.5, 0.5, 0.02);
         p.sendMessage(Component.text(c.name + " founded! The first citizens will move in at the town hall over the next few minutes.", NamedTextColor.GREEN));
+    }
+
+    /** The part of founding that needs no player (the server tests found colonies with it too). */
+    Colony found(java.util.UUID owner, String name, Block at, Hut.Placing placed) {
+        Colony c = Colony.found(owner, name, at);
+        colonies.put(c.id, c);
+        hook(c);
+        c.place(c.townHall(), placed);
+        c.style = c.townHall().style; // its style becomes the colony's, as the mod's (by hand: the default)
+        reindex();
+        save(c);
+        return c;
     }
 
     /**

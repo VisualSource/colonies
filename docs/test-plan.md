@@ -2,6 +2,8 @@
 
 A manual playthrough that touches every feature in `parity.md`. Each check is an action and what should happen. The exact numbers are in `parity.md` under the matching entry. Look them up there rather than copying them here, so this plan doesn't go stale.
 
+Some of this is automated: `./gradlew serverTest` runs the scenarios in `docs/server-tests.md` on a throwaway server. Those still need a look in game only for what a client shows.
+
 Tick the boxes as you go. When something fails, note the step and what happened, and check the server log for `[MineCP]` errors.
 
 ## 0. Setup

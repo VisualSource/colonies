@@ -1,0 +1,56 @@
+# Server tests
+
+`./gradlew serverTest` checks MineCP on a real Paper server, so a Minecraft update can be tested without playing through `docs/test-plan.md`.
+
+## What it does
+
+1. Builds the original and medievaloak data packs (it needs the MineColonies checkout, as `./gradlew datapacks` does).
+2. Packs the plugin with the tests in it into `build/server-test-jar/Colonies-servertest.jar`. The real jar in `build/libs` isn't touched, so a running `runServer` is safe.
+3. Starts a Paper server in `build/server-test` with a fresh flat world (deleted each run), no monsters, and the packs installed.
+4. The test plugin, `dev.minecp.ServerTests`, is MineCP itself plus the scenarios. As a subclass of `MineCP`, in the same jar, its tests can use package-private code. Once MineCP has started, it raises the tick rate as high as the server can go, then runs each scenario in turn. Waits are in game ticks, so a build that takes a game day passes in seconds.
+5. Writes `build/server-test/server-tests.txt` and stops the server. The task prints it and fails if any scenario failed. Details are in `build/server-test/logs/latest.log` (search for `[test]`).
+
+Options:
+- `-Ponly=nms` runs the scenarios whose names contain `nms`.
+- To test another Minecraft version, change `minecraftVersion` in the `serverTest` task (and the dev bundle, if the API changed).
+
+A run takes about two minutes, most of it server startup. After an edit to `build.gradle.kts`, the packs are rebuilt once (several minutes).
+
+## The scenarios
+
+| Scenario | Checks |
+|---|---|
+| nms: drops, reshape, brewsFrom, drive, sleep and wake | Every call in `citizen/Nms.java` |
+| advancements load from the data pack | All 59 are in the original pack |
+| found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
+| save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |
+| protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |
+| builder builds its hut | A builder is hired and builds the Builder's Hut to level 1; the test fills its requests as a player would |
+
+## Writing one
+
+Add a static method taking a `Ctx` (in `ColonyTests`, or a new class in the package whose code it needs), and list it in `ServerTests.TESTS`.
+
+`Ctx` gives:
+- **Its own spot:** `origin`, `at(dx, dy, dz)`. The spot is 4096 blocks from the others, with the chunks around it kept loaded and ticking.
+- **The main thread:** `sync(...)`. A scenario runs on a test thread, so touch the world only inside `sync`.
+- **Waiting:** `ticks(n)`, and `await(what, timeout, condition[, meanwhile])`, which checks every 10 ticks.
+- **Checks:** `check(ok, what)` and `equal(expected, actual, what)`.
+- **Setup:**
+  - `found(owner)` founds a colony at the spot.
+  - `place(colony, type, dx, dz)` places a hut by hand.
+  - `spawned(entity)` marks an entity to remove afterwards.
+  - `player(name)` makes a fake player.
+- **Cleanup:** colonies founded through `Ctx` are deleted afterwards.
+
+`ColonyTests.supply(colony, hut)` puts what a hut's workers are waiting for into its chest, as a player would.
+
+### The fake player
+
+`FakePlayer` is a server-side player built from server internals, never connected. Bukkit events made with it, such as a `PlayerInteractEvent` passed to `callEvent`, go through our listeners as a real player's would. Messages to it go nowhere.
+
+It isn't online (not in `Bukkit.getOnlinePlayers()`), and nothing reaches a client. So it can't test what a player sees: menus, dialogs, maps, particles. Like `Nms`, it uses server internals and may need a fix after a Minecraft update.
+
+## Still manual
+
+Anything a client shows: how menus, dialogs, previews and map markers look, sounds, and whether citizens move naturally. See `docs/test-plan.md`.

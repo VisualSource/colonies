@@ -1,0 +1,85 @@
+package dev.minecp;
+
+import org.bukkit.Bukkit;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The plugin as the server tests load it (./gradlew serverTest): MineCP itself, then every scenario in {@link #TESTS}
+ * one after another on a test thread, each in its own corner of the world. Writes server-tests.txt ("PASS name" or
+ * "FAIL name: why" a line) in the server folder and stops the server.
+ */
+public final class ServerTests extends MineCP {
+    /** A scenario: its name and what it does. */
+    record Test(String name, Scenario run) {}
+
+    interface Scenario {
+        void run(Ctx t) throws Exception;
+    }
+
+    private static final List<Test> TESTS = List.of(
+            new Test("nms: drops", dev.minecp.citizen.NmsTests::drops),
+            new Test("nms: reshape", dev.minecp.citizen.NmsTests::reshape),
+            new Test("nms: brewsFrom", dev.minecp.citizen.NmsTests::brewsFrom),
+            new Test("nms: drive", dev.minecp.citizen.NmsTests::drive),
+            new Test("nms: sleep and wake", dev.minecp.citizen.NmsTests::sleep),
+            new Test("advancements load from the data pack", ColonyTests::advancements),
+            new Test("found a colony: citizens move in", ColonyTests::found),
+            new Test("save and load give the same colony", ColonyTests::saveRoundTrip),
+            new Test("protection: who may open a chest on colony land", ColonyTests::protection),
+            new Test("builder builds its hut", ColonyTests::builderBuildsHut));
+
+    /** Game ticks a second while testing: as fast as the server can go, so waits in game time pass quickly. */
+    private static final float TICK_RATE = 1000;
+
+    @Override
+    public void onEnable() {
+        super.onEnable();
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            Bukkit.getServerTickManager().setTickRate(TICK_RATE);
+            Thread runner = new Thread(this::runAll, "Server tests");
+            runner.setDaemon(true);
+            runner.start();
+        }, 20L);
+    }
+
+    private void runAll() {
+        List<String> lines = new ArrayList<>();
+        String only = System.getProperty("minecp.servertest.only", ""); // run just the tests whose names contain this
+        int n = 0;
+        for (Test test : TESTS) {
+            if (!test.name.contains(only)) continue;
+            Ctx t = new Ctx(this, ++n);
+            long start = System.currentTimeMillis();
+            String line;
+            try {
+                getLogger().info("[test] " + test.name);
+                t.prepare();
+                test.run.run(t);
+                line = "PASS " + test.name;
+            } catch (Throwable e) {
+                getLogger().log(java.util.logging.Level.SEVERE, "[test] " + test.name + " failed", e);
+                line = "FAIL " + test.name + ": " + (e instanceof AssertionError ? e.getMessage() : e);
+            } finally {
+                try {
+                    t.cleanUp();
+                } catch (Throwable e) {
+                    getLogger().log(java.util.logging.Level.WARNING, "[test] cleaning up after " + test.name + " failed", e);
+                }
+            }
+            line += " (" + (System.currentTimeMillis() - start) / 1000 + " s, " + t.ticks() + " ticks)";
+            getLogger().info("[test] " + line);
+            lines.add(line);
+        }
+        try {
+            Files.write(Path.of("server-tests.txt"), lines);
+        } catch (IOException e) {
+            getLogger().severe("[test] couldn't write server-tests.txt: " + e);
+        }
+        Bukkit.getScheduler().runTask(this, Bukkit::shutdown);
+    }
+}
