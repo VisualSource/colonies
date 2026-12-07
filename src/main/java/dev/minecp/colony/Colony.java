@@ -46,12 +46,13 @@ public final class Colony {
     // 500 plus 60 per town hall level; one moves in when it runs out, and it starts again at 60 s (first time: 30 s).
     private static final int COLONY_TICK = 500;
     private int moveIn = 30 * 20, colonyTick;
-    private static final String[] FEMALE = {"Ada", "Cora", "Edda", "Greta", "Ivy", "Lena", "Nell", "Pia", "Rosa",
-            "Tilda", "Vera", "Yara"};
-    private static final String[] MALE = {"Bram", "Dell", "Finn", "Hal", "Jory", "Milo", "Otto", "Sven", "Ulric",
-            "Wynn", "Kit", "Quill"};
-    private static final String[] LAST = {"Ashdown", "Brook", "Carter", "Dale", "Fairweather", "Fletcher", "Hale",
-            "Holt", "Miller", "Oakley", "Reed", "Thatcher", "Underhill", "Wells"};
+    // names for new citizens; the config's are added on enable
+    public static final List<String> FEMALE = new ArrayList<>(List.of("Ada", "Cora", "Edda", "Greta", "Ivy", "Lena", "Nell", "Pia", "Rosa",
+            "Tilda", "Vera", "Yara"));
+    public static final List<String> MALE = new ArrayList<>(List.of("Bram", "Dell", "Finn", "Hal", "Jory", "Milo", "Otto", "Sven", "Ulric",
+            "Wynn", "Kit", "Quill"));
+    public static final List<String> LAST = new ArrayList<>(List.of("Ashdown", "Brook", "Carter", "Dale", "Fairweather", "Fletcher", "Hale",
+            "Holt", "Miller", "Oakley", "Reed", "Thatcher", "Underhill", "Wells"));
 
     /**
      * Which colony this is, for good: its save file, and what its signs, scrolls, flags and alliances point at. A colony
@@ -427,7 +428,7 @@ public final class Colony {
     private Colonist newCitizen(Location at) {
         long females = colonists.stream().filter(Colonist::female).count();
         boolean female = colonists.isEmpty() ? ThreadLocalRandom.current().nextBoolean() : females < colonists.size() / 2.0;
-        Colonist c = new Colonist(UUID.randomUUID(), uniqueName(female), Colonist.randomSkin(female), at);
+        Colonist c = Colonist.random(uniqueName(female), female, at);
         int cap = (int) happiness.overall() * 2;
         c.skills.roll(colonists.size() < STARTING_CITIZENS ? Math.max(5, cap) : cap);
         return c;
@@ -466,9 +467,9 @@ public final class Colony {
 
     String uniqueName(boolean female) {
         var rnd = ThreadLocalRandom.current();
-        String[] first = female ? FEMALE : MALE;
-        while (true) { // 144 combinations per list; colonies are far smaller
-            String name = first[rnd.nextInt(first.length)] + " " + LAST[rnd.nextInt(LAST.length)];
+        List<String> first = female ? FEMALE : MALE;
+        while (true) { // at least 168 combinations per list; colonies are far smaller
+            String name = first.get(rnd.nextInt(first.size())) + " " + LAST.get(rnd.nextInt(LAST.size()));
             if (colonists.stream().noneMatch(c -> c.name.equals(name)) && visitors.list.stream().noneMatch(v -> v.colonist.name.equals(name)))
                 return name;
         }

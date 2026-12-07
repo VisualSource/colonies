@@ -76,6 +76,22 @@ public final class MineCP extends JavaPlugin implements Listener {
     private final SlowBreaking slowBreaking = new SlowBreaking(this);
     private final ChunkLoading chunkLoading = new ChunkLoading(this);
 
+    /** The config's names and skins, added to the built-in ones. */
+    private void citizenLooks(org.bukkit.configuration.file.FileConfiguration cfg) {
+        for (var list : java.util.Map.of("female", Colony.FEMALE, "male", Colony.MALE, "last", Colony.LAST).entrySet())
+            for (String n : cfg.getStringList("citizens.names." + list.getKey()))
+                if (!n.isBlank() && !list.getValue().contains(n.strip())) list.getValue().add(n.strip());
+        for (var m : cfg.getMapList("citizens.skins")) {
+            String texture = String.valueOf(m.get("texture")).strip(), arms = String.valueOf(m.get("arms")), sex = String.valueOf(m.get("sex"));
+            texture = texture.substring(texture.lastIndexOf('/') + 1).toLowerCase(); // the whole link works too
+            if (!texture.matches("[0-9a-f]{32,64}") || !arms.matches("slim|wide") || !sex.matches("female|male")) {
+                getLogger().warning("citizens.skins: skipping " + m + " (needs texture: <hash>, arms: slim or wide, sex: female or male).");
+                continue;
+            }
+            dev.minecp.citizen.Colonist.EXTRA_SKINS.add(new dev.minecp.citizen.Colonist.Skin(texture, arms.equals("slim"), sex.equals("female")));
+        }
+    }
+
     @Override
     public void onEnable() {
         Colony.log = getLogger();
@@ -103,6 +119,7 @@ public final class MineCP extends JavaPlugin implements Listener {
         } catch (IllegalArgumentException e) {
             getLogger().warning("protection.explosions must be everything, entities, players or nothing; using everything.");
         }
+        citizenLooks(cfg);
         dev.minecp.research.Studies.creativeCompletion = cfg.getBoolean("research.creative-completion", true);
         dev.minecp.research.Studies.resetCount = Math.max(0, cfg.getInt("research.reset-cost.amount", 1));
         String resetName = cfg.getString("research.reset-cost.item", "ancient_tome");

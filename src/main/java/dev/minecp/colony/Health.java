@@ -206,7 +206,8 @@ public final class Health {
     }
 
     private static String deathCause(DamageCause cause, Entity source) {
-        if (source != null) return "was killed by " + (source instanceof Player p ? p.getName() : source.getName());
+        if (source != null) return "was killed by " + (source instanceof Player p ? p.getName()
+                : source.getScoreboardTags().contains(Raids.TAG) ? "a raider" : source.getName()); // a raider's name tag shows its health
         return switch (cause) {
             case FALL -> "fell to their death";
             case DROWNING -> "drowned";

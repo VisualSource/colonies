@@ -52,7 +52,7 @@ public final class Colonist {
     private static final int STUCK_TICKS = 60; // ours (not checked against the mod): 3 seconds without moving half a block while walking
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
     /** Vanilla default skins, shipped with every client, so no resource pack or skin lookups are needed. */
-    private static final String[] SKINS = {"alex", "ari", "efe", "makena", "noor", "kai", "steve", "sunny", "zuri"};
+    static final String[] SKINS = {"alex", "ari", "efe", "makena", "noor", "kai", "steve", "sunny", "zuri"};
     private static final int FEMALE_SKINS = 5; // the first five above
     public static final String LEGS_TAG = "minecp_legs";
 
@@ -63,9 +63,35 @@ public final class Colonist {
         return character + (rnd.nextBoolean() ? SKINS.length : 0);
     }
 
+    /** A player skin from the config: its textures.minecraft.net hash, arms, and whether it's a woman's. */
+    public record Skin(String texture, boolean slim, boolean female) {}
+    /** Ours: player-made skins in Minecraft Dungeons' style (from MineSkin's public gallery); the config's are added. */
+    public static final List<Skin> EXTRA_SKINS = new ArrayList<>(List.of(
+            new Skin("2b1a9e266dff223808a87a7ddb0582f7b1d1cbb9c69bf3e3a7f66269af32adf0", false, false),  // hooded mage
+            new Skin("3bf287989cb77e9bcd327f220fd17ae19feae82262ec2a6892fd6ecf5a945b09", false, false),  // masked ranger
+            new Skin("937ada7aad71565313681051d06fa80cc5e78de29c0f6786ecfbf0efd822e90f", false, false),  // bearded, blue tunic
+            new Skin("702e7803aa027b51d2ee38842af3e2b475ca6af61dd6298bfe1a6c9e44b4cc9f", true, true)));  // Dungeons' Alex
+
+    /**
+     * A new citizen or visitor with a random look: a default character or, as likely each, one of the config's skins.
+     * One with a player skin also gets a default skin of the same sex and arms, so female() and the arms still work.
+     */
+    public static Colonist random(String name, boolean female, Location at) {
+        var rnd = ThreadLocalRandom.current();
+        List<Skin> extra = EXTRA_SKINS.stream().filter(k -> k.female == female).toList();
+        int defaults = female ? FEMALE_SKINS : SKINS.length - FEMALE_SKINS;
+        int pick = rnd.nextInt(defaults + extra.size());
+        if (pick < defaults) return new Colonist(UUID.randomUUID(), name, randomSkin(female), at);
+        Skin k = extra.get(pick - defaults);
+        Colonist c = new Colonist(UUID.randomUUID(), name, randomSkin(female) % SKINS.length + (k.slim ? SKINS.length : 0), at);
+        c.texture = k.texture;
+        return c;
+    }
+
     public final UUID id;
     public final String name;
     public final int skin;
+    public String texture; // a config skin's textures.minecraft.net hash (saved), worn instead of the default {@code skin}; or null
     public int number; // its number in commands, kept while it lives (the mod's citizen id); 0 until it joins a colony
 
     public boolean female() {
@@ -1159,7 +1185,12 @@ public final class Colonist {
             m.customName(Component.text(name));
             m.setCustomNameVisible(true);
             m.setDescription(statusLine());
-            m.setProfile(ResolvableProfile.resolvableProfile().skinPatch(p -> p
+            if (texture != null) // unsigned, as heads use them: the client loads it from Mojang's texture server
+                m.setProfile(ResolvableProfile.resolvableProfile().addProperty(new com.destroystokyo.paper.profile.ProfileProperty("textures",
+                        java.util.Base64.getEncoder().encodeToString(("{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + texture
+                                + "\"" + (slim ? ",\"metadata\":{\"model\":\"slim\"}" : "") + "}}}").getBytes(java.nio.charset.StandardCharsets.UTF_8))))
+                        .skinPatch(p -> p.model(slim ? SkinModel.SLIM : SkinModel.CLASSIC)).build());
+            else m.setProfile(ResolvableProfile.resolvableProfile().skinPatch(p -> p
                     .body(Key.key("entity/player/" + (slim ? "slim/" : "wide/") + skinName))
                     .model(slim ? SkinModel.SLIM : SkinModel.CLASSIC)).build());
             m.setInvulnerable(false);

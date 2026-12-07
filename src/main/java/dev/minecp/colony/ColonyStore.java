@@ -117,6 +117,7 @@ public final class ColonyStore {
         cs.set("name", c.name);
         if (c.number > 0) cs.set("number", c.number);
         cs.set("skin", c.skin);
+        if (c.texture != null) cs.set("texture", c.texture);
         putLocation(cs, "location", c.location());
         if (c.home != null) cs.set("home", colony.huts.indexOf(c.home));
         cs.set("saturation", c.saturation);
@@ -149,6 +150,7 @@ public final class ColonyStore {
         if (at == null) at = getLocation(cs, "location");
         if (at == null) at = colony.hall().getLocation().toCenterLocation();
         Colonist c = new Colonist(UUID.fromString(id), cs.getString("name"), cs.getInt("skin"), at);
+        c.texture = cs.getString("texture"); // none in older saves: a default skin
         c.number = cs.getInt("number"); // 0 in saves before numbers: given one on load
         if (cs.isInt("home")) c.home = colony.hutByIndex(cs.getInt("home"));
         c.saturation = cs.getDouble("saturation", Food.MAX_SATURATION);

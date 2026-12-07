@@ -77,3 +77,16 @@ research:
   reset-cost:
     item: ancient_tome
     amount: 1
+
+# New citizens and visitors (those already living keep their names and looks).
+citizens:
+  # Names added to MineCP's own.
+  names:
+    female: []
+    male: []
+    last: []
+  # Player skins added to the vanilla ones and MineCP's own. Each: the texture (the hash at the end of its
+  # textures.minecraft.net link, as NameMC or MineSkin show it; the whole link works too), its arms (slim or wide), and
+  # whether citizens wearing it are female or male. For example:
+  #   - {texture: 2b1a9e266dff223808a87a7ddb0582f7b1d1cbb9c69bf3e3a7f66269af32adf0, arms: wide, sex: male}
+  skins: []

@@ -11,6 +11,7 @@ import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
@@ -86,6 +87,7 @@ public final class Raids {
     private static final double MAX_SCALED = 7, HP_PER_DAMAGE = 0.03; // MAX_SCALED_DAMAGE, HP_PERCENT_PER_DMG
     private static final int THORNS_OVER = 30, THORNS_CHANCE = 5;     // MIN_THORNS_DAMAGE, THORNS_CHANCE
     public static final String TAG = "minecp_raider";
+    private static final org.bukkit.HeightMap GROUND = org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES; // ours: raiders and campfires not on treetops
 
     /** What each kind of raider is in one culture: a vanilla mob, its weapon, the plain armor shown, and the mod's stat changes. */
     record Spec(Class<? extends Mob> mob, Material weapon, Material offhand, Material[] armor, double health,
@@ -451,7 +453,8 @@ public final class Raids {
         if (hordes.stream().anyMatch(h -> h.ship == null)) // the illagers' raid horn (ours: the mod plays its own alert); not for ships, as the mod's
             for (Player p : Bukkit.getOnlinePlayers())
                 if (p.getWorld().equals(from.getWorld()) && colony.permissions.isMember(p.getUniqueId())) {
-                    var toward = from.toVector().subtract(p.getLocation().toVector()).normalize().multiply(16);
+                    // within 16 blocks: the horn's sounds.json volume (0.01) times 64 leaves it a 16-block reach, silent at its edge
+                    var toward = from.toVector().subtract(p.getLocation().toVector()).normalize().multiply(8);
                     p.playSound(p.getLocation().add(toward), Sound.EVENT_RAID_HORN, SoundCategory.HOSTILE, 64, 1);
                 }
         return null;
@@ -495,7 +498,7 @@ public final class Raids {
         else if (type == null) land = rnd.nextDouble() > 0.33 ? Culture.BARBARIANS : Culture.NORSEMEN;
         else if (type == Culture.BARBARIANS) land = Culture.BARBARIANS;
         else return null;
-        Block ground = at.getWorld().getHighestBlockAt(at.getX(), at.getZ());
+        Block ground = at.getWorld().getHighestBlockAt(at.getX(), at.getZ(), GROUND);
         if (ground.isLiquid()) return null; // ours: no horde in the water
         Location l = ground.getRelative(BlockFace.UP).getLocation().add(0.5, 0, 0.5);
         Horde h = new Horde(land, null, l);
@@ -631,7 +634,7 @@ public final class Raids {
                 int x = (int) (from.block.getX() + dx * 48 * step), z = (int) (from.block.getZ() + dz * 48 * step);
                 if (!w.isChunkLoaded(x >> 4, z >> 4) || !w.getWorldBorder().isInside(new Location(w, x, 0, z))) break;
                 if (!clear(w, x, z)) continue;
-                Block floor = w.getHighestBlockAt(x, z);
+                Block floor = w.getHighestBlockAt(x, z, GROUND);
                 if (floor.getType() == Material.LAVA) continue;
                 if (floor.isLiquid() && (!ships || fits(Ship.PIRATE, floor, amount, StructureRotation.NONE) == null
                         && fits(Ship.PIRATE, floor, amount, StructureRotation.CLOCKWISE_90) == null)) continue;
@@ -674,7 +677,7 @@ public final class Raids {
         for (int i = 0; i < archers; i++) kinds.add(h.culture.archer != null ? h.culture.archer : h.culture.melee);
         for (int i = 0; i < melee; i++) kinds.add(h.culture.melee);
         for (int i = 0; i < kinds.size(); i++) {
-            Block floor = at.getWorld().getHighestBlockAt(at.getBlockX() + i % 6 * 2 - 5, at.getBlockZ() + i / 6 * 2);
+            Block floor = at.getWorld().getHighestBlockAt(at.getBlockX() + i % 6 * 2 - 5, at.getBlockZ() + i / 6 * 2, GROUND);
             add(h, kinds.get(i), floor.getRelative(BlockFace.UP).getLocation().add(0.5, 0, 0.5), level, d);
         }
         h.initial = h.raiders.size();
@@ -740,7 +743,7 @@ public final class Raids {
         var rnd = ThreadLocalRandom.current();
         for (int i = 0; i < Math.max(1, h.initial / 5); i++) {
             int dx = rnd.nextInt(3, 8) * (rnd.nextBoolean() ? 1 : -1), dz = rnd.nextInt(3, 8) * (rnd.nextBoolean() ? 1 : -1);
-            Block floor = at.getWorld().getHighestBlockAt(at.getBlockX() + dx, at.getBlockZ() + dz);
+            Block floor = at.getWorld().getHighestBlockAt(at.getBlockX() + dx, at.getBlockZ() + dz, GROUND);
             Block spot = floor.getRelative(BlockFace.UP);
             if (!floor.getType().isSolid() || !spot.isEmpty()) continue;
             spot.setType(Material.CAMPFIRE);
@@ -765,7 +768,7 @@ public final class Raids {
             for (int i = 4; i <= 200; i += 4) { // ours: up to 200 blocks out, a look every 4
                 Location l = s.target.clone().add(toward.clone().multiply(i));
                 if (!l.getWorld().isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4)) break;
-                Block floor = l.getWorld().getHighestBlockAt(l);
+                Block floor = l.getWorld().getHighestBlockAt(l, GROUND);
                 if (floor.isLiquid() || floor.getType() == Material.GOLD_BLOCK || floor.getType() == Material.SPAWNER) continue;
                 if (Math.abs(floor.getX() - s.target.getX()) + Math.abs(floor.getZ() - s.target.getZ()) < 24) continue; // ours: still the ship (the big one is 42 long)
                 at = floor.getRelative(BlockFace.UP).getLocation().add(0.5, 0, 0.5);
@@ -875,7 +878,8 @@ public final class Raids {
             for (Horde h : hordes) {
                 if (h.camp > 0) h.camp--;
                 if (h.ship != null && centre != null && !h.ship.spawners.isEmpty() && h.raiders.size() < h.ship.spawners.size() * 2) land(h, centre, level(), raidModifier);
-                boolean glow = spies || (h.ship != null ? h.ship.spawners.isEmpty() : h.raiders.size() < Math.round(0.15 * h.initial));
+                // the mod's: under 15% of the horde left; ours: at least the last one, or a horde under 10 never glows and must all die
+                boolean glow = spies || (h.ship != null ? h.ship.spawners.isEmpty() : h.raiders.size() < Math.max(2, Math.round(0.15 * h.initial)));
                 if (glow) h.raiders.forEach(m -> m.setGlowing(true));
             }
         }
@@ -894,7 +898,10 @@ public final class Raids {
                 end(h);
                 continue;
             }
-            for (Mob m : h.raiders) steer(h, m);
+            for (Mob m : h.raiders) {
+                steer(h, m);
+                label(h, m);
+            }
             alive += h.raiders.size();
             progress += h.ship != null ? (float) h.ship.spawners.size() / Math.max(1, h.ship.maxSpawners) : (float) h.raiders.size() / Math.max(1, h.initial);
         }
@@ -910,6 +917,14 @@ public final class Raids {
             fewWarned = true;
             colony.tell("Only " + alive + " raiders left!");
         }
+    }
+
+    /** Ours: the culture and health over each raider, telling it from vanilla armored mobs (the mod's raiders have their own models). */
+    private static void label(Horde h, Mob m) {
+        double max = m.getAttribute(Attribute.MAX_HEALTH).getValue();
+        m.customName(Component.text(h.culture.title + " ", NamedTextColor.RED)
+                .append(Component.text((int) Math.ceil(m.getHealth()) + "/" + (int) Math.ceil(max) + " \u2764", NamedTextColor.WHITE)));
+        m.setCustomNameVisible(true);
     }
 
     /** A horde is done: its raiders and campfires go; its ship stays until the next nightfall, as the mod's. */
@@ -944,7 +959,7 @@ public final class Raids {
         double dist = at.distance(there);
         if (dist < 5) { goals.remove(m); return; } // reached: another hut next (the mod roams its bounds for 30 s first)
         Location step = dist <= 32 ? there : at.clone().add(there.toVector().subtract(at.toVector()).normalize().multiply(32));
-        if (dist > 32) step = step.getWorld().getHighestBlockAt(step).getLocation().add(0.5, 1, 0.5);
+        if (dist > 32) step = step.getWorld().getHighestBlockAt(step, GROUND).getLocation().add(0.5, 1, 0.5);
         double fromLanding = Math.abs(step.getX() - h.landed.getX()) + Math.abs(step.getY() - h.landed.getY()) + Math.abs(step.getZ() - h.landed.getZ());
         m.getPathfinder().moveTo(step, dist > 32 && fromLanding > 50 ? 1.8 : 1.1);
     }

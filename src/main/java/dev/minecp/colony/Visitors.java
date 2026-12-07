@@ -156,7 +156,7 @@ public final class Visitors {
         Block spot = gate == null ? null : dev.minecp.Scrolls.spotAround(gate);
         if (spot == null) spot = dev.minecp.Scrolls.spotAround(tavern.block);
         var at = spot != null ? spot.getLocation().add(0.5, 0, 0.5) : tavern.block.getLocation().toCenterLocation();
-        Colonist c = new Colonist(UUID.randomUUID(), colony.uniqueName(female), Colonist.randomSkin(female), at);
+        Colonist c = Colonist.random(colony.uniqueName(female), female, at);
         c.skills.roll(15 + rarity * rarity / 2); // the mod's recruit level: BASE_RECRUIT_LEVEL + rarity² / 2
         list.add(new Visitor(c, tavern, item, count, STAY_TICKS));
     }
@@ -366,6 +366,7 @@ public final class Visitors {
             var vs = s.createSection(v.colonist.id.toString());
             vs.set("name", v.colonist.name);
             vs.set("skin", v.colonist.skin);
+            if (v.colonist.texture != null) vs.set("texture", v.colonist.texture);
             vs.set("skills", v.colonist.skills.save());
             ColonyStore.putLocation(vs, "location", v.colonist.location());
             vs.set("tavern", colony.huts.indexOf(v.tavern));
@@ -390,6 +391,7 @@ public final class Visitors {
             var at = ColonyStore.getLocation(vs, "location");
             if (tavern == null || tavern.type != Hut.Type.TAVERN || item == null || at == null) continue;
             Colonist c = new Colonist(UUID.fromString(id), vs.getString("name"), vs.getInt("skin"), at);
+            c.texture = vs.getString("texture");
             c.skills.load(vs.getStringList("skills"));
             Visitor v = new Visitor(c, tavern, item, vs.getInt("count"), vs.getInt("stay", STAY_TICKS));
             v.health = vs.getDouble("health", MAX_HEALTH);
