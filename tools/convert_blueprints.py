@@ -7,7 +7,7 @@ Usage:
 data/minecp/structure/<pack>/..., so they are minecp:<pack>/<path>. Re-running overwrites the data pack freely:
 hand-fixed copies saved with a structure block live in world/generated/minecp/structure and take priority over it.
 
-<blocks.json> defaults to tools/blocks-26.3.json, trimmed from the vanilla block report
+<blocks.json> defaults to tools/blocks-26.4.json, trimmed from the vanilla block report
 (java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports).
 Non-vanilla blocks are swapped for the closest vanilla block and listed in the report so they can be fixed by hand.
 """
@@ -93,7 +93,7 @@ RACK = "minecolonies:blockminecoloniesrack"  # the mod's storage rack, built as 
 FLAGS = {"minecolonies:colony_banner", "minecolonies:colony_wall_banner"}  # they show the colony's flag
 FLAG_TAG = "minecp:colony_banner"            # Paper data tag on them (Flag.KEY)
 RACK_TAG = "minecp:rack"                     # Paper data tag on that chest (BuildOrder.RACK_MARKER)
-DATA_FORMAT = [121, 0]  # data pack format of Minecraft 26.3 (version.json pack_version.data_major/minor)
+DATA_FORMAT = [129, 0]  # data pack format of Minecraft 26.4 (version.json pack_version.data_major/minor)
 COUNT_ONLY ="structurize:blocksolidsubstitution"  # reported as a count, not coordinates
 FAMILY_FALLBACK ={"stairs": "oak_stairs", "slab": "oak_slab", "fence": "oak_fence", "wall": "cobblestone_wall",
                    "fence_gate": "oak_fence_gate", "door": "oak_door", "trapdoor": "oak_trapdoor"}
@@ -382,7 +382,7 @@ def main():
     ap.add_argument("pack_dir")
     ap.add_argument("datapack_dir")
     ap.add_argument("report")
-    ap.add_argument("--blocks", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "blocks-26.3.json"))
+    ap.add_argument("--blocks", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "blocks-26.4.json"))
     ap.add_argument("--pack-name", default=None, help="structure path prefix, defaults to the pack folder name")
     ap.add_argument("--version", default=None, help="the plugin version the pack is built for, shown in its description")
     ap.add_argument("--extra", default=None, help="a folder copied into the pack as it is (the original pack: the Raider's Bane enchantment)")

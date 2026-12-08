@@ -34,7 +34,7 @@ final class RaidTests {
             var horde = yaml.getConfigurationSection("raids.raid.hordes.0");
             check(horde != null, "the raid is saved");
             Location landed = ColonyStore.getLocation(horde, "landed");
-            double out = landed.distance(c.townHall().block.getLocation());
+            double out = landed.getBlock().getLocation().distance(c.townHall().block.getLocation()); // blocks, as the path's rule: landed is the block's centre
             check(out >= 50, "it landed at the path's end, 50 or more out: " + out);
             List<String> waypoints = horde.getStringList("waypoints");
             check(!waypoints.isEmpty(), "waypoints along the path");

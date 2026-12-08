@@ -1,7 +1,7 @@
 name: Colonies
 version: '${version}'
 main: dev.minecp.MineCP
-api-version: '26.3'
+api-version: '26.4'
 commands:
   colonies:
     description: Colonies commands.

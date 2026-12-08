@@ -97,7 +97,7 @@ public final class Scrolls implements Listener {
         ItemStack item = new ItemStack(Material.PAPER, amount);
         item.setData(DataComponentTypes.MAX_STACK_SIZE, 16);
         if (k.seconds > 0) item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(k.seconds)
-                .animation(ItemUseAnimation.BOW).hasConsumeParticles(false).sound(Key.key("minecraft:intentionally_empty")).build());
+                .animation(ItemUseAnimation.BOW).hasConsumeParticles(false).sound(org.bukkit.Sound.create(Key.key("minecraft:intentionally_empty"), null)).build());
         item.editMeta(m -> {
             m.itemName(Component.text(k.title, NamedTextColor.GOLD));
             Component hint = Component.text(k.hint, NamedTextColor.GRAY);

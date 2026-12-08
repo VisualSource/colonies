@@ -43,7 +43,7 @@ It also covers colony-wide systems:
 
 ## Installing
 
-Colonies needs Paper 26.3.
+Colonies needs Paper 26.4.
 
 1. Get `Colonies-<version>.jar` and the data packs from the [releases](../../releases). Put the jar in `plugins/`.
 2. Put the data packs in `world/datapacks/`.

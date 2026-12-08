@@ -2,21 +2,23 @@
 
 Tested on 2026-12-07 against Paper `26.4-rc-2` build 48 (alpha) and its dev bundle `26.4-rc-2.build.48-alpha`, in a copy of the project.
 
-## Changes to make when switching
+## Done on 2026-12-08
 
-1. `build.gradle.kts`:
-   - `paperweight.paperDevBundle("26.3.build.253-stable")` → the 26.4 dev bundle (`26.4.build.<n>-stable` once Paper publishes a stable build)
-   - `minecraftVersion("26.3")` → `minecraftVersion("26.4")`
-2. `src/main/java/dev/minecp/Scrolls.java`, in `item()`: the consumable's sound takes a `Sound` in 26.4, not a key. `Sound.create` doesn't exist in 26.3, so this waits for the switch.
-   ```java
-   // 26.3
-   .sound(Key.key("minecraft:intentionally_empty"))
-   // 26.4
-   .sound(org.bukkit.Sound.create(Key.key("minecraft:intentionally_empty"), null))
-   ```
-   `Sound.INTENTIONALLY_EMPTY` is gone in 26.4. The inline sound event points at that id, which has no sound file, so the scroll stays silent.
+Switched to Paper `26.4.build.52-alpha` (dev bundle); `serverTest` ran on server build 53:
 
-That was the only compile error.
+1. `build.gradle.kts`: the 26.4 dev bundle, `minecraftVersion("26.4")` for `runServer` and `serverTest`. Move to `26.4.build.<n>-stable` once Paper publishes a stable build.
+2. `plugin.yml`: `api-version: '26.4'`. The plugin no longer loads on 26.3: `Scrolls` uses `Sound.create`, which 26.3 doesn't have.
+3. `Scrolls.item()`: `.sound(org.bukkit.Sound.create(Key.key("minecraft:intentionally_empty"), null))`. `Sound.INTENTIONALLY_EMPTY` is gone in 26.4; the inline sound event points at that id, which has no sound file, so the scroll stays silent.
+4. `tools/convert_blueprints.py`: `DATA_FORMAT = [129, 0]`, and the block list is now `tools/blocks-26.4.json`, from the 26.4 server's block report (`java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports`, trimmed to each block's properties). 26.4 adds 25 blocks (calcite, packed ice and snow brick families) and changes the jukebox's properties; none were removed. The converted structures are unchanged.
+5. All data packs rebuilt.
+
+Results: no compile errors or deprecation warnings, the unit tests pass, and every `serverTest` scenario passes on 26.4. The one failure on the first run was a flaky test (a raid's landing measured from the block's centre), not 26.4.
+
+The notes below are from the check on the release candidate.
+
+## Changes found on the release candidate
+
+That was the only compile error: the `Scrolls` sound above.
 
 ## What was checked
 

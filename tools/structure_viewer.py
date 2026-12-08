@@ -24,7 +24,7 @@ import zipfile
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH_RE = re.compile(r"^[a-z0-9_.-]+(/[a-z0-9_.-]+)*$")  # a structure path like medievaloak/fundamentals/tavern1
 TEXTURE_RE = re.compile(r"^[a-z0-9_/]+$")  # a texture path like block/oak_planks
-VERSION = "26.3"  # the game version the converter targets (tools/blocks-26.3.json)
+VERSION = "26.4"  # the game version the converter targets (tools/blocks-26.4.json)
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 FACES = ("down", "up", "north", "south", "west", "east")
 
@@ -199,7 +199,7 @@ def handler(world, textures):
             if self.path == "/api/structures":
                 return self.send(200, json.dumps(structures(world)))
             if self.path == "/api/blocks":
-                return self.file(os.path.join(REPO, "tools", "blocks-26.3.json"), "application/json")
+                return self.file(os.path.join(REPO, "tools", "blocks-26.4.json"), "application/json")
             if self.path.startswith("/api/report/"):
                 style = self.structure_path("/api/report/")
                 f = style and os.path.join(REPO, "docs", "structures", style + ".json")

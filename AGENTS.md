@@ -1,6 +1,6 @@
 # MineCP
 
-A Paper 26.3 plugin (plus a data pack of converted structures) that recreates MineColonies for a private server, with no client mods. Citizens are Mannequins moved by a hidden mob. The goal is feature parity with the mod: `docs/parity.md` tracks what is done and what is left.
+A Paper 26.4 plugin (plus a data pack of converted structures) that recreates MineColonies for a private server, with no client mods. Citizens are Mannequins moved by a hidden mob. The goal is feature parity with the mod: `docs/parity.md` tracks what is done and what is left.
 
 ## Before implementing a feature
 
