@@ -40,6 +40,8 @@ public final class Goggles implements Listener {
     // ours: ghost blocks drawn for one wearer at most (each is an entity to the client; the mod renders on its own),
     // the nearest ones first, so a crowded view leaves out the farthest blocks
     private static final int MAX_GHOSTS = 6000;
+    private static final int HAMMER_AROUND = 8;     // the mod's: a hammer shows builds whose box grown by 8 holds its holder
+    private static final long HAMMER_REFRESH = 20;  // ours: what a hammer shows is worked out each second
 
     /** One build to show: its order, whether only its box shows, its hut block (null for a build without a hut), its builder. */
     private record Site(String key, BuildOrder order, boolean boxOnly, Block anchor, Colonist builder) {}
@@ -54,6 +56,7 @@ public final class Goggles implements Listener {
         Location at;
         long refreshed;
         boolean sneaking;
+        boolean hammer; // shown for an Assistant Hammer held, not goggles worn
         List<Site> sites = List.of();
         final Map<String, Drawn> drawn = new HashMap<>();
         final List<BlockDisplay> anchors = new ArrayList<>(), builders = new ArrayList<>(); // shown while sneaking
@@ -73,19 +76,23 @@ public final class Goggles implements Listener {
         Set<String> used = new HashSet<>();
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             View v = views.get(p.getUniqueId());
-            if (!plugin.items.isGoggles(p.getInventory().getHelmet())) {
+            boolean goggles = plugin.items.isGoggles(p.getInventory().getHelmet());
+            boolean hammer = !goggles && Hammers.tier(p.getInventory().getItemInMainHand()) != null;
+            if (!goggles && !hammer) {
                 if (v != null) remove(p.getUniqueId());
                 continue;
             }
             Location at = p.getLocation();
-            if (v != null && v.world != at.getWorld()) { remove(p.getUniqueId()); v = null; }
+            if (v != null && (v.world != at.getWorld() || v.hammer != hammer)) { remove(p.getUniqueId()); v = null; }
             if (v == null) views.put(p.getUniqueId(), v = new View());
-            boolean due = v.at == null || v.at.distanceSquared(at) >= RESCAN * RESCAN || now - v.refreshed >= REFRESH;
+            boolean due = v.at == null || v.at.distanceSquared(at) >= RESCAN * RESCAN || now - v.refreshed >= REFRESH
+                    || hammer && now - v.refreshed >= HAMMER_REFRESH; // its builds show only near them: a step in or out shows soon
             if (due) {
                 v.world = at.getWorld();
                 v.at = at;
                 v.refreshed = now;
-                v.sites = sites(at, used);
+                v.hammer = hammer;
+                v.sites = hammer ? hammerSites(at, used) : sites(at, used);
                 draw(p, v);
             } else for (Site s : v.sites) used.add(s.key);
             if (due || p.isSneaking() != v.sneaking) marks(v.anchors, p, p.isSneaking() ? anchors(v) : List.of());
@@ -93,6 +100,29 @@ public final class Goggles implements Listener {
             v.sneaking = p.isSneaking();
         }
         waiting.keySet().retainAll(used);
+    }
+
+    /**
+     * What an Assistant Hammer's holder sees (the mod's ColonyBlueprintRenderer): only builds a builder has started,
+     * while the holder is within their box grown by 8.
+     */
+    private List<Site> hammerSites(Location at, Set<String> used) {
+        Colony c = colonyNear(at);
+        if (c == null) return List.of();
+        List<Site> out = new ArrayList<>();
+        for (Builder b : c.builders()) {
+            if (b.order == null || !b.order.around(at.getBlock(), HAMMER_AROUND)) continue;
+            Hut h = b.work != null ? b.work.hut() : null;
+            out.add(site(c, b, h));
+        }
+        for (Site s : out) used.add(s.key);
+        return out;
+    }
+
+    /** A builder's build, with its hut block {@code h} (null for a build without a hut). */
+    private static Site site(Colony c, Builder b, Hut h) {
+        boolean remove = b.work != null && b.work.remove();
+        return new Site(key(b.order) + (remove ? "/remove" : ""), b.order, remove, h != null ? h.block : null, c.worker(b));
     }
 
     /** The builds within range of {@code at} in the colony there. */
@@ -106,8 +136,7 @@ public final class Goggles implements Listener {
             Hut h = b.work != null ? b.work.hut() : null;
             if (h != null) ordered.add(h);
             if (!near(h != null ? h.block.getLocation() : b.order.origin, at)) continue;
-            out.add(new Site(key(b.order) + (b.work != null && b.work.remove() ? "/remove" : ""), b.order,
-                    b.work != null && b.work.remove(), h != null ? h.block : null, c.worker(b)));
+            out.add(site(c, b, h));
         }
         for (Hut.WorkOrder w : c.workOrders) {
             ordered.add(w.hut());

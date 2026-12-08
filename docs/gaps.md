@@ -15,7 +15,6 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 | Gap | Where | Size |
 |---|---|---|
 | **Special crafting types** other than brewing (the mod's custom crafter types) | Crafters | M |
-| **Research effects that do nothing yet**: Assistant Hammers, Knowledge of the End's chorus bread | Research | M each |
 | **Raids**: sky raiders (off by default in the mod), waypoints from a path the raiders found | Raids | M each |
 | **Stable**: the mod's horse pathing rules (gates, turning), getting off before ladders, the shield against projectiles with research | Stable | M |
 

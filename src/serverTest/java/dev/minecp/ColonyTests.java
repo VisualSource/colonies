@@ -25,7 +25,7 @@ import static dev.minecp.Ctx.check;
 import static dev.minecp.Ctx.equal;
 
 /** A colony from founding on: the paths every player goes through first. */
-final class ColonyTests {
+public final class ColonyTests {
     private ColonyTests() {}
 
     private static final int MINUTE = 20 * 60;
@@ -111,7 +111,7 @@ final class ColonyTests {
     }
 
     /** Puts what the hut's workers wait for (asked of nobody: put it in the hut's chest) into its chest, as a player would. */
-    static void supply(Colony c, Hut hut) {
+    public static void supply(Colony c, Hut hut) {
         for (Job j : c.jobsAt(hut))
             for (Requests.Request r : c.requests.of(j)) {
                 if (r.state != Requests.State.WAITING) continue;

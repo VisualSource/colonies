@@ -1,5 +1,6 @@
 package dev.minecp;
 
+import dev.minecp.build.Hammers;
 import dev.minecp.build.BuildOrder;
 import dev.minecp.build.MapBorders;
 import dev.minecp.build.Placement;
@@ -151,6 +152,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         getServer().getPluginManager().registerEvents(border, this);
         getServer().getPluginManager().registerEvents(founding, this);
         getServer().getPluginManager().registerEvents(goggles, this);
+        getServer().getPluginManager().registerEvents(new Hammers(this), this);
         getServer().getPluginManager().registerEvents(mapBorders, this);
         getServer().getScheduler().runTaskTimer(this, border::tick, 10L, 10L);
         getServer().getScheduler().runTaskTimer(this, goggles::tick, 10L, 10L);

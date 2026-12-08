@@ -1,5 +1,6 @@
 package dev.minecp;
 
+import dev.minecp.build.Hammers;
 import dev.minecp.colony.Flag;
 import dev.minecp.colony.Hut;
 import dev.minecp.logistics.Rack;
@@ -78,6 +79,13 @@ public final class Items implements Listener {
             r.setIngredient('X', centre);
             add(r);
         }
+        // MineColonies' golden assistant hammer: gold ingots around its gold scepter (our Build Tool, kept), a plain stick under.
+        ShapedRecipe hammer = new ShapedRecipe(key("assistanthammer_gold"), Hammers.item(Hammers.Tier.GOLD));
+        hammer.shape("GGG", "GBG", " S ");
+        hammer.setIngredient('G', Material.GOLD_INGOT);
+        hammer.setIngredient('B', tool);
+        hammer.setIngredient('S', RecipeChoice.exactChoice(new ItemStack(Material.STICK)));
+        add(hammer);
         // MineColonies' storage rack: planks, iron nuggets, and the build tool in the middle.
         ShapedRecipe rack = new ShapedRecipe(key("rack"), Rack.item());
         rack.shape("PPP", "ITI", "PPP");
@@ -557,7 +565,7 @@ public final class Items implements Listener {
         if (toolSlots.isEmpty()) return; // the field: no Build Tool to keep
         if (e.isShiftClick()) { // crafts many at once, and the Build Tool can't be put back in between
             e.setCancelled(true);
-            p.sendMessage(Component.text("Take colony huts out one at a time.", NamedTextColor.RED));
+            p.sendMessage(Component.text("Take these out one at a time.", NamedTextColor.RED));
             return;
         }
         plugin.getServer().getScheduler().runTask(plugin, () -> { // after vanilla has used up the ingredients

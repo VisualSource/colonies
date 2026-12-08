@@ -32,7 +32,8 @@ public final class ServerTests extends MineCP {
             new Test("found a colony: citizens move in", ColonyTests::found),
             new Test("save and load give the same colony", ColonyTests::saveRoundTrip),
             new Test("protection: who may open a chest on colony land", ColonyTests::protection),
-            new Test("builder builds its hut", ColonyTests::builderBuildsHut));
+            new Test("builder builds its hut", ColonyTests::builderBuildsHut),
+            new Test("assistant hammer places a builder's block", dev.minecp.build.HammerTests::placesForBuilder));
 
     /** Game ticks a second while testing: as fast as the server can go, so waits in game time pass quickly. */
     private static final float TICK_RATE = 1000;

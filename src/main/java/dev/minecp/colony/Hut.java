@@ -92,7 +92,7 @@ public final class Hut {
                 (h, c) -> new Crafter(h, c, CraftRules.STONE_SMELTERY, "stone, smooth stone, bricks, terracotta and charcoal in a furnace", Crafter.Kind.FURNACE), false),
         BLACKSMITH("Blacksmith's Hut", Material.CHEST, "craftsmanship/metallurgy/blacksmith", "blacksmith", "A blacksmith makes tools, weapons and armor",
                 () -> new RecipeChoice.MaterialChoice(Material.IRON_INGOT), () -> new RecipeChoice.MaterialChoice(Material.IRON_INGOT), "Blacksmith",
-                (h, c) -> netherite(Mesh.IRON.teachTo(new Crafter(h, c, CraftRules.BLACKSMITH, "tools, weapons, armor and things of metal (nothing with leather)"))), false),
+                (h, c) -> hammers(netherite(Mesh.IRON.teachTo(new Crafter(h, c, CraftRules.BLACKSMITH, "tools, weapons, armor and things of metal (nothing with leather)")))), false),
         SMELTERY("Smeltery", Material.CHEST, "craftsmanship/metallurgy/smeltery", "smeltery", "A smelter turns the miner's ores into ingots",
                 () -> new RecipeChoice.MaterialChoice(Material.IRON_INGOT), null, "Smelter",
                 (h, c) -> new Crafter(h, c, CraftRules.SMELTERY, "ingots from ores", Crafter.Kind.ORES), false),
@@ -297,6 +297,15 @@ public final class Hut {
             c.builtIn.put(Crafter.own("mechanic_lantern", Material.LANTERN, 1, java.util.Map.of(Material.IRON_NUGGET, 3, Material.GLASS_BOTTLE, 1, Material.TORCH, 1)), 3);
             c.builtIn.put(Crafter.own("mechanic_soul_lantern", Material.SOUL_LANTERN, 1, java.util.Map.of(Material.IRON_NUGGET, 3, Material.GLASS_BOTTLE, 1, Material.SOUL_TORCH, 1)), 3);
             c.builtIn.put(Crafter.own("mechanic_rails", Material.RAIL, 16, java.util.Map.of(Material.STICK, 5, Material.IRON_INGOT, 2)), 3);
+            return c;
+        }
+
+        /** The Assistant Hammers (the mod's crafterrecipes/blacksmith): 5 iron ingots or diamonds and a stick, with the research. */
+        private static Crafter hammers(Crafter c) {
+            for (var t : java.util.List.of(java.util.Map.entry(dev.minecp.build.Hammers.Tier.IRON, Material.IRON_INGOT),
+                    java.util.Map.entry(dev.minecp.build.Hammers.Tier.DIAMOND, Material.DIAMOND)))
+                c.learn(Crafter.own("blacksmith_assistanthammer_" + t.getKey().name().toLowerCase(), dev.minecp.build.Hammers.item(t.getKey()),
+                        java.util.Map.of(t.getValue(), 5, Material.STICK, 1)), 1, s -> s.effect(dev.minecp.research.Effects.ASSISTANT_HAMMER) > 0);
             return c;
         }
 

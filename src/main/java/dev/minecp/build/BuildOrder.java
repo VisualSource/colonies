@@ -158,6 +158,14 @@ public final class BuildOrder {
         return spots;
     }
 
+    /** Whether {@code b} is inside the structure's box grown by {@code grow} each way. */
+    public boolean around(Block b, int grow) {
+        return b.getWorld().equals(origin.getWorld())
+                && b.getX() >= minX - grow && b.getX() <= maxX + grow
+                && b.getY() >= minY - grow && b.getY() <= maxY + grow
+                && b.getZ() >= minZ - grow && b.getZ() <= maxZ + grow;
+    }
+
     /** The other half of a door, tall plant or bed, which should be placed together with this one. */
     public Step partner(Step step) {
         if (step.data instanceof Bed bed)
@@ -349,6 +357,12 @@ public final class BuildOrder {
     /** Lays {@code m} as the foundation filler instead of dirt (the builder's fill block setting). */
     public void fillWith(Material m) {
         steps.replaceAll(s -> s.fill ? new Step(s.block, m.createBlockData(), true, false, false) : s);
+        for (Step s : steps) if (s.fill) byBlock.put(s.block, s);
+    }
+
+    /** The step at {@code b}, or null if the structure has none there. */
+    Step at(Block b) {
+        return byBlock.get(b);
     }
 
     /** Tag of the marker entities on a blueprint's seats (its "sit" tag positions: the tavern's chairs). */

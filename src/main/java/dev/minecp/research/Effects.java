@@ -26,6 +26,7 @@ public final class Effects {
     public static final String MORE_AIR = "air";
     public static final String VINES = "vinesunlock";
     public static final String RAILS = "railsunlock";
+    public static final String ASSISTANT_HAMMER = "assistanthammerunlock";
 
     // workers
     public static final String BREAK_SPEED = "blockbreakspeedmultiplier";

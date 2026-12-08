@@ -438,20 +438,41 @@ public final class Builder extends Job {
             Material m = step.data().getMaterial();
             boolean under = w.location().getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).equals(b);
             if (convert == null && (m.isSolid() && w.overlaps(b) || dev.minecp.citizen.Route.dangerous(m) && (under || w.overlaps(b)))) w.hopAside(b); // not left standing on a campfire it lays
-            b.setBlockData(step.data(), false); // no physics: blocks are placed out of support order
-            step.decorate();
-            reshapeAround(b);
-            if (step.flag()) Flag.tag(b, colony);
-            if (step.rack()) Rack.tag(b); // the builder places the block, not the structure's chest data
+            lay(step);
             if (cost != null) { // used up
                 use(cost::isSimilar, 1);
-                if (cost.getType() == Material.WATER_BUCKET || cost.getType() == Material.LAVA_BUCKET) gather(Material.BUCKET, 1, w); // emptied
+                if (emptied(cost) != null) gather(Material.BUCKET, 1, w);
             }
             experience(w, XP_PER_BLOCK); // BuildingStructureHandler: each block placed (what it clears counts in breakWith)
             var sounds = step.data().getSoundGroup();
             b.getWorld().playSound(b.getLocation(), sounds.getPlaceSound(), SoundCategory.BLOCKS,
                     sounds.getVolume(), sounds.getPitch());
         }
+    }
+
+    /**
+     * A player's Assistant Hammer lays {@code step} for this builder (the mod's placement handlers): the block, and the
+     * other half of a door or bed, which the bottom half pays for. What it still needs is worked out again.
+     */
+    public void assisted(BuildOrder.Step step) {
+        for (BuildOrder.Step s : java.util.Arrays.asList(step, order.partner(step)))
+            if (s != null && (s == step || s.item() == null && s.block().isEmpty())) lay(s);
+        needed = null;
+    }
+
+    /** Sets a step's block as the structure has it: no physics, as blocks go down out of support order. */
+    private void lay(BuildOrder.Step s) {
+        Block b = s.block();
+        b.setBlockData(s.data(), false);
+        s.decorate();
+        reshapeAround(b);
+        if (s.flag()) Flag.tag(b, colony);
+        if (s.rack()) Rack.tag(b); // the block is placed, not the structure's chest data
+    }
+
+    /** The empty bucket a water or lava step gives back once its bucket is used, else null. */
+    public static ItemStack emptied(ItemStack cost) {
+        return cost.getType() == Material.WATER_BUCKET || cost.getType() == Material.LAVA_BUCKET ? new ItemStack(Material.BUCKET) : null;
     }
 
     private static final double XP_PER_BUILDING = 8; // AbstractEntityAIStructure.XP_EACH_BUILDING: each build finished
