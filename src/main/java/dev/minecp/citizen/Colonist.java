@@ -33,6 +33,7 @@ import org.bukkit.profile.PlayerTextures.SkinModel;
 import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -305,6 +306,8 @@ public final class Colonist {
             Location at = mount.getLocation();
             legs.teleport(at);
             last = at;
+            doors(at); // fence gates on the way, opened and closed behind
+            if (route != null) followTick(at);
             return true;
         }
         if (bed != null) { // lying still: keep the body on the bed (respawning resets its pose)
@@ -342,15 +345,17 @@ public final class Colonist {
     private void followTick(Location at) {
         if (climbResume >= 0) { routeAt = climbResume; climbResume = -1; }
         // Past the steps it has reached (the mod's rule: within half a block across and a block up or down).
+        double near = mount != null ? Math.max(0.5, mount.getWidth() / 2) : 0.5; // ours: a horse is wider, and less exact
         while (routeAt < route.size()) {
             Route.Step s = route.get(routeAt);
-            if (s.ladder() || Math.abs(at.getX() - s.x() - 0.5) >= 0.5 || Math.abs(at.getZ() - s.z() - 0.5) >= 0.5
+            if (s.ladder() || Math.abs(at.getX() - s.x() - 0.5) >= near || Math.abs(at.getZ() - s.z() - 0.5) >= near
                     || Math.abs(at.getY() - s.h()) >= 1) break;
             routeAt++;
             replans = 0; // getting somewhere
         }
-        if (routeAt >= route.size()) { route = null; leaveCart(); Nms.halt(legs); makeRoom(at); return; }
+        if (routeAt >= route.size()) { route = null; leaveCart(); Nms.halt(mover()); if (mount == null) makeRoom(at); return; }
         Route.Step s = route.get(routeAt);
+        if (mount != null && ladderAhead()) { dismount(); return; } // the mod's: off the horse before a ladder, on foot from here
         // The mod's rails: a cart from the first rail of a long enough run, pushed along it, gone where the route leaves it.
         if (cart != null && (!s.rail() || !cart.isValid() || !cart.getPassengers().contains(legs))) leaveCart();
         if (cart == null && railRoute && s.rail() && Route.rail(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ())) board(at);
@@ -373,7 +378,7 @@ public final class Colonist {
         if (cart != null) {
             var toward = new org.bukkit.util.Vector(s.x() + 0.5 - at.getX(), 0, s.z() + 0.5 - at.getZ());
             if (toward.lengthSquared() > 1e-4) cart.setVelocity(toward.normalize().multiply(CART_SPEED).setY(cart.getVelocity().getY())); // the rail turns it
-        } else Nms.drive(legs, s.x() + 0.5, s.h(), s.z() + 0.5, WALK_SPEED * pace);
+        } else Nms.drive(mover(), s.x() + 0.5, s.h(), s.z() + 0.5, mount != null ? HORSE_SPEED : WALK_SPEED * pace);
         // Progress counts across the ground only: hopping in place at a step it can't get up (a beam overhead) would
         // otherwise look like moving, and it would never search again or teleport.
         if (routeFrom == null || Math.hypot(at.getX() - routeFrom.getX(), at.getZ() - routeFrom.getZ()) > 0.5) { routeFrom = at; routeIdle = 0; return; }
@@ -391,11 +396,23 @@ public final class Colonist {
         routeAt = ahead;
     }
 
+    /** What walks its route: the horse it rides, else its legs. */
+    private org.bukkit.entity.Mob mover() {
+        return mount != null ? mount : legs;
+    }
+
+    /** A ladder within the mod's 8 steps ahead (CLIMB_LOOKAHEAD_NODES), which a horse can't climb. */
+    private boolean ladderAhead() {
+        for (int i = routeAt; i < Math.min(route.size(), routeAt + 9); i++) if (route.get(i).ladder()) return true;
+        return false;
+    }
+
     /** searches from here. Null if it stands nowhere a route can start. */
     private Route.Result plan(int gx, int gy, int gz, Route.Goal goal) {
         Location at = legs.getLocation();
         long t = System.nanoTime();
-        Route.Result r = Route.find(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), gx, gy, gz, goal, climbsVines, ridesRails);
+        Route.Result r = Route.find(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), gx, gy, gz, goal,
+                climbsVines && mount == null, ridesRails && mount == null, mount != null); // the mod's horse climbs no vines, rides no carts
         stats.searches++;
         stats.searchNanos += System.nanoTime() - t;
         return r;
@@ -711,6 +728,7 @@ public final class Colonist {
     public void stopWalking() {
         climb = null;
         route = null;
+        if (mount != null && mount.isValid()) Nms.halt(mount);
         leaveCart(); // beds, seats and horses return before step()'s own check
     }
 
@@ -738,11 +756,11 @@ public final class Colonist {
     }
 
     public boolean isMoving() {
-        if (mount != null) return mount.getPathfinder().hasPath();
         return climb != null || route != null;
     }
 
-    // ---- on horseback (a cavalry guard: the horse is its legs, moved by vanilla's pathfinder, which knows its size) ----
+    // ---- on horseback (a cavalry guard: the horse is its legs, steered along a horse's route, as the mod's mounted pathing) ----
+    private static final double HORSE_SPEED = 1.0; // the speed vanilla's moveTo gave it before
 
     private org.bukkit.entity.AbstractHorse mount;
     private int rideKeep; // ticks it stays mounted unless its job keeps it riding
@@ -774,13 +792,22 @@ public final class Colonist {
         mount = null;
         dev.minecp.job.CavalryHorse.dismounted(h);
         if (body != null) h.removePassenger(body);
-        if (h.isValid()) h.getPathfinder().stopPathfinding();
+        if (h.isValid()) { h.getPathfinder().stopPathfinding(); Nms.halt(h); }
         if (legs != null) legs.teleport(h.isValid() ? h.getLocation() : last);
     }
 
-    /** On horseback, walking anywhere is riding there. */
+    /**
+     * On horseback, walking anywhere is riding there: to within a block of it (ours: a horse is too wide to end on
+     * the exact block), or as close as a route gets, as vanilla's moveTo went before.
+     */
     private boolean rideTo(Location to) {
-        return mount.getPathfinder().moveTo(to, 1.0);
+        Block b = to.getBlock();
+        int bx = b.getX(), by = b.getY(), bz = b.getZ();
+        Route.Goal goal = (x, y, z) -> Math.abs(x - bx) <= 1 && Math.abs(y - by) <= 1 && Math.abs(z - bz) <= 1;
+        Route.Result r = plan(bx, by, bz, goal);
+        if (r == null || r.steps().isEmpty()) return false;
+        follow(r, bx, by, bz, goal);
+        return true;
     }
 
     /**
@@ -814,7 +841,11 @@ public final class Colonist {
             step1 = at.getWorld().getBlockAt(s.x(), s.y(), s.z());
             if (routeAt + 1 < route.size()) { s = route.get(routeAt + 1); step2 = at.getWorld().getBlockAt(s.x(), s.y(), s.z()); }
         }
-        for (Block b : new Block[]{at.getBlock(), step1, step2}) {
+        List<Block> near = new ArrayList<>(Arrays.asList(at.getBlock(), step1, step2));
+        if (mount != null && step1 != null) // ours: a horse is wider than its way, so the gates beside it open too (Route.narrow)
+            for (BlockFace f : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST})
+                if (Tag.FENCE_GATES.isTagged(step1.getRelative(f).getType())) near.add(step1.getRelative(f));
+        for (Block b : near) {
             if (b == null || !(b.getBlockData() instanceof Openable o) || o.isOpen() || !toggles(b)) continue;
             int bottomY = o instanceof Door d && d.getHalf() == Door.Half.TOP ? b.getY() - 1 : b.getY();
             if (Math.abs(at.getY() - bottomY) > 0.5) continue; // walking past above or below it: opening would drop it

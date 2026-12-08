@@ -50,6 +50,10 @@ public final class Route {
     private static boolean vines; // whether this search may climb vines: with the colony's research (the mod's canClimbVines)
     private static boolean rails; // whether this search rides rails: with the colony's research (the mod's canPathOnRails)
     private static final double ON_RAIL = 0.1; // the mod's onRailCost
+    // A cavalry horse's route (the mod's CavalryHorseEntity pathing options and configureMountedPathing): no doors,
+    // fence gates yes, jumps cost 1, and turns cost 0.3 (CAVALRY_CORNER_PENALTY): half that for a slight one, double to turn back.
+    private static boolean mounted;
+    private static final double TURN = 0.3, HORSE_JUMP = 1;
     private static final Set<Material> VINE = EnumSet.of(Material.VINE, Material.WEEPING_VINES, Material.WEEPING_VINES_PLANT,
             Material.TWISTING_VINES, Material.TWISTING_VINES_PLANT, Material.CAVE_VINES, Material.CAVE_VINES_PLANT);
     private static final Info OPEN = new Info(true, 0, false, false, false, false, false, false, false); // passed through, as air
@@ -211,17 +215,19 @@ public final class Route {
      * Searches from the stand spot at or next to (sx,sy,sz) toward (gx,gy,gz) until {@code goal} accepts a node.
      * @return null if the start can't be stood on; else the route to the goal, or (reached false) to the node closest to it
      */
-    static Result find(World w, int sx, int sy, int sz, int gx, int gy, int gz, Goal goal, boolean climbsVines, boolean ridesRails) {
+    static Result find(World w, int sx, int sy, int sz, int gx, int gy, int gz, Goal goal, boolean climbsVines, boolean ridesRails, boolean onHorse) {
         int d = Math.abs(gx - sx) + Math.abs(gy - sy) + Math.abs(gz - sz);
         double r = Math.min(20, 3 + d / 20.0);
         int maxNodes = (int) Math.min(MAX_NODES, 300 + 16.0 * d + 2.0 * d * r * r); // the mod's node limit for a distance
         vines = climbsVines;
         rails = ridesRails;
+        mounted = onHorse;
         try {
             return search(w, sx, sy, sz, gx, gy, gz, goal, maxNodes);
         } finally {
             vines = false;
             rails = false;
+            mounted = false;
             forget(); // blocks change between searches
         }
     }
@@ -308,12 +314,12 @@ public final class Route {
             boolean jump = h - n.h > STEP_UP;
             int headTop = n.y + (jump ? 2 : 1); // the highest block its head passes through on the way out
             if (!Double.isNaN(h) && h - n.h <= MAX_JUMP && (!jump || roomToJump(w, n)) && !crossesPanel(w, n.x, n.y, headTop, n.z, n.y, dx, dz)) {
-                add(w, out, n, x, n.y, z, h, info(w, x, n.y, z).climb, here + (h - n.h > STEP_UP ? JUMP : 0) + toggle(w, x, n.y, z));
+                add(w, out, n, x, n.y, z, h, info(w, x, n.y, z).climb, here + (h - n.h > STEP_UP ? jump() : 0) + toggle(w, x, n.y, z));
                 continue;
             }
             h = stand(w, x, n.y + 1, z); // up a block
             if (!Double.isNaN(h) && h - n.h <= MAX_JUMP && roomToJump(w, n) && !crossesPanel(w, n.x, n.y, n.y + 2, n.z, n.y + 1, dx, dz)) {
-                add(w, out, n, x, n.y + 1, z, h, info(w, x, n.y + 1, z).climb, here + (h - n.h > STEP_UP ? JUMP : 0) + toggle(w, x, n.y + 1, z));
+                add(w, out, n, x, n.y + 1, z, h, info(w, x, n.y + 1, z).climb, here + (h - n.h > STEP_UP ? jump() : 0) + toggle(w, x, n.y + 1, z));
                 continue;
             }
             if (!clear[i] || n.ladder || crossesPanel(w, n.x, n.y, n.y + 1, n.z, n.y, dx, dz)) continue; // the mod doesn't drop from ladders
@@ -335,10 +341,32 @@ public final class Route {
     }
 
     private static void add(World w, List<Node> out, Node from, int x, int y, int z, double h, boolean ladder, double cost) {
+        if (mounted && (Tag.DOORS.isTagged(w.getType(x, y, z)) || Tag.DOORS.isTagged(w.getType(x, y + 1, z)))) return;
+        if (mounted && narrow(w, from, x, y, z)) return;
+        if (mounted) cost += turn(from, x, z);
         Node n = new Node(x, y, z, h, ladder);
         if (wet(w, x, y, z)) cost += wet(w, from.x, from.y, from.z) ? SWIM : SWIM_ENTER; // the mod's: water at the feet or head is swimming
         n.g = from.g + cost;
         out.add(n);
+    }
+
+    /**
+     * Ours, for a horse (about 1.4 wide, the search's steps 1): a straight step with both sides shut at body height,
+     * where it would stick. The mod's mounted pathing sizes its nodes to the horse instead. Fence gates at the side
+     * count as open: a rider opens those beside its way too.
+     */
+    private static boolean narrow(World w, Node from, int x, int y, int z) {
+        int dx = x - from.x, dz = z - from.z;
+        if (Math.abs(dx) + Math.abs(dz) != 1) return false; // up or down a ladder, or a diagonal (its corners are already open)
+        return shut(w, x - dz, y, z + dx) && shut(w, x + dz, y, z - dx);
+    }
+
+    private static boolean shut(World w, int x, int y, int z) {
+        for (int i = 0; i < 2; i++) {
+            Info b = info(w, x, y + i, z);
+            if (!b.body || b.door && !Tag.FENCE_GATES.isTagged(w.getType(x, y + i, z))) return true;
+        }
+        return false;
     }
 
     private static boolean wet(World w, int x, int y, int z) {
@@ -349,6 +377,21 @@ public final class Route {
     private static double moveCost(World w, Node n) {
         Info floor = info(w, n.x, n.h > n.y ? n.y : n.y - 1, n.z);
         return floor.onPath ? ON_PATH : 1;
+    }
+
+    private static double jump() {
+        return mounted ? HORSE_JUMP : JUMP;
+    }
+
+    /** The mod's computeTurnPenalty: by how far the way turns from the step before. */
+    private static double turn(Node from, int x, int z) {
+        Node prev = from.parent;
+        if (prev == null) return 0;
+        int px = Integer.signum(from.x - prev.x), pz = Integer.signum(from.z - prev.z);
+        int nx = Integer.signum(x - from.x), nz = Integer.signum(z - from.z);
+        if (px == 0 && pz == 0 || nx == 0 && nz == 0 || px == nx && pz == nz) return 0; // up or down, or straight on
+        int dot = px * nx + pz * nz;
+        return dot == 1 ? TURN / 2 : dot == 0 ? TURN : TURN * 2;
     }
 
     /** A rail at the feet (rails have no collision, so the search stands in their block). */

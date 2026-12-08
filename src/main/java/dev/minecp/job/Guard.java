@@ -295,7 +295,10 @@ public final class Guard extends Job {
      */
     @Override
     public double reaching(double damage, DamageType type, Entity source, Colonist w) {
-        if (melee() && shield != null && colony.research.effect(Effects.SHIELD_USAGE) > 0 && DamageTypeTags.IS_EXPLOSION.isTagged(type)) return 0; // the mod's JobKnight.ignoresDamage
+        if (melee() && shield != null && colony.research.effect(Effects.SHIELD_USAGE) > 0) { // a huscarl that kept a knight's shield too, as the mod's (JobHuscarl extends JobKnight)
+            if (cavalry() && (DamageTypeTags.IS_EXPLOSION.isTagged(type) || DamageTypeTags.IS_PROJECTILE.isTagged(type))) { w.workedLittle(); return 0; } // the mod's JobCavalry.ignoresDamage
+            if (DamageTypeTags.IS_EXPLOSION.isTagged(type)) return 0; // the mod's JobKnight.ignoresDamage
+        }
         double parry = colony.research.effect(Effects.BLOCK_ATTACKS);
         if (melee() && parry > 0 && ThreadLocalRandom.current().nextDouble() < parry) return 0; // the mod's knights, huscarls among them
         if (lowHealth(w)) damage *= 1 - colony.research.effect(Effects.FLEEING_DAMAGE);
@@ -346,7 +349,7 @@ public final class Guard extends Job {
 
     /** Its shield is raised: researched, carried, fighting, and its next swing a while off. */
     private boolean shieldUp() {
-        return shield != null && target != null && attackIn >= SHIELD_UP && shieldResearched();
+        return type() == Type.KNIGHT && shield != null && target != null && attackIn >= SHIELD_UP && shieldResearched(); // the mod's cavalry never raises it
     }
 
     /** Running back to the tower, with Speed from research (the mod gives a Speed effect of the research's level). */
@@ -447,7 +450,7 @@ public final class Guard extends Job {
     }
 
     private boolean shieldResearched() {
-        return type() == Type.KNIGHT && colony.research.effect(Effects.SHIELD_USAGE) > 0; // a huscarl never raises one
+        return (type() == Type.KNIGHT || cavalry()) && colony.research.effect(Effects.SHIELD_USAGE) > 0; // a huscarl never carries one
     }
 
     private boolean arrowsResearched() {

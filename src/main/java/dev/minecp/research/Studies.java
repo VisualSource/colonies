@@ -167,7 +167,7 @@ public final class Studies {
             case Effects.BLOCK_ATTACKS -> "Knights parry " + pct + " of hits entirely";
             case Effects.GUARD_CRIT -> "Guards land critical hits (1.5x damage) on " + Math.round(100 - 100 / (1 + v)) + "% of blows";
             case Effects.KNIGHT_TAUNT -> "A mob a knight hits turns on the knight";
-            case Effects.SHIELD_USAGE -> "Knights ask for a shield and raise it between blows";
+            case Effects.SHIELD_USAGE -> "Knights ask for a shield and raise it between blows; cavalry carry one against arrows and blasts";
             case Effects.RETREAT -> "Guards below 20% health retreat to their tower and rest there";
             case Effects.FLEEING_DAMAGE -> "Guards below 20% health take " + pct + " less damage";
             case Effects.FLEEING_SPEED -> v > 0 ? "Retreating guards run with Speed " + ((int) v + 1) : "Prepares retreating guards to run faster";
