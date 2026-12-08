@@ -245,6 +245,28 @@ public final class Route {
         }
     }
 
+    /**
+     * The mod's raider spawn path (PathJobRaiderPathing): from {@code from} out toward {@code toward}, swimming allowed, up
+     * to the mod's 20000 nodes, until {@code end} accepts a spot. Ours: a citizen's walking rules (the mod's goes through
+     * blocks at a cost of 30, and up walls where a ladder could go).
+     * shortcut: runs on the main thread (once per raid spawn point); move it off-thread if raids start lagging the server.
+     * @return the feet blocks, {@code from}'s end first, to the goal or else as near as it got (empty if {@code from} can't be stood at), and whether it got there
+     */
+    public static Outward outward(Block from, Block toward, java.util.function.Predicate<Block> end) {
+        World w = from.getWorld();
+        swims = true;
+        try {
+            Result r = search(w, from.getX(), from.getY(), from.getZ(), toward.getX(), toward.getY(), toward.getZ(),
+                    (x, y, z) -> end.test(w.getBlockAt(x, y, z)), 20000);
+            return r == null ? new Outward(List.of(), false) : new Outward(r.steps.stream().map(st -> w.getBlockAt(st.x(), st.y(), st.z())).toList(), r.reached);
+        } finally {
+            swims = false;
+            forget();
+        }
+    }
+
+    public record Outward(List<Block> blocks, boolean reached) {}
+
     private static Result search(World w, int sx, int sy, int sz, int gx, int gy, int gz, Goal goal, int maxNodes) {
         // Where it stands, or (inside a block: a new citizen at its hut block, a chest it was pushed into) the next spot.
         Node start = null;

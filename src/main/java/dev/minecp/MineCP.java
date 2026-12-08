@@ -111,6 +111,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         dev.minecp.colony.Raids.enabled = cfg.getBoolean("raids.enabled", true);
         dev.minecp.colony.Raids.breakDoors = cfg.getBoolean("raids.break-doors", true);
         dev.minecp.colony.Raids.breakBlocks = cfg.getBoolean("raids.break-blocks", true);
+        dev.minecp.colony.Raids.skyRaiders = cfg.getBoolean("raids.sky-raiders", false);
         dev.minecp.colony.Raids.difficulty = Math.clamp(cfg.getInt("raids.difficulty", 5), 0, 10);
         dev.minecp.colony.Raids.maxRaiders = Math.clamp(cfg.getInt("raids.max-raiders", 80), 6, 400);
         dev.minecp.colony.Raids.averageNights = Math.clamp(cfg.getInt("raids.average-nights", 14), 1, 50);

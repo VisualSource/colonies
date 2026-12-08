@@ -71,7 +71,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Raids {
     // Settings (config.yml, read by the plugin): the mod's defaults.
-    public static boolean enabled = true, breakDoors = true, breakBlocks = true;
+    public static boolean enabled = true, breakDoors = true, breakBlocks = true, skyRaiders; // skyRaiders: the mod's skyraiders, off by default
     public static int difficulty = 5, maxRaiders = 80, averageNights = 14, minimumNights = 10;
 
     private static final int ALERT_RANGE = 75;        // the mod's: the 4 nearest guards this near the hut raiders marched on go there
@@ -213,7 +213,8 @@ public final class Raids {
         final Map<Mob, Spec> specs = new HashMap<>();
         final List<Block> campfires = new ArrayList<>();
         int initial, killed, camp; // killed: died, not just unloaded; camp: updates left camping by the fires
-        final Location landed; // where it spawned: the mod's first waypoint
+        final Location landed; // where it spawned
+        final List<Location> waypoints = new ArrayList<>(); // along the spawn path, from the colony's end out (the mod's wayPoints); saved
         final List<Respawn> respawns = new ArrayList<>(); // raiders unloaded or lost to a restart, to come back (the mod's respawns)
         Horde(Culture culture, Docked ship, Location landed) { this.culture = culture; this.ship = ship; this.landed = landed; }
     }
@@ -504,11 +505,13 @@ public final class Raids {
     private Horde horde(Block at, int amount, Culture forced, Location centre, int level, double d) {
         var rnd = ThreadLocalRandom.current();
         Culture type = forced;
-        if ((type == null || type == Culture.DROWNED) && water(at) && water(at.getRelative(BlockFace.DOWN))
+        if (skyRaiders && at.getType().isAir() && at.getRelative(BlockFace.DOWN).getType().isAir()) type = Culture.PIRATES; // the mod's: pirates come by air
+        else if ((type == null || type == Culture.DROWNED) && water(at) && water(at.getRelative(BlockFace.DOWN))
                 && (water(at.getRelative(BlockFace.UP)) || rnd.nextInt(100) <= 20)) {
             type = Culture.DROWNED;
             for (int i = 0; i < Ship.SUNK.depth && at.getRelative(BlockFace.UP).isLiquid(); i++) at = at.getRelative(BlockFace.UP);
         }
+        var path = spawnPath(at);
         StructureRotation rotation = StructureRotation.values()[rnd.nextInt(4)];
         String biome = centre.getWorld().getBiome(centre).getKey().getKey();
         int roll = rnd.nextInt(100);
@@ -524,7 +527,11 @@ public final class Raids {
                     if ((placed = fits(Ship.PIRATE, at, amount, r)) != null) { ship = Ship.PIRATE; rotation = r; }
                 }
         }
-        if (ship != null) return sail(ship, placed, amount, rotation, centre, level, d);
+        if (ship != null) {
+            Horde h = sail(ship, placed, amount, rotation, centre, level, d);
+            h.waypoints.addAll(waypoints(path.blocks(), SHIP_WAYPOINTS));
+            return h;
+        }
         Culture land;
         if (type == null && (biome.contains("desert") || roll == 3) || type == Culture.MUMMIES) land = Culture.MUMMIES;
         else if (type == null && (biome.contains("jungle") || roll == 5) || type == Culture.AMAZONS) land = Culture.AMAZONS;
@@ -533,13 +540,76 @@ public final class Raids {
         else if (type == null) land = rnd.nextDouble() > 0.33 ? Culture.BARBARIANS : Culture.NORSEMEN;
         else if (type == Culture.BARBARIANS) land = Culture.BARBARIANS;
         else return null;
-        Block ground = at.getWorld().getHighestBlockAt(at.getX(), at.getZ(), GROUND);
-        if (ground.isLiquid()) return null; // ours: no horde in the water
-        Location l = ground.getRelative(BlockFace.UP).getLocation().add(0.5, 0, 0.5);
+        Location l;
+        if (path.reached()) l = path.blocks().getLast().getLocation().add(0.5, 0, 0.5); // the mod's: the path's end, when it got there
+        else {
+            Block ground = at.getWorld().getHighestBlockAt(at.getX(), at.getZ(), GROUND);
+            if (ground.isLiquid() || ground.getType().isAir()) return null; // ours: no horde in the water, or the void
+            l = ground.getRelative(BlockFace.UP).getLocation().add(0.5, 0, 0.5);
+        }
         Horde h = new Horde(land, null, l);
+        h.waypoints.addAll(waypoints(path.blocks(), HORDE_WAYPOINTS));
         spawn(h, l, amount, level, d);
         camp(h, l, centre);
         return h;
+    }
+
+    private static final int HORDE_WAYPOINTS = 20, SHIP_WAYPOINTS = 30; // the mod's WAYPOINT_SPACING, blocks (Manhattan) apart
+
+    /**
+     * The mod's createSpawnPath: a path from the built hut nearest the spawn point out toward it (Route.outward), which
+     * ends where a raid may spawn (spawnEnd). Empty with no built hut, or none it can start at.
+     */
+    private dev.minecp.citizen.Route.Outward spawnPath(Block at) {
+        Hut from = null;
+        double best = Double.MAX_VALUE;
+        for (Hut h : colony.huts) {
+            if (h.level < 1 || h.block.getWorld() != at.getWorld()) continue;
+            double dist = h.block.getLocation().distanceSquared(at.getLocation());
+            if (dist < best) { best = dist; from = h; }
+        }
+        if (from == null) return new dev.minecp.citizen.Route.Outward(List.of(), false);
+        Block start = from.block;
+        return dev.minecp.citizen.Route.outward(start, at, spawnEnd(start, at));
+    }
+
+    /**
+     * The mod's isAtDestination for it: 50 blocks or more from where it started, within 50 of the spawn point, a valid
+     * spawn point (clear), on ground (not swimming).
+     */
+    private java.util.function.Predicate<Block> spawnEnd(Block start, Block at) {
+        return b -> b.getLocation().distanceSquared(start.getLocation()) >= 50 * 50 && b.getLocation().distanceSquared(at.getLocation()) < 50 * 50
+                && !water(b) && !water(b.getRelative(BlockFace.DOWN)) && clear(b.getWorld(), b.getX(), b.getZ());
+    }
+
+    /** The mod's createWaypoints: each point of the path more than {@code spacing} (Manhattan) from the last one taken, with air at the feet and head. */
+    static List<Location> waypoints(List<Block> path, int spacing) {
+        List<Location> out = new ArrayList<>();
+        Block last = null;
+        for (Block b : path)
+            if ((last == null || manhattan(last.getLocation(), b.getLocation()) > spacing) && b.isEmpty() && b.getRelative(BlockFace.UP).isEmpty()) {
+                out.add(b.getLocation().add(0.5, 0, 0.5));
+                last = b;
+            }
+        return out;
+    }
+
+    /**
+     * The mod's chooseWaypointFor: the waypoint nearest the raider and more than 5 from it, or the one found before it
+     * when that one is nearer the target; the target itself (null here) when it's no nearer the target than the raider.
+     */
+    static Location chooseWaypoint(List<Location> waypoints, Location from, Location target) {
+        Location closest = target, second = target;
+        for (Location wp : waypoints) {
+            int d = manhattan(wp, from);
+            if (d > 5 && d < manhattan(closest, from)) { second = closest; closest = wp; }
+        }
+        if (manhattan(second, target) < manhattan(closest, target)) closest = second;
+        return closest == target || manhattan(closest, target) >= manhattan(from, target) ? null : closest;
+    }
+
+    private static int manhattan(Location a, Location b) {
+        return Math.abs(a.getBlockX() - b.getBlockX()) + Math.abs(a.getBlockY() - b.getBlockY()) + Math.abs(a.getBlockZ() - b.getBlockZ());
     }
 
     /** Water a raider can swim through (the mod's isWater): water, or a waterlogged block that doesn't block movement. */
@@ -581,14 +651,15 @@ public final class Raids {
             for (int x = fp[0]; x < fp[1]; x++) for (int z = fp[2]; z < fp[3]; z++) {
                 all++;
                 Block b = surface.getWorld().getBlockAt(x, surface.getY(), z);
-                if (!(b.isLiquid() || Tag.ICE.isTagged(b.getType()) || water(b))) continue;
+                if (!(b.isLiquid() || Tag.ICE.isTagged(b.getType()) || water(b) || skyRaiders && b.getType().isAir())) continue;
                 boolean open = true;
                 for (int up = 1; up <= 5 && open; up++) open = !b.getRelative(0, up, 0).getType().isSolid();
                 if (open) ok++;
             }
             if (ok < 0.85 * all) continue;
             boolean deep = true;
-            for (int i = 0; i < ship.depth && deep; i++) deep = surface.getRelative(0, -i, 0).isLiquid();
+            // ours: with sky raiders, open air for the depth too (the mod still asks for liquid, so its air ship never fits)
+            for (int i = 0; i < ship.depth && deep; i++) { Block b = surface.getRelative(0, -i, 0); deep = b.isLiquid() || skyRaiders && b.getType().isAir(); }
             if (deep) return surface;
         }
         return null;
@@ -670,6 +741,13 @@ public final class Raids {
                 if (!w.isChunkLoaded(x >> 4, z >> 4) || !w.getWorldBorder().isInside(new Location(w, x, 0, z))) break;
                 if (!clear(w, x, z)) continue;
                 Block floor = w.getHighestBlockAt(x, z, GROUND);
+                if (floor.getType().isAir()) { // no ground: the mod's sky raiders, at the colony's height in 2 blocks of air
+                    Block air = w.getBlockAt(x, centre.getBlockY(), z);
+                    if (!skyRaiders || !air.getType().isAir() || !air.getRelative(BlockFace.UP).getType().isAir()) continue;
+                    found = air;
+                    if (++valid >= 3) break;
+                    continue;
+                }
                 if (floor.getType() == Material.LAVA) continue;
                 if (floor.isLiquid() && (!ships || fits(Ship.PIRATE, floor, amount, StructureRotation.NONE) == null
                         && fits(Ship.PIRATE, floor, amount, StructureRotation.CLOCKWISE_90) == null)) continue;
@@ -997,9 +1075,10 @@ public final class Raids {
 
     /**
      * A raider without a target looks for a citizen or player within sight; else, done camping, it marches on the shared
-     * target hut in steps of up to 32 blocks (vanilla paths reach about that far; the mod follows waypoints along a path
-     * it found). As in the mod, a step that isn't the hut and lies over 50 blocks (Manhattan) from where the horde landed
-     * is walked at 1.8, else 1.1. A barbarian chief speeds up those around it now and then; one stuck on its march tries
+     * target hut by its horde's waypoints (chooseWaypoint), in steps of up to 32 blocks (ours: vanilla paths reach about
+     * that far). As in the mod, a waypoint over 50 blocks (Manhattan) from the colony's end of the path is walked at 1.8,
+     * else 1.1; a horde without waypoints (no path found, or a raid saved before them) heads straight for the hut, at 1.8
+     * for a step over 50 from where it landed (ours). A barbarian chief speeds up those around it now and then; one stuck on its march tries
      * its way out (see unstick).
      */
     private void steer(Horde h, Mob m) {
@@ -1017,10 +1096,13 @@ public final class Raids {
         Location at = m.getLocation(), there = goal.block.getLocation().toCenterLocation();
         double dist = at.distance(there);
         if (dist < 5) { goals.remove(m); return; } // reached: another hut next (the mod roams its bounds for 30 s first)
-        Location step = dist <= 32 ? there : at.clone().add(there.toVector().subtract(at.toVector()).normalize().multiply(32));
-        if (dist > 32) { Location ground = ground(step); step = ground != null ? ground : there; }
-        double fromLanding = Math.abs(step.getX() - h.landed.getX()) + Math.abs(step.getY() - h.landed.getY()) + Math.abs(step.getZ() - h.landed.getZ());
-        m.getPathfinder().moveTo(step, dist > 32 && fromLanding > 50 ? 1.8 : 1.1);
+        Location wp = h.waypoints.isEmpty() ? null : chooseWaypoint(h.waypoints, at, there), to = wp != null ? wp : there;
+        double toDist = at.distance(to);
+        Location step = toDist <= 32 ? to : at.clone().add(to.toVector().subtract(at.toVector()).normalize().multiply(32));
+        if (toDist > 32) { Location ground = ground(step); step = ground != null ? ground : to; }
+        // the mod's: 1.8 toward a waypoint over 50 from the colony's end of the path, else 1.1; without waypoints (ours), a step over 50 from where it landed
+        boolean far = wp != null ? manhattan(wp, h.waypoints.getFirst()) > 50 : h.waypoints.isEmpty() && dist > 32 && manhattan(step, h.landed) > 50;
+        m.getPathfinder().moveTo(step, far ? 1.8 : 1.1);
     }
 
     /**
@@ -1581,6 +1663,7 @@ public final class Raids {
             hs.set("initial", h.ship != null ? h.killed + all.size() : h.initial);
             hs.set("killed", h.killed);
             hs.set("camp", h.camp);
+            hs.set("waypoints", h.waypoints.stream().map(l -> l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ()).toList());
             int j = 0;
             for (Respawn r : all) {
                 hs.set("raiders." + j + ".kind", role(h.culture, r.spec()));
@@ -1601,6 +1684,10 @@ public final class Raids {
             h.initial = hs.getInt("initial");
             h.killed = hs.getInt("killed");
             h.camp = hs.getInt("camp");
+            for (String wp : hs.getStringList("waypoints")) { // none in a save from before 1.4.0: it marches as it did
+                String[] xyz = wp.split(" ");
+                h.waypoints.add(new Location(landed.getWorld(), Integer.parseInt(xyz[0]) + 0.5, Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]) + 0.5));
+            }
             var rs = hs.getConfigurationSection("raiders");
             if (rs != null) for (String r : rs.getKeys(false)) {
                 Location at = ColonyStore.getLocation(rs, r + ".at");

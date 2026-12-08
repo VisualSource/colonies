@@ -54,6 +54,8 @@ raids:
   break-doors: true
   # Raiders stuck on their way break blocks in it (not hut blocks or containers).
   break-blocks: true
+  # Raids may come where there is no ground (a sky or void world): a pirate ship hanging in the air (MineColonies' skyraiders).
+  sky-raiders: false
 
 # Commands MineColonies' server config can open to players who aren't admins (minecp.admin); its defaults.
 commands:

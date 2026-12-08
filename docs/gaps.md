@@ -12,9 +12,7 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 
 ## Missing features
 
-| Gap | Where | Size |
-|---|---|---|
-| **Raids**: sky raiders (off by default in the mod), waypoints from a path the raiders found | Raids | M each |
+None left: every feature of the mod not decided as not planned is in.
 
 ## Differences we could close
 
