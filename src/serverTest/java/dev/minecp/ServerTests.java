@@ -30,6 +30,8 @@ public final class ServerTests extends MineCP {
             new Test("rails: a citizen rides a minecart", dev.minecp.citizen.RailTests::ride),
             new Test("riding: a cavalry horse takes the gate, not the door", dev.minecp.citizen.RidingTests::gate),
             new Test("raid path: out from the colony through a gap", dev.minecp.citizen.RaidPathTests::outward),
+            new Test("farmer harvests ripe potatoes", FarmerTests::potatoes),
+            new Test("requests leave an unloaded hut's chunk unloaded", ChunkLoadTests::requestsLeaveChunksUnloaded),
             new Test("raids: a land raid lands at its path's end, waypoints saved", RaidTests::land),
             new Test("raids: sky raiders bring a pirate ship over the void", RaidTests::sky),
             new Test("guard: a cavalry shield stops arrows and blasts", GuardTests::cavalryShield),

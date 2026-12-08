@@ -26,6 +26,8 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | riding: a cavalry horse takes the gate, not the door | A citizen on a horse rides past a wall through its double fence gate, not the door straight ahead, stays mounted and never teleports |
 | guard: a cavalry shield stops arrows and blasts | With Shield Usage and a shield, an arrow and a blast do a cavalry guard no harm and cost it hunger; a blow still hurts |
 | raid path: out from the colony through a gap | The raiders' spawn path from a hut gets out past a wall through its only gap |
+| requests leave an unloaded hut's chunk unloaded | A colony's once-a-second requests refresh doesn't load the chunk of a hut that isn't loaded |
+| farmer harvests ripe potatoes | A farmer with no potatoes left to plant moves its field on and harvests the ripe ones |
 | raids: a land raid lands at its path's end, waypoints saved | A barbarian raid on flat ground lands 50 blocks or more from the town hall, with waypoints, which a save and load keep |
 | raids: sky raiders bring a pirate ship over the void | Over the void, no raid comes without `raids.sky-raiders`; with it, pirates come with their ship in the air |
 | assistant hammer places a builder's block | A stranger and a player without the item place nothing; an officer with the item places the builder's next block, uses one item and wears the hammer by 1 |

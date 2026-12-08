@@ -72,9 +72,14 @@ public final class Sickness {
         return base * 0.5 * Math.min(2.5, 5.0 / Math.max(1, new HashSet<>(c.diet).size()));
     }
 
-    /** Each tick: immunity runs down; every 3 s a citizen may fall sick, and the sick may pass it on to those they bump into. */
+    /**
+     * Each tick: immunity runs down; every 3 s a citizen may fall sick, and the sick may pass it on to those they bump into.
+     * Only citizens in the world (spawned): the mod's runs in each citizen entity's update, so nothing happens while the
+     * colony is unloaded, as with nobody about for hours.
+     */
     void tick() {
         for (Colonist c : colony.colonists) {
+            if (c.living() == null) continue;
             if (c.immunity > 0) c.immunity--;
             if (c.interactCooldown > 0) c.interactCooldown--;
         }
@@ -88,7 +93,7 @@ public final class Sickness {
         });
         var rnd = ThreadLocalRandom.current();
         for (Colonist c : colony.colonists)
-            if (canFallSick(c) && rnd.nextInt(SICK_ODDS) < modifier(c) * 10) fallSick(c, Disease.random());
+            if (c.living() != null && canFallSick(c) && rnd.nextInt(SICK_ODDS) < modifier(c) * 10) fallSick(c, Disease.random());
         // ours: bumps are checked every 3 s, each with the chance of the 60 ticks of bumping the mod would roll
         double perCheck = 1 - Math.pow(1 - CATCH_CHANCE, CHECK_TICKS);
         for (Colonist sick : List.copyOf(colony.colonists)) {

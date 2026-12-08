@@ -111,6 +111,12 @@ public final class Requests {
         List<Request> now = new ArrayList<>();
         for (Job j : colony.jobs) {
             if (j instanceof Courier) continue; // couriers want nothing of their own
+            org.bukkit.block.Block hb = j.hut.block;
+            if (!hb.getWorld().isChunkLoaded(hb.getX() >> 4, hb.getZ() >> 4)) {
+                // its hut's chunk isn't loaded: what it asks for can't have changed, and reading its chest would load the chunk (every second)
+                for (var it = old.values().iterator(); it.hasNext(); ) { Request r = it.next(); if (r.job == j) { now.add(r); it.remove(); } }
+                continue;
+            }
             for (Job.Want w : j.wants()) {
                 if (w.amount() <= 0) continue;
                 Request r = old.remove(new Key(j, w.label()));

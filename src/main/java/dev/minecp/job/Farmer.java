@@ -278,8 +278,13 @@ public final class Farmer extends Crafter {
             idle(w, "Needs a hoe in the hut chest to till new farmland.", 100, hut.block);
             return;
         }
-        if (best.kind != Kind.HARVEST && has(seed) <= 0 && (chest == null || !chest.contains(seed))) {
-            idle(w, "Needs " + name(seed) + " in the hut chest to plant.", 100, hut.block);
+        boolean seedsAtHut = chest != null && chest.contains(seed);
+        if (best.kind == Kind.PLANT && has(seed) <= 0 && !seedsAtHut) {
+            // the mod's canGoPlanting: with none anywhere it asks for them (wants) and moves the field on, so its ripe
+            // crops still get harvested (potatoes and carrots, its seeds, are food and get eaten)
+            note = "Needs " + name(seed) + " in the hut chest to plant.";
+            field.stage = (field.stage + 1) % 3;
+            fertilized.clear();
             return;
         }
         didWork = true;
@@ -289,7 +294,7 @@ public final class Farmer extends Crafter {
             return;
         }
         // Fetch seeds from the hut before tilling too, not after the first plot.
-        if (best.kind != Kind.HARVEST && has(best.seed) <= 0) {
+        if (best.kind != Kind.HARVEST && has(best.seed) <= 0 && seedsAtHut) { // tilling goes on without seeds, as the mod's
             if (!atHut(w)) { goToHut(w); return; }
             if (fetch(best.seed, SEEDS_PER_TRIP) == 0) { // only renamed or otherwise changed seeds, or no room: don't walk back and forth
                 idle(w, "Needs plain " + name(best.seed) + " in the hut chest to plant (and room in its inventory).", 100, hut.block);

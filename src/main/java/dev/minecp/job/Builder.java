@@ -101,6 +101,11 @@ public final class Builder extends Job {
 
     private Map<ItemStack, Integer> needed;
     private int neededAt;
+    // each step's item still to place (NONE: free or done), from when its chunk was last loaded: blocks there can't
+    // change meanwhile, and reading them would load the chunk (every second, for a colony nobody is near)
+    private final Map<BuildOrder.Step, ItemStack> stepNeeds = new java.util.IdentityHashMap<>();
+    private BuildOrder stepNeedsOf;
+    private static final ItemStack NONE = new ItemStack(Material.AIR);
 
     /**
      * What the rest of the build uses, as one-item stacks with counts. Each scan reads every remaining step's block
@@ -111,9 +116,16 @@ public final class Builder extends Job {
         if (needed != null && now - neededAt < 20) return needed;
         needed = new java.util.LinkedHashMap<>();
         neededAt = now;
+        if (stepNeedsOf != order) { stepNeeds.clear(); stepNeedsOf = order; }
         if (order != null) for (BuildOrder.Step s : order.upcoming()) {
-            ItemStack item = s.item();
-            if (item != null && !s.done() && !protect.test(s.block())) needed.merge(item, 1, Integer::sum);
+            Block b = s.block();
+            ItemStack item = stepNeeds.get(s);
+            if (item == null || b.getWorld().isChunkLoaded(b.getX() >> 4, b.getZ() >> 4)) { // ours: never read yet (once after a restart), or loaded
+                ItemStack uses = s.item();
+                item = uses != null && !s.done() && !protect.test(b) ? uses : NONE;
+                stepNeeds.put(s, item);
+            }
+            if (item != NONE) needed.merge(item, 1, Integer::sum);
         }
         return needed;
     }
