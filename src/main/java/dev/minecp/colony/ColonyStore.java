@@ -129,7 +129,7 @@ public final class ColonyStore {
         if (c.child) cs.set("child-time", c.childTime);
         cs.set("diet", c.diet.stream().map(Material::name).toList());
         cs.set("mood-days", List.of(c.homelessDays, c.joblessDays, c.sleeplessDays, c.hurtDays, c.griefDays, c.defendedDays));
-        if (c.disease != null) cs.set("disease", c.disease.name());
+        if (c.disease != null) cs.set("disease", c.disease.id);
         cs.set("immunity", c.immunity);
         cs.set("sick-days", c.sickDays);
         if (c.idleDays > 0) cs.set("idle-days", c.idleDays);
@@ -181,7 +181,7 @@ public final class ColonyStore {
             c.defendedDays = days.get(5);
         }
         String disease = cs.getString("disease");
-        if (disease != null) c.disease = Disease.valueOf(disease);
+        if (disease != null) c.disease = Disease.byId(disease); // a disease no data pack has any more: well again, as the mod's
         c.immunity = cs.getInt("immunity");
         c.sickDays = cs.getInt("sick-days");
         c.idleDays = cs.getInt("idle-days"); // absent before 1.4.0: 0

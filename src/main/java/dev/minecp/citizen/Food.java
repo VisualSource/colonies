@@ -59,18 +59,40 @@ public final class Food {
         return food == null ? 0 : food.nutrition();
     }
 
-    static boolean hasMeal(Inventory inv, java.util.function.Predicate<ItemStack> may) {
-        if (inv == null) return false;
-        for (ItemStack i : inv.getContents()) if (isMeal(i) && may.test(i)) return true;
-        return false;
+    private static final Map<Material, Boolean> GOOD = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Good food (the mod's quality food, its own dishes; ours: anything made by a recipe, cooked or crafted, like bread). */
+    public static boolean good(Material food) {
+        return GOOD.computeIfAbsent(food, m -> !Bukkit.getRecipesFor(new ItemStack(m)).isEmpty());
+    }
+
+    /** Food good enough for a citizen in a house of this level (the mod's canEatLevel): from level 3, nutrition at least the level + 1. */
+    public static boolean forLevel(ItemStack item, int houseLevel) {
+        return houseLevel < 3 || nutrition(item) >= houseLevel + 1;
+    }
+
+    /** The meal {@code may} allows in {@code inv} that comes first in {@code order}, or null. */
+    static ItemStack best(Inventory inv, java.util.function.Predicate<ItemStack> may, java.util.Comparator<ItemStack> order) {
+        if (inv == null) return null;
+        ItemStack best = null;
+        for (ItemStack i : inv.getContents()) if (isMeal(i) && may.test(i) && (best == null || order.compare(i, best) < 0)) best = i;
+        return best;
     }
 
     /** Takes meals {@code may} allows (a worker's canEat) from {@code inv}, worth at least {@code need} nutrition (fewer if there isn't that much). */
     public static java.util.List<ItemStack> take(Inventory inv, double need, java.util.function.Predicate<ItemStack> may) {
+        return take(inv, need, may, (a, b) -> 0);
+    }
+
+    /** As {@link #take(Inventory, double, java.util.function.Predicate)}, taking first what comes first in {@code order}. */
+    public static java.util.List<ItemStack> take(Inventory inv, double need, java.util.function.Predicate<ItemStack> may, java.util.Comparator<ItemStack> order) {
         java.util.List<ItemStack> taken = new java.util.ArrayList<>();
-        for (int slot = 0; slot < inv.getSize() && need > 0; slot++) {
+        java.util.List<Integer> slots = java.util.stream.IntStream.range(0, inv.getSize())
+                .filter(s -> isMeal(inv.getItem(s)) && may.test(inv.getItem(s))).boxed()
+                .sorted(java.util.Comparator.comparing(inv::getItem, order)).toList();
+        for (int slot : slots) {
+            if (need <= 0) break;
             ItemStack i = inv.getItem(slot);
-            if (!isMeal(i) || !may.test(i)) continue;
             int per = nutrition(i), n = Math.min(i.getAmount(), (int) Math.ceil(need / per));
             taken.add(i.asQuantity(n));
             need -= (double) n * per;

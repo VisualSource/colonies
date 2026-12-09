@@ -33,14 +33,6 @@ Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, 
 | Raiders roam a hut they reach for 30 s, and walk about their camp | `RaiderWalkAI.walk` | S–M |
 | Every hostile mob attacks citizens and mercenaries (`mobattackcitizens`), not just those that hunt villagers | `EventHandler.onEntityAdded` | M |
 
-### Citizens
-
-| Gap | Mod | Size |
-|---|---|---|
-| Food by house level (level 3 up: nutrition at least the level + 1), food variety (the least recently eaten first), the better-food and raw-food lines; the cook serves only what a customer may eat | `FoodUtils.canEatLevel`, `getBestFoodForCitizen` | M |
-| Citizens pick up items lying within 2 blocks | `CitizenItemUtils.pickupItems` | S–M |
-| Diseases from data packs (ours: three fixed) | `DiseasesListener` | S–M |
-
 ### Colony and player systems
 
 | Gap | Mod | Size |

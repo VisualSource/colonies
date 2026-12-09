@@ -1193,6 +1193,7 @@ public final class Colony {
             if (colonyTick % 20 == 0) { // the mod's gatherXp, every 20 ticks: the jobless take orbs too, but learn nothing from them
                 double xp = c.gatherOrbs();
                 if (xp > 0 && job != null) job.absorb(c, xp);
+                c.pickUpItems(inventorySlots()); // the mod's pickupItems, in the same 20-tick update
             }
             routine.hunger(c, job);
             if (colonyTick % Leisure.UPDATE == 0) leisure.update(c);

@@ -213,7 +213,7 @@ public final class Healer extends Job {
     }
 
     private static boolean cure(ItemStack item) {
-        for (Disease d : Disease.values()) if (d.cures.contains(item.getType())) return true;
+        for (Disease d : Disease.all()) if (d.cures.contains(item.getType())) return true;
         return false;
     }
 

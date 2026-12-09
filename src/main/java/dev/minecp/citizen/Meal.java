@@ -132,6 +132,24 @@ public final class Meal {
         return job == null ? i -> true : job::canEat;
     }
 
+    /** What {@code c} eats: what its job lets it, and food good enough for its house's level (the mod's canEat with canEatLevel). */
+    public static java.util.function.Predicate<ItemStack> may(Colonist c, Job job) {
+        int level = c.home == null ? 0 : c.home.level;
+        return may(job).and(i -> Food.forLevel(i, level));
+    }
+
+    /**
+     * The mod's getBestFoodForCitizen: with a restaurant and a full food history, it leaves its own food for the
+     * restaurant's when eating it would keep its variety or good food at a complaint.
+     */
+    private boolean betterAtRestaurant(Colony colony, ItemStack best) {
+        Colonist c = colonist;
+        if (colony.restaurant() == null || c.diet.size() < Colonist.DIET_SIZE) return false;
+        int level = c.home == null ? 0 : c.home.level;
+        return c.dietScore(best.getType()) >= 0 && Math.max(1, c.dietKinds()) <= level
+                || !Food.good(best.getType()) && c.goodMeals() <= Math.max(0, level - 2);
+    }
+
     /** @return true when the meal is over: eaten, or no food could be had ({@link #why} says why). */
     public boolean tick(Colony colony, Job job) {
         this.colony = colony;
@@ -139,16 +157,22 @@ public final class Meal {
         switch (state) {
             case FIND -> {
                 Inventory own = c.inventory();
-                if (Food.hasMeal(own, may(job))) { // its own food first, as the mod's citizens eat from their inventory
+                ItemStack best = Food.best(own, may(c, job), c.foodOrder());
+                if (best != null && betterAtRestaurant(colony, best)) { // the mod's hasFood lines
+                    c.chat.notice(c.child ? "Ew! I don't want to eat that!" : "Can I have better food please?", Chat.Priority.IMPORTANT);
+                    best = null;
+                } else if (best == null && own != null && java.util.Arrays.stream(own.getContents()).anyMatch(i -> i != null && Food.cooked().containsKey(i.getType())))
+                    c.chat.notice("The food I have is too raw to eat!", Chat.Priority.PENDING);
+                else if (best != null) { // its own food first, as the mod's citizens eat from their inventory
                     fromOwn = true;
-                    food.addAll(Food.take(own, hunger(colony), may(job)));
+                    food.addAll(Food.take(own, hunger(colony), may(c, job), c.foodOrder()));
                     c.setStatus("Eating");
                     state = State.EAT;
                     timer = 0;
                     return false;
                 }
                 for (Block chest : new Block[]{job == null ? null : job.hut.block, c.home == null ? null : c.home.block}) {
-                    if (chest != null && Food.hasMeal(inventory(chest), may(job))) {
+                    if (chest != null && Food.best(inventory(chest), may(c, job), c.foodOrder()) != null) {
                         source = chest;
                         c.setStatus("Eating");
                         c.goBeside(chest);
@@ -169,7 +193,7 @@ public final class Meal {
                 if (c.isMoving()) return false;
                 if (!c.isBeside(source)) { c.goBeside(source); return false; }
                 Inventory inv = inventory(source);
-                if (inv != null) food.addAll(Food.take(inv, hunger(colony), may(job)));
+                if (inv != null) food.addAll(Food.take(inv, hunger(colony), may(c, job), c.foodOrder()));
                 if (food.isEmpty()) { state = State.FIND; return false; } // someone took it first
                 state = State.EAT;
                 timer = 0;
@@ -202,7 +226,7 @@ public final class Meal {
                 boolean guardAtNight = job instanceof dev.minecp.job.Guard && !c.location().getWorld().isDayTime(); // guards don't wait at night
                 if (++timer > WAIT_TICKS || guardAtNight) { // not served in time: it takes food from the restaurant itself (the mod's getFoodYourself)
                     restaurant.waiting.remove(this);
-                    food.addAll(Food.take(colony.storage(restaurant.hut), hunger(colony), may(job)));
+                    food.addAll(Food.take(colony.storage(restaurant.hut), hunger(colony), may(c, job), c.foodOrder()));
                     if (food.isEmpty()) {
                         why = "Waited at the restaurant, but it had no food.";
                         return true;

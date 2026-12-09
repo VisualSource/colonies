@@ -6,15 +6,8 @@ import dev.minecp.job.Guard;
 import dev.minecp.job.Job;
 import dev.minecp.research.Effects;
 
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
-import org.bukkit.inventory.ItemStack;
-
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Citizens' happiness, 0 to 10 (the mod's CitizenHappinessHandler and its modifiers, with the mod's weights and
@@ -125,11 +118,11 @@ public final class Happiness {
     }
 
     private static int kinds(Colonist c) {
-        return new HashSet<>(c.diet).size();
+        return c.dietKinds();
     }
 
     private static long good(Colonist c) {
-        return c.diet.stream().filter(Happiness::made).count();
+        return c.goodMeals();
     }
 
     /** A citizen got hurt: unhappy for a day (the mod's "damage", value 0 for 1 day). */
@@ -202,14 +195,8 @@ public final class Happiness {
     static double food(Colonist c) {
         if (c.home == null || c.home.level == 0 || c.diet.size() < Colonist.DIET_SIZE) return 1;
         int level = c.home.level;
-        int kinds = Math.max(1, new HashSet<>(c.diet).size());
-        long good = c.diet.stream().filter(Happiness::made).count();
+        int kinds = Math.max(1, c.dietKinds());
+        long good = c.goodMeals();
         return (Math.min(5, (double) kinds / level) + Math.min(5, (double) good / Math.max(1, level - 2))) / 2;
-    }
-
-    private static final Map<Material, Boolean> MADE = new ConcurrentHashMap<>();
-
-    private static boolean made(Material food) {
-        return MADE.computeIfAbsent(food, m -> !Bukkit.getRecipesFor(new ItemStack(m)).isEmpty());
     }
 }

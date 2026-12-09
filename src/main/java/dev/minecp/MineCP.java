@@ -334,6 +334,12 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         return null;
     }
 
+    /** The data packs were reloaded: diseases are read again (the mod's DiseasesListener). */
+    @EventHandler
+    public void onResourcesReloaded(io.papermc.paper.event.server.ServerResourcesReloadedEvent e) {
+        dev.minecp.citizen.Disease.reload();
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
         if (e instanceof dev.minecp.build.Placement.Asked) return; // the build tool asking; it does the placing itself

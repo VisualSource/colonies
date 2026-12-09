@@ -120,6 +120,32 @@ public final class Colonist {
         if (diet.size() > DIET_SIZE) diet.removeFirst();
     }
 
+    /** Kinds of food among its last meals (the mod's food diversity). */
+    public int dietKinds() {
+        return new java.util.HashSet<>(diet).size();
+    }
+
+    /** Good food among its last meals (the mod's food quality). */
+    public int goodMeals() {
+        return (int) diet.stream().filter(Food::good).count();
+    }
+
+    /**
+     * The mod's food score, lower eaten first: where the food last came among its last meals (-1 if not there),
+     * doubled unless it is good food; good food it hasn't had lately comes first (the mod's getBestFoodForCitizen).
+     */
+    public int dietScore(Material food) {
+        int last = -1, i = 0;
+        for (Material m : diet) { if (m == food) last = i; i++; }
+        if (!Food.good(food)) return last * 2;
+        return last < 0 ? Integer.MIN_VALUE : last;
+    }
+
+    /** The order it picks food in: the least recently eaten first. */
+    public java.util.Comparator<ItemStack> foodOrder() {
+        return java.util.Comparator.comparingInt(i -> dietScore(i.getType()));
+    }
+
     /** Its inventory, at least {@code size} slots (27, more with research): grown, it keeps what it held. */
     public Inventory inventory(int size) {
         if (inventory == null || inventory.getSize() < size) {
@@ -599,6 +625,30 @@ public final class Colonist {
     private static final double PULL_RANGE = 8, PULL = 0.1;
     private int xpPulls;                       // the mod's counterMovedXp
     public long lastPlayerHit = -1000;         // game tick a player last hurt it (the mod's recentlyHit)
+
+    /**
+     * Picks up items lying within 2 blocks of its block (1 up or down), as much as fits in its inventory (the mod's
+     * pickupItems, every 20 ticks), its inventory {@code slots} big; not items still too fresh to pick up, nor those mobs may not take.
+     */
+    public void pickUpItems(int slots) {
+        if (body == null || !body.isValid()) return;
+        Inventory inventory = inventory(slots);
+        org.bukkit.block.Block b = body.getLocation().getBlock();
+        var box = new org.bukkit.util.BoundingBox(b.getX() - 2, b.getY() - 1, b.getZ() - 2, b.getX() + 3, b.getY() + 2, b.getZ() + 3);
+        for (var e : b.getWorld().getNearbyEntities(box, e -> e instanceof org.bukkit.entity.Item)) {
+            var item = (org.bukkit.entity.Item) e;
+            if (!item.isValid() || item.getPickupDelay() > 0 || !item.canMobPickup()) continue;
+            ItemStack stack = item.getItemStack();
+            var left = inventory.addItem(stack.clone()).values();
+            int stays = left.isEmpty() ? 0 : left.iterator().next().getAmount();
+            if (stays == stack.getAmount()) continue;
+            var rnd = java.util.concurrent.ThreadLocalRandom.current(); // the mod's sound: DEFAULT_VOLUME, its pitch spread
+            b.getWorld().playSound(body.getLocation(), org.bukkit.Sound.ENTITY_ITEM_PICKUP, org.bukkit.SoundCategory.AMBIENT, 0.2f, (float) ((rnd.nextGaussian() * 0.7 + 1) * 2));
+            body.playPickupItemAnimation(item, stack.getAmount() - stays);
+            if (stays == 0) item.remove();
+            else item.setItemStack(stack.asQuantity(stays));
+        }
+    }
 
     /**
      * Experience orbs near it (the mod's gatherXp, once a second): within 2 blocks (4 while it is pulling some, or 1 time
