@@ -122,7 +122,7 @@ public final class Requests {
                 for (var it = old.values().iterator(); it.hasNext(); ) { Request r = it.next(); if (r.job == j) { now.add(r); it.remove(); } }
                 continue;
             }
-            for (Job.Want w : j.wants()) {
+            for (Job.Want w : j.requests()) {
                 if (w.amount() <= 0) continue;
                 Request r = old.remove(new Key(j, w.label()));
                 if (r == null) restore(r = new Request(j, w));
@@ -258,8 +258,8 @@ public final class Requests {
      */
     private boolean canCraft(Crafter c, Request r, Map<Crafter, List<Request>> tasks) {
         if (c.hut.level < 1 || colony.worker(c) == null) return false;
+        if (r.job == c && Job.isStock(r)) return false; // the mod's MinimumStack: never filled by its own building
         Recipe recipe = c.recipeFor(r.test());
-        if (r.test() == dev.minecp.citizen.Food.ANY_MEAL && recipe instanceof org.bukkit.inventory.CookingRecipe<?>) return false; // the mod: smelting never fills a request for any food
         return recipe != null && !Crafter.uses(recipe, r.test()) && !cycle(t -> Crafter.uses(recipe, t.test()), r, tasks, Requests::feeds, new java.util.HashSet<>());
     }
 

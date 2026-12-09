@@ -104,25 +104,17 @@ public final class Happiness {
                 () -> colony.jobOf(c) != null && c.idleDays > DEMAND_DAYS);
         // the mod's food stats: diversity is the kinds of food among the last 10, quality how many were good food
         c.chat.raise("I wish the dining hall menu would contain a bit more variety", Chat.Priority.CHITCHAT,
-                () -> fullDiet(c) && c.home.level > 1 && kinds(c) < c.home.level && kinds(c) >= c.home.level / 2.0);
+                () -> fullDiet(c) && c.home.level > 1 && c.dietKinds() < c.home.level && c.dietKinds() >= c.home.level / 2.0);
         c.chat.raise("I feel like I'm eating the same food everyday! The dining hall menu should contain more options.", Chat.Priority.IMPORTANT,
-                () -> fullDiet(c) && c.home.level > 1 && kinds(c) < c.home.level / 2.0);
+                () -> fullDiet(c) && c.home.level > 1 && c.dietKinds() < c.home.level / 2.0);
         c.chat.raise("I wish the dining hall menu would contain some better food options", Chat.Priority.CHITCHAT,
-                () -> fullDiet(c) && c.home.level > 2 && good(c) < c.home.level - 2 && good(c) >= c.home.level - 3);
+                () -> fullDiet(c) && c.home.level > 2 && c.goodMeals() < c.home.level - 2 && c.goodMeals() >= c.home.level - 3);
         c.chat.raise("I haven't had a decent meal in a while! The dining hall menu should have better options!", Chat.Priority.IMPORTANT,
-                () -> fullDiet(c) && c.home.level > 2 && good(c) < c.home.level - 3);
+                () -> fullDiet(c) && c.home.level > 2 && c.goodMeals() < c.home.level - 3);
     }
 
     private static boolean fullDiet(Colonist c) {
         return c.home != null && c.diet.size() >= Colonist.DIET_SIZE;
-    }
-
-    private static int kinds(Colonist c) {
-        return c.dietKinds();
-    }
-
-    private static long good(Colonist c) {
-        return c.goodMeals();
     }
 
     /** A citizen got hurt: unhappy for a day (the mod's "damage", value 0 for 1 day). */

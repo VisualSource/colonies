@@ -38,9 +38,6 @@ public final class Food {
         return cooked;
     }
 
-    /** The test of a request for any food (the mod's Food request), one instance so crafters can tell it apart. */
-    public static final java.util.function.Predicate<ItemStack> ANY_MEAL = Food::isMeal;
-
     /** Food a citizen eats as it is: good food that isn't waiting to be cooked (raw meat, potatoes). */
     public static boolean isMeal(ItemStack item) {
         if (item == null || item.isEmpty()) return false;
@@ -79,12 +76,10 @@ public final class Food {
         return best;
     }
 
-    /** Takes meals {@code may} allows (a worker's canEat) from {@code inv}, worth at least {@code need} nutrition (fewer if there isn't that much). */
-    public static java.util.List<ItemStack> take(Inventory inv, double need, java.util.function.Predicate<ItemStack> may) {
-        return take(inv, need, may, (a, b) -> 0);
-    }
-
-    /** As {@link #take(Inventory, double, java.util.function.Predicate)}, taking first what comes first in {@code order}. */
+    /**
+     * Takes meals {@code may} allows (a worker's canEat) from {@code inv}, worth at least {@code need} nutrition (fewer
+     * if there isn't that much), first what comes first in {@code order}.
+     */
     public static java.util.List<ItemStack> take(Inventory inv, double need, java.util.function.Predicate<ItemStack> may, java.util.Comparator<ItemStack> order) {
         java.util.List<ItemStack> taken = new java.util.ArrayList<>();
         java.util.List<Integer> slots = java.util.stream.IntStream.range(0, inv.getSize())

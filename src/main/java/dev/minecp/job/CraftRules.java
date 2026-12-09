@@ -203,11 +203,48 @@ public final class CraftRules {
     }
 
     /** The Sawmill (BuildingSawmill): its tags, else wood over everything else above 0.75. */
-    public static final Predicate<Recipe> SAWMILL = r -> {
-        if (!crafting(r)) return false;
+    public static final Predicate<Recipe> SAWMILL = r -> crafting(r) && sawmillTakes(r, Crafter.ingredients(r));
+
+    /** The Sawmill's rule for {@code r} using these amounts (an improved recipe uses fewer). */
+    static boolean sawmillTakes(Recipe r, java.util.Map<RecipeChoice, Integer> amounts) {
         Boolean tags = SAWMILL_TAGS.decide(r);
-        return tags != null ? tags : woodRatio(r) > Crafter.MIN_WOOD_RATIO;
-    };
+        return tags != null ? tags : woodRatio(amounts) > Crafter.MIN_WOOD_RATIO;
+    }
+
+    /**
+     * The mod's reduceable_ingredient tag: what a recipe improvement may cut. Its Forge tags as their vanilla items
+     * (ours): glass and panes, wheat, string, nuggets, ingots, stone, cobblestone, gravel, sand, dusts and gems.
+     */
+    private static final Set<Material> REDUCIBLE = EnumSet.of(Material.BOOK, Material.PAPER, Material.SUGAR, Material.BEEF, Material.MUTTON,
+            Material.CHICKEN, Material.PORKCHOP, Material.RABBIT, Material.POTATO, Material.STICK, Material.LEATHER, Material.RABBIT_HIDE,
+            Material.NETHER_BRICK, Material.POPPED_CHORUS_FRUIT, Material.PRISMARINE_SHARD, Material.PRISMARINE_CRYSTALS,
+            Material.GLASS, Material.TINTED_GLASS, Material.GLASS_PANE, Material.WHEAT, Material.STRING,
+            Material.IRON_NUGGET, Material.GOLD_NUGGET, Material.COPPER_NUGGET, Material.IRON_INGOT, Material.GOLD_INGOT, Material.COPPER_INGOT,
+            Material.NETHERITE_INGOT, Material.STONE, Material.GRANITE, Material.POLISHED_GRANITE, Material.DIORITE, Material.POLISHED_DIORITE,
+            Material.ANDESITE, Material.POLISHED_ANDESITE, Material.DEEPSLATE, Material.TUFF, Material.COBBLESTONE, Material.MOSSY_COBBLESTONE,
+            Material.COBBLED_DEEPSLATE, Material.GRAVEL, Material.SAND, Material.RED_SAND, Material.REDSTONE, Material.GLOWSTONE_DUST,
+            Material.DIAMOND, Material.EMERALD, Material.LAPIS_LAZULI, Material.QUARTZ, Material.AMETHYST_SHARD);
+
+    /** The mod's reduceable_product_excluded tag: products whose recipe is never improved (its own doughs aren't here). */
+    private static final Set<Material> NOT_IMPROVED = EnumSet.of(Material.GLOWSTONE, Material.BOOKSHELF, Material.STONE, Material.GRANITE,
+            Material.POLISHED_GRANITE, Material.DIORITE, Material.POLISHED_DIORITE, Material.ANDESITE, Material.POLISHED_ANDESITE, Material.DEEPSLATE,
+            Material.TUFF, Material.COBBLESTONE, Material.MOSSY_COBBLESTONE, Material.COBBLED_DEEPSLATE, Material.GRAVEL, Material.SAND, Material.RED_SAND,
+            Material.IRON_INGOT, Material.GOLD_INGOT, Material.COPPER_INGOT, Material.NETHERITE_INGOT, Material.COAL_BLOCK, Material.IRON_BLOCK,
+            Material.GOLD_BLOCK, Material.DIAMOND_BLOCK, Material.EMERALD_BLOCK, Material.LAPIS_BLOCK, Material.REDSTONE_BLOCK, Material.NETHERITE_BLOCK,
+            Material.COPPER_BLOCK, Material.RAW_IRON_BLOCK, Material.RAW_GOLD_BLOCK, Material.RAW_COPPER_BLOCK, Material.BONE_BLOCK, Material.HAY_BLOCK,
+            Material.DRIED_KELP_BLOCK, Material.HONEY_BLOCK, Material.HONEYCOMB_BLOCK, Material.SNOW_BLOCK);
+
+    /** An ingredient a recipe improvement may cut (checked on its first item, as the other tag rules). */
+    static boolean reducible(RecipeChoice c) {
+        Material m = sample(c).getType();
+        return REDUCIBLE.contains(m) || Tag.ITEMS_FISHES.isTagged(m) || Tag.WOOL.isTagged(m) || Tag.LOGS.isTagged(m) || Tag.PLANKS.isTagged(m)
+                || Tag.STONE_BRICKS.isTagged(m) || m.name().endsWith("_STAINED_GLASS") || m.name().endsWith("_STAINED_GLASS_PANE");
+    }
+
+    /** Whether a recipe making {@code product} may be improved. */
+    static boolean improvable(Material product) {
+        return !NOT_IMPROVED.contains(product);
+    }
 
     /** The Stonemason (BuildingStonemason): its tags only. */
     public static final Predicate<Recipe> STONEMASON = r -> crafting(r) && Boolean.TRUE.equals(STONEMASON_TAGS.decide(r));
@@ -306,9 +343,9 @@ public final class CraftRules {
      * with "wood" in a tag) over every ingredient that isn't planks or logs. Planks and logs count only on top, so
      * 2 planks + 2 iron is 1.0; a recipe of only planks and logs divides by zero and passes, as in the mod.
      */
-    private static double woodRatio(Recipe r) {
+    private static double woodRatio(java.util.Map<RecipeChoice, Integer> amounts) {
         int planksAndLogs = 0, otherWood = 0, rest = 0;
-        for (var e : Crafter.ingredients(r).entrySet()) {
+        for (var e : amounts.entrySet()) {
             Material m = sample(e.getKey()).getType();
             if (Tag.PLANKS.isTagged(m) || Tag.LOGS.isTagged(m)) planksAndLogs += e.getValue();
             else if (woodTagged(m)) otherWood += e.getValue();

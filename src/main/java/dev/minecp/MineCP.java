@@ -334,10 +334,14 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         return null;
     }
 
-    /** The data packs were reloaded: diseases are read again (the mod's DiseasesListener). */
+    /**
+     * The data packs were reloaded: diseases are read again (the mod's DiseasesListener), and the sick get the new
+     * version of theirs, so they and the healer agree on its cure (ours: one no pack has any more stays as it was).
+     */
     @EventHandler
     public void onResourcesReloaded(io.papermc.paper.event.server.ServerResourcesReloadedEvent e) {
         dev.minecp.citizen.Disease.reload();
+        colonies.values().forEach(Colony::diseasesReloaded);
     }
 
     @EventHandler(ignoreCancelled = true)

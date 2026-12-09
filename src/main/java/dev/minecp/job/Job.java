@@ -186,12 +186,26 @@ public abstract class Job {
     /** Saves this job's state; kinds of job add their own. What the worker holds is in its inventory, saved with it. */
     public void save(ConfigurationSection s, Colony c) {
         if (worker != null) s.set("worker", worker.toString());
+        for (int i = 0; i < stock.size(); i++) { // the keys the postbox used before 1.4.0
+            s.set("stock." + i + ".item", encode(stock.get(i).item()));
+            s.set("stock." + i + ".stacks", stock.get(i).stacks());
+        }
     }
 
     /** Loads what {@link #save} wrote. Called once every hut and job of the colony exists. */
     public void load(ConfigurationSection s, Colony c) {
         String w = s.getString("worker");
         if (w != null) worker = UUID.fromString(w);
+        var ss = s.getConfigurationSection("stock");
+        if (ss != null) for (String k : ss.getKeys(false)) stock.add(new Stock(decode(ss.getString(k + ".item")), ss.getInt(k + ".stacks")));
+    }
+
+    static String encode(ItemStack i) {
+        return java.util.Base64.getEncoder().encodeToString(i.serializeAsBytes());
+    }
+
+    static ItemStack decode(String s) {
+        return ItemStack.deserializeBytes(java.util.Base64.getDecoder().decode(s));
     }
 
     /** The colony's entities are going away (shutdown, disband): put back what isn't saved. */
@@ -237,10 +251,89 @@ public abstract class Job {
         return List.of();
     }
 
+    /** Everything the hut asks for: its {@link #wants()} and its minimum stock. */
+    public List<Want> requests() {
+        List<Want> stocked = stockWants();
+        if (stocked.isEmpty()) return wants();
+        List<Want> all = new ArrayList<>(wants());
+        all.addAll(stocked);
+        return all;
+    }
+
+    // ---- minimum stock (the mod's MinimumStockModule) ----------------------------------------------------------------
+
+    /**
+     * The huts with the mod's minimum stock module (MIN_STOCK, the postbox's own). Ours: not the warehouse or the
+     * barracks, which have no job here to ask for it.
+     */
+    private static final java.util.Set<Hut.Type> STOCKED = java.util.EnumSet.of(Hut.Type.ARCHERY, Hut.Type.BAKER, Hut.Type.BARRACKS_TOWER,
+            Hut.Type.BUILDER, Hut.Type.CHICKEN_HERDER, Hut.Type.COMBAT_ACADEMY, Hut.Type.COWBOY, Hut.Type.STABLE, Hut.Type.FARMER,
+            Hut.Type.FISHERMAN, Hut.Type.GUARD_TOWER, Hut.Type.LIBRARY, Hut.Type.LUMBERJACK, Hut.Type.MINER, Hut.Type.SHEPHERD,
+            Hut.Type.SIFTER, Hut.Type.SMELTERY, Hut.Type.SWINEHERD, Hut.Type.FLORIST, Hut.Type.ENCHANTER, Hut.Type.HOSPITAL,
+            Hut.Type.SCHOOL, Hut.Type.RABBIT_HUTCH, Hut.Type.BEEKEEPER, Hut.Type.GRAVEYARD, Hut.Type.NETHER_WORKER, Hut.Type.KITCHEN,
+            Hut.Type.GATE_HOUSE, Hut.Type.POST_BOX);
+    static final int STOCK_PER_LEVEL = 5;
+    private static final String STOCK = " (stock)"; // what minimum stock requests are called after the item
+
+    /** A minimum stock: keep {@code stacks} stacks of {@code item} in the hut. */
+    public record Stock(ItemStack item, int stacks) {}
+
+    /** The hut's minimum stock (its first job's, as the mod's is the building's); saved. */
+    public final List<Stock> stock = new ArrayList<>();
+
+    /** Whether a request is for a hut's minimum stock. */
+    public static boolean isStock(dev.minecp.logistics.Requests.Request r) {
+        return r.label().endsWith(STOCK);
+    }
+
+    /** Whether the hut has a minimum stock and this job keeps it: the first at a hut that has one. */
+    public boolean keepsStock() {
+        return STOCKED.contains(hut.type) && colony.jobsAt(hut).getFirst() == this;
+    }
+
+    /** How many items it can keep in stock: 5 a hut level, more with research (the mod's minimumStockSize). */
+    public int mostStocked() {
+        return (int) (hut.level * STOCK_PER_LEVEL * (1 + colony.research.effect(Effects.MINIMUM_STOCK)));
+    }
+
+    /** Keeps {@code stacks} stacks of {@code item} (from {@link PostBox#orderable}); replaces its earlier amount. @return false if all {@link #mostStocked} are taken. */
+    public boolean keepStocked(ItemStack item, int stacks) {
+        for (int i = 0; i < stock.size(); i++)
+            if (PostBox.same(stock.get(i).item(), item)) { stock.set(i, new Stock(item, stacks)); return true; } // the mod's: a known item may always change
+        if (stock.size() >= mostStocked()) return false;
+        stock.add(new Stock(item, stacks));
+        return true;
+    }
+
+    public void stopStocking(Stock s) {
+        stock.remove(s);
+    }
+
+    /** An item on order (the postbox's): not asked for as stock meanwhile, so a delivery never counts for both. */
+    boolean ordered(ItemStack item) {
+        return false;
+    }
+
+    /** The minimum stock's requests: up to a stack at a time, minimum 1 (the mod's MinimumStack); with Minimum Order only once a quarter is gone. */
+    private List<Want> stockWants() {
+        if (stock.isEmpty() || !keepsStock()) return List.of();
+        List<Want> wants = new ArrayList<>();
+        for (Stock s : stock) {
+            if (ordered(s.item())) continue;
+            int max = s.item().getMaxStackSize(), target = s.stacks() * max, missing = target - inChest(i -> PostBox.same(s.item(), i));
+            if (missing > (colony.research.effect(Effects.MIN_ORDER) > 0 ? target / 4 : 0))
+                wants.add(new Want(PostBox.label(s.item()) + STOCK, i -> PostBox.same(s.item(), i), Math.min(max, missing), 1));
+        }
+        return wants;
+    }
+
     /** What the hut chest keeps of {@code item} for every job at the hut (a barracks tower's guards share it). */
     int keptHere(ItemStack item) {
         long n = 0;
-        for (Job j : colony.jobsAt(hut)) n += j.keep(item);
+        for (Job j : colony.jobsAt(hut)) {
+            n += j.keep(item);
+            for (Stock s : j.stock) if (PostBox.same(s.item(), item)) n += (long) s.stacks() * s.item().getMaxStackSize(); // the mod's alterItemsToBeKept
+        }
         return (int) Math.min(n, Integer.MAX_VALUE); // most keep everything: MAX_VALUE
     }
 

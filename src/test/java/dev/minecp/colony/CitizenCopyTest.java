@@ -27,7 +27,7 @@ class CitizenCopyTest {
         c.health = 9;
         c.ate(Material.BREAD);
         c.homelessDays = 1; c.joblessDays = 2; c.sleeplessDays = 3; c.hurtDays = 4; c.griefDays = 5; c.defendedDays = 6;
-        c.disease = Disease.DEFAULTS.getFirst();
+        c.disease = Disease.byId("minecolonies:influenza"); // no server: the built-in three
         c.immunity = 100;
         c.sickDays = 2;
         c.skills.roll(20);

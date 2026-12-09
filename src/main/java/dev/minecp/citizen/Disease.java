@@ -29,7 +29,7 @@ public final class Disease {
     }
 
     /** The mod's own diseases (its data/minecolonies/colony/diseases). */
-    public static final List<Disease> DEFAULTS = List.of(
+    static final List<Disease> DEFAULTS = List.of(
             new Disease("minecolonies:influenza", "influenza", 100, List.of(Material.CARROT, Material.POTATO)),
             new Disease("minecolonies:measles", "measles", 10, List.of(Material.POPPY, Material.DANDELION, Material.KELP)),
             new Disease("minecolonies:smallpox", "smallpox", 1, List.of(Material.HONEY_BOTTLE, Material.GOLDEN_APPLE)));

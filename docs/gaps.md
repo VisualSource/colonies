@@ -14,15 +14,6 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 
 Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, citizens, colony and player systems), each reading the mod's buildings, jobs, AIs, modules and config against `parity.md` and our code. The 2026-12-04 "none left" was wrong: `parity.md` still listed several of these as "No ...".
 
-### Crafting
-
-| Gap | Mod | Size |
-|---|---|---|
-| Recipe improvement: a finished request may cut each reducible ingredient by one (chance up to 5%, by crafts and skill), and tells the colony | `AbstractCraftingBuildingModule.improveRecipe` | M |
-| Idle crafters sit or stand at the blueprint's spots, or wander inside | `AbstractEntityAICrafting.idle` | S–M |
-| Minimum stock on huts (up to 5 items a level; research adds more), not just the postbox | `MinimumStockModule` | M |
-| Restaurant menu: up to 5 foods a level, served and kept; an empty menu blocks | `RestaurantMenuModule` | M |
-
 ### Military and raids
 
 | Gap | Mod | Size |

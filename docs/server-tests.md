@@ -32,9 +32,12 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | raids: sky raiders bring a pirate ship over the void | Over the void, no raid comes without `raids.sky-raiders`; with it, pirates come with their ship in the air |
 | assistant hammer places a builder's block | A stranger and a player without the item place nothing; an officer with the item places the builder's next block, uses one item and wears the hammer by 1 |
 | advancements load from the data pack | All 59 are in the original pack |
-| citizens: food by house level and variety | What a citizen may eat at house levels 2, 4 and 5; good food not eaten lately first, then the one eaten longest ago |
+| citizens: food by house level and variety | What a citizen may eat at house levels 2, 4 and 5; good food not eaten lately first, then the one eaten longest ago; when it leaves its own food for the restaurant's |
 | citizens pick up items nearby | A citizen standing still picks up emeralds dropped a block away |
 | diseases load from the data pack | The original pack's three diseases are read, not the plugin's fallback |
+| crafting: minimum stock on a hut | A builder's hut keeps 5 items at level 1, asks for a stack at a time, keeps them from couriers, saves them; the Cook's Hut has none |
+| crafting: the restaurant menu | An empty menu asks for no food; a menu item is asked for, with its raw food, and kept; food off the menu isn't; the menu is saved |
+| crafting: recipe improvement | Oak stairs take one plank fewer each time; an iron block and the dyer's recipes never improve; it is saved |
 | found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |
 | protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |

@@ -131,14 +131,30 @@ public final class Colonist {
     }
 
     /**
-     * The mod's food score, lower eaten first: where the food last came among its last meals (-1 if not there),
-     * doubled unless it is good food; good food it hasn't had lately comes first (the mod's getBestFoodForCitizen).
+     * The mod's food score (getBestFoodForCitizen), lower eaten first: where the food last came among its last meals
+     * (-1 if not there), doubled unless it is good food. {@link Integer#MIN_VALUE} for the mod's early picks, taken at
+     * once: food not eaten lately that is good, or any once its good meals are over twice what its house asks, and good
+     * food once its kinds are over twice its house level.
      */
-    public int dietScore(Material food) {
+    int dietScore(Material food) {
         int last = -1, i = 0;
         for (Material m : diet) { if (m == food) last = i; i++; }
-        if (!Food.good(food)) return last * 2;
-        return last < 0 ? Integer.MIN_VALUE : last;
+        boolean good = Food.good(food);
+        int score = good ? last : last * 2, level = homeLevel();
+        if (score < 0 && (good || goodMeals() > 2 * Math.max(0, level - 2)) || good && Math.max(1, dietKinds()) > 2 * level)
+            return Integer.MIN_VALUE;
+        return score;
+    }
+
+    /**
+     * The mod's getBestFoodForCitizen, with a restaurant to go to: after 10 meals it leaves {@code best}, the food it
+     * would eat first, for the restaurant's when that was eaten lately and its kinds are at most its house level, or
+     * it isn't good food and its good meals are at most the level − 2. Never for the mod's early picks.
+     */
+    boolean betterAtRestaurant(Material best) {
+        int score = dietScore(best), level = homeLevel();
+        if (diet.size() < DIET_SIZE || score == Integer.MIN_VALUE) return false;
+        return score >= 0 && Math.max(1, dietKinds()) <= level || !Food.good(best) && goodMeals() <= Math.max(0, level - 2);
     }
 
     /** The order it picks food in: the least recently eaten first. */
@@ -704,7 +720,8 @@ public final class Colonist {
         if (skills.add(s, xp, homeLevel(), homeMax())) levelUp();
     }
 
-    private int homeLevel() {
+    /** Its house's level, 0 when homeless (the mod's getBuildingLevelEquivalent). */
+    int homeLevel() {
         return home == null ? 0 : home.level;
     }
 

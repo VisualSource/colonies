@@ -415,7 +415,7 @@ public class Crafter extends Job {
             if (r == null) continue;
             int crafts = craftsLeft(t, r, true);
             if (crafts <= 0) continue;
-            Map<RecipeChoice, Integer> one = ingredients(r);
+            Map<RecipeChoice, Integer> one = amounts(r);
             int single = one.entrySet().stream().mapToInt(e -> CraftRules.sample(e.getKey()).getMaxStackSize() == 1 ? e.getValue() : 0).sum();
             int fits = batch(crafts, single, singlesLeft);
             int batch = r instanceof BrewingRecipe ? Math.min(1, fits) : fits; // ours: a chain of brews piles up bottles at each step
@@ -490,19 +490,23 @@ public class Crafter extends Job {
         if (oreSmelter && breakOre(w, chest)) return;
         if (tend(w, chest)) return;
         Recipe ready = null;
+        Requests.Request readyFor = null;
         boolean anyWork = false;
         for (Requests.Request t : tasks) {
             Recipe r = recipeFor(t.test());
             if (r == null || !craftsAtHut(r) || craftsLeft(t, r, false) == 0) continue;
             anyWork = true;
-            if (hasIngredients(chest, r)) { ready = r; break; }
+            if (hasIngredients(chest, r)) { ready = r; readyFor = t; break; }
         }
         if (ready == null) {
             hits = 0;
             if (otherWork(w, chest)) return;
-            idle(w, anyWork ? "Waiting for ingredients in the hut chest." : smeltNote(), 40, hut.block);
+            if (!anyWork && tasks.isEmpty() && IDLES_AT_SPOTS.contains(hut.type)) idleAbout(w, smeltNote());
+            else idle(w, anyWork ? "Waiting for ingredients in the hut chest." : smeltNote(), 40, hut.block);
             return;
         }
+        idleSpot = null;
+        w.standUp();
         if (!atHut(w)) { w.setStatus(hut.type.worker + ": working"); goToHut(w); return; }
         w.setStatus(hut.type.worker + ": working");
         note = null;
@@ -512,6 +516,7 @@ public class Crafter extends Job {
         if (++hits < hits()) return;
         hits = 0;
         craft(chest, ready);
+        crafted(readyFor, ready, w);
         w.worked(); // one action per craft, as the mod's
         experience(w, ready.getResult().getAmount() / 2.0); // the mod's: half the request's count when done; ours: per craft
     }
@@ -616,7 +621,7 @@ public class Crafter extends Job {
     }
 
     boolean hasIngredients(Inventory chest, Recipe r) {
-        for (var e : ingredients(r).entrySet()) if (inChest(e.getKey()::test) < e.getValue()) return false;
+        for (var e : amounts(r).entrySet()) if (inChest(e.getKey()::test) < e.getValue()) return false;
         Tool t = tools.get(r);
         return t == null || hasTool(t, null) || inChest(i -> fits(t, i, null)) > 0;
     }
@@ -630,7 +635,7 @@ public class Crafter extends Job {
             if (w != null) wear(t, w);
         }
         List<ItemStack> used = new ArrayList<>();
-        ingredients(r).forEach((c, n) -> Warehouse.take(chest, c::test, n, Integer.MAX_VALUE, used));
+        amounts(r).forEach((c, n) -> Warehouse.take(chest, c::test, n, Integer.MAX_VALUE, used));
         List<ItemStack> out = new ArrayList<>();
         out.add(r.getResult().clone());
         out.addAll(extras(r));
@@ -640,6 +645,108 @@ public class Crafter extends Job {
         }
         var at = hut.block.getLocation().toCenterLocation();
         for (ItemStack over : chest.addItem(out.toArray(ItemStack[]::new)).values()) at.getWorld().dropItemNaturally(at, over);
+    }
+
+    // ---- recipe improvement (the mod's AbstractCraftingBuildingModule.improveRecipe) --------------------------------
+
+    /** How many times each recipe was improved: each time, every reducible ingredient used more than once takes one fewer. Saved. */
+    final Map<NamespacedKey, Integer> improved = new LinkedHashMap<>();
+    /** Crafts made for each task so far, rolled for an improvement once the task is made (not saved: a restart starts the count again). */
+    private final Map<Requests.Request, Integer> craftedFor = new java.util.IdentityHashMap<>();
+    private static final double IMPROVE_CHANCE = 0.0625; // the mod's BASE_CHANCE, in percent, per craft and per skill level; at most 5%
+
+    /** One craft's ingredients, as improved. */
+    Map<RecipeChoice, Integer> amounts(Recipe r) {
+        Map<RecipeChoice, Integer> one = ingredients(r);
+        int times = r instanceof Keyed k ? improved.getOrDefault(k.getKey(), 0) : 0;
+        if (times > 0) one.replaceAll((c, n) -> CraftRules.reducible(c) ? Math.max(1, n - times) : n);
+        return one;
+    }
+
+    /** A craft for {@code t} is done; with the task made, a chance to improve the recipe. */
+    private void crafted(Requests.Request t, Recipe r, Colonist w) {
+        craftedFor.keySet().retainAll(tasks);
+        int n = craftedFor.merge(t, 1, Integer::sum);
+        if (craftsLeft(t, r, false) > 0) return;
+        craftedFor.remove(t);
+        int skill = SECOND_SKILL_SPEED.contains(hut.type) ? skill(0) : skill(1); // the mod's recipeImprovementSkill: its other one
+        if (java.util.concurrent.ThreadLocalRandom.current().nextDouble() * 100 <= Math.min(5.0, IMPROVE_CHANCE * n + IMPROVE_CHANCE * skill)) improve(r, w);
+    }
+
+    /**
+     * Improves {@code r}: every reducible ingredient used more than once takes one fewer, if the product may be improved
+     * (not the Dyer's, the mod's), and the Sawmill would still take it; the colony is told.
+     */
+    void improve(Recipe r, Colonist w) {
+        if (hut.type == Hut.Type.DYER || !(r instanceof Keyed k) || !CraftRules.improvable(r.getResult().getType())) return;
+        RecipeChoice cut = null;
+        var before = amounts(r);
+        for (var e : before.entrySet()) // the mod lists them most used first: the last one cut names the message
+            if (e.getValue() > 1 && CraftRules.reducible(e.getKey()) && (cut == null || e.getValue() <= before.get(cut))) cut = e.getKey();
+        if (cut == null) return;
+        improved.merge(k.getKey(), 1, Integer::sum);
+        if (hut.type == Hut.Type.SAWMILL && !CraftRules.sawmillTakes(r, amounts(r))) { // the mod's isRecipeCompatibleWithCraftingModule
+            if (improved.merge(k.getKey(), -1, Integer::sum) <= 0) improved.remove(k.getKey());
+            return;
+        }
+        String job = hut.type.worker, made = PostBox.label(r.getResult()), less = label(cut);
+        colony.tell(switch (java.util.concurrent.ThreadLocalRandom.current().nextInt(3)) { // the mod's three lines
+            case 0 -> "Your " + job + " just successfully improved their recipe for " + made + " by reducing the need for " + less + ".";
+            case 1 -> w.name + " just successfully reduced the need for " + less + " when they make " + made + ".";
+            default -> w.name + " the " + job + " just successfully improved their recipe for " + made + " and no longer needs as much " + less + " to make it.";
+        });
+    }
+
+    // ---- idle (the mod's AbstractEntityAICrafting.idle) ----------------------------------------------------------
+
+    /** The crafters whose mod AI idles at its building's spots (AbstractEntityAICrafting); not those with work of their own. */
+    private static final java.util.Set<Hut.Type> IDLES_AT_SPOTS = java.util.EnumSet.of(Hut.Type.SAWMILL, Hut.Type.STONEMASON, Hut.Type.BLACKSMITH,
+            Hut.Type.MECHANIC, Hut.Type.FLETCHER, Hut.Type.DYER, Hut.Type.GLASSBLOWER, Hut.Type.BAKER, Hut.Type.KITCHEN, Hut.Type.CRUSHER,
+            Hut.Type.CONCRETE_MIXER, Hut.Type.ALCHEMIST, Hut.Type.STONE_SMELTERY);
+    private static final int IDLE_TICKS = 20 * 20, SIT_REACH = 3; // the mod's: a decision every 20 s, seated for 20 s
+    private Block idleSpot; // where it is going to sit or stand (the mod's idlePos)
+    private boolean idleSeat;
+
+    /**
+     * With nothing to make, every 20 s: half the time to one of its building's seats (sit, sit_in, and sit_out out of
+     * the rain) to sit, else half the time to a standing spot (stand_in, and stand_out out of the rain), else a walk
+     * within 10 blocks. Ours: the walk is around its hut block, where the mod's stays inside its building.
+     */
+    private void idleAbout(Colonist w, String why) {
+        note = why;
+        w.setStatus(hut.type.worker + ": idle");
+        if (idleSpot != null) { // as near as it got
+            if (idleSeat && w.location().distance(idleSpot.getLocation().toCenterLocation()) <= SIT_REACH) w.sitOn(idleSpot);
+            idleSpot = null;
+            cooldown = IDLE_TICKS;
+            return;
+        }
+        w.standUp();
+        var rnd = java.util.concurrent.ThreadLocalRandom.current();
+        var o = hut.built();
+        Map<String, List<Block>> spots = o == null ? Map.of() : o.spots;
+        boolean dry = !hut.block.getWorld().hasStorm();
+        List<Block> seats = new ArrayList<>(spots.getOrDefault("sit", List.of()));
+        seats.addAll(spots.getOrDefault("sit_in", List.of()));
+        if (dry) seats.addAll(spots.getOrDefault("sit_out", List.of()));
+        if (rnd.nextBoolean() && !seats.isEmpty()) {
+            idleSpot = seats.get(rnd.nextInt(seats.size()));
+            idleSeat = true;
+            w.goBeside(idleSpot);
+            cooldown = 1;
+            return;
+        }
+        List<Block> stands = new ArrayList<>(spots.getOrDefault("stand_in", List.of()));
+        if (dry) stands.addAll(spots.getOrDefault("stand_out", List.of()));
+        if (rnd.nextBoolean() && !stands.isEmpty()) {
+            idleSpot = stands.get(rnd.nextInt(stands.size()));
+            idleSeat = false;
+            w.walk(idleSpot.getLocation().add(0.5, 0, 0.5));
+            cooldown = 1;
+            return;
+        }
+        w.walkRandom(hut.block.getLocation().toCenterLocation(), 10);
+        cooldown = IDLE_TICKS;
     }
 
     // ---- menus and saving ---------------------------------------------------------------------------------------
@@ -691,6 +798,7 @@ public class Crafter extends Job {
         if (!oreSmelter) s.set("recipes", recipes.stream().map(NamespacedKey::toString).toList());
         if (smelts) Furnaces.saveFuel(s, fuel);
         if (oreSmelter) s.set("no-ore", noOre.stream().map(Enum::name).toList());
+        if (!improved.isEmpty()) s.set("improved", improved.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList());
     }
 
     @Override
@@ -701,6 +809,13 @@ public class Crafter extends Job {
         for (String k : s.getStringList("recipes")) {
             NamespacedKey key = NamespacedKey.fromString(k);
             if (key != null && recipe(key) != null && !recipes.contains(key)) recipes.add(key);
+        }
+        for (String e : s.getStringList("improved")) { // "minecraft:oak_stairs=2"
+            int at = e.lastIndexOf('=');
+            NamespacedKey key = at < 0 ? null : NamespacedKey.fromString(e.substring(0, at));
+            try {
+                if (key != null) improved.put(key, Integer.parseInt(e.substring(at + 1)));
+            } catch (NumberFormatException bad) {} // a hand-edited entry: left out rather than losing the colony
         }
     }
 }

@@ -12,7 +12,6 @@ import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Set;
 
@@ -24,8 +23,6 @@ import java.util.Set;
 public final class PostBox extends Job {
     /** The mod's limit on one order (its quantity field allows up to 1000). */
     public static final int MAX_ORDER = 1000;
-    /** Items it keeps in stock: the mod's 5 per building level, its level always 1. */
-    private static final int STOCK_PER_LEVEL = 5;
     /** Items ordered with their data (which enchantment, which potion); any other is ordered as a plain one. Matching is by type and data, wear ignored (same). */
     private static final Set<Material> BY_DATA = Set.of(Material.ENCHANTED_BOOK, Material.POTION, Material.SPLASH_POTION,
             Material.LINGERING_POTION, Material.TIPPED_ARROW);
@@ -47,18 +44,7 @@ public final class PostBox extends Job {
         }
     }
 
-    /** A minimum stock: keep {@code stacks} stacks of {@code item} in the chest. */
-    public record Stock(ItemStack item, int stacks) {}
-
-    private static final String STOCK = " (stock)"; // what its minimum stock's requests are called after the item
-
-    /** Whether a request is for a postbox's minimum stock. */
-    public static boolean isStock(dev.minecp.logistics.Requests.Request r) {
-        return r.job instanceof PostBox && r.label().endsWith(STOCK);
-    }
-
     public final List<Order> orders = new ArrayList<>();
-    public final List<Stock> stock = new ArrayList<>();
 
     public PostBox(Hut hut, Colony colony) {
         super(hut, colony);
@@ -117,27 +103,20 @@ public final class PostBox extends Job {
         orders.remove(o);
     }
 
-    /** How many items it can keep in stock: more with research (the mod's minimumStockSize). */
-    public int maxStock() {
+    /** Its minimum stock as at the mod's fixed postbox level 1. */
+    @Override
+    public int mostStocked() {
         return (int) (STOCK_PER_LEVEL * (1 + colony.research.effect(Effects.MINIMUM_STOCK)));
     }
 
-    /** Keeps {@code stacks} stacks of {@code item}; replaces its earlier amount. @return false if all {@link #maxStock} are taken. */
-    public boolean keepStocked(ItemStack item, int stacks) {
-        stock.removeIf(s -> same(s.item, item));
-        if (stock.size() >= maxStock()) return false;
-        stock.add(new Stock(item, stacks));
-        return true;
-    }
-
-    public void stopStocking(Stock s) {
-        stock.remove(s);
+    @Override
+    boolean ordered(ItemStack item) {
+        return orders.stream().anyMatch(o -> same(o.item, item));
     }
 
     /**
-     * Its requests, read again each second. What the chest gained since then, from couriers or players, counts against
-     * the orders first (ours: items taken out and put back count again). An item also on order isn't asked for as stock
-     * meanwhile, so a delivery never counts for both.
+     * Its orders, read again each second. What the chest gained since then, from couriers or players, counts against
+     * the orders first (ours: items taken out and put back count again). Its minimum stock is {@link Job}'s.
      */
     @Override
     public List<Want> wants() {
@@ -149,12 +128,6 @@ public final class PostBox extends Job {
         orders.removeIf(o -> o.amount <= 0);
         List<Want> wants = new ArrayList<>();
         for (Order o : orders) wants.add(new Want(label(o.item), i -> same(o.item, i), o.amount, o.min));
-        for (Stock s : stock) { // the mod's MinimumStack: up to a stack at a time, minimum 1
-            if (orders.stream().anyMatch(o -> same(o.item, s.item))) continue;
-            int max = s.item.getMaxStackSize(), target = s.stacks * max, missing = target - inChest(i -> same(s.item, i));
-            // Minimum Order: only once a quarter of the stock is gone (the mod's MinimumStockModule)
-            if (missing > (colony.research.effect(Effects.MIN_ORDER) > 0 ? target / 4 : 0)) wants.add(new Want(label(s.item) + STOCK, i -> same(s.item, i), Math.min(max, missing), 1));
-        }
         return wants;
     }
 
@@ -182,11 +155,6 @@ public final class PostBox extends Job {
             s.set(k + "min", o.min);
             s.set(k + "seen", o.seen);
         }
-        i = 0;
-        for (Stock st : stock) {
-            s.set("stock." + i + ".item", encode(st.item));
-            s.set("stock." + i++ + ".stacks", st.stacks);
-        }
     }
 
     @Override
@@ -195,15 +163,5 @@ public final class PostBox extends Job {
         var os = s.getConfigurationSection("orders");
         if (os != null) for (String k : os.getKeys(false))
             orders.add(new Order(decode(os.getString(k + ".item")), os.getInt(k + ".amount"), os.getInt(k + ".min"), os.getInt(k + ".seen")));
-        var ss = s.getConfigurationSection("stock");
-        if (ss != null) for (String k : ss.getKeys(false)) stock.add(new Stock(decode(ss.getString(k + ".item")), ss.getInt(k + ".stacks")));
-    }
-
-    private static String encode(ItemStack i) {
-        return Base64.getEncoder().encodeToString(i.serializeAsBytes());
-    }
-
-    private static ItemStack decode(String s) {
-        return ItemStack.deserializeBytes(Base64.getDecoder().decode(s));
     }
 }

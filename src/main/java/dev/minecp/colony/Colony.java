@@ -1318,6 +1318,12 @@ public final class Colony {
 
     private static final int HORSE_PARKING = 40; // DININGHALL_HORSE_PARKING_RANGE
 
+    /** The data packs' diseases were read again: the sick get the new version of theirs (ours: one no pack has any more stays as it was). */
+    public void diseasesReloaded() {
+        for (Colonist x : colonists)
+            if (x.disease != null) x.disease = java.util.Objects.requireNonNullElse(dev.minecp.citizen.Disease.byId(x.disease.id), x.disease);
+    }
+
     /** A built Cook's Hut for hungry citizens: one with a cook first, else any (the mod's searchRestaurant); null if none. */
     public Cook restaurant() {
         Cook unstaffed = null;

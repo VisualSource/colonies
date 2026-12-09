@@ -210,6 +210,12 @@ public final class Menus {
                             + "all from 3. It may leave out " + (h.level <= 1 ? "none" : h.level >= 5 ? "any" : "up to " + dev.minecp.job.Florist.mostExcluded(h.level)) + " at this level.",
                     fl.excluded, i -> dev.minecp.job.Florist.allowed(h.level).contains(i.getType()) && fl.excluded.size() < dev.minecp.job.Florist.mostExcluded(h.level),
                     Job::name, "can't be left out: it isn't one it grows at this level, or no more can be left out here.")));
+        if (job instanceof dev.minecp.job.Cook cook && h.level > 0)
+            buttons.add(button("Menu (" + cook.menu.size() + " of " + cook.mostFoods() + ")", p, c, h, player -> itemList(player, c, h, "menu",
+                    "The foods it serves and keeps: a stack a hut level of each, or what they are cooked from. Citizens only eat what their house level allows "
+                            + "(from level 3, food worth at least the level + 1), so a menu with better food serves better houses.", cook.menu,
+                    i -> Food.isMeal(new ItemStack(i.getType())) && Food.forLevel(new ItemStack(i.getType()), h.level - 1) && cook.menu.size() < cook.mostFoods(), // the mod offers food for its level - 1
+                    Job::name, "can't be added: it isn't food citizens eat, it is too poor for this level (from level 4, worth at least the level), or the menu is full.")));
         if (job instanceof dev.minecp.job.NetherWorker nw && h.level > 0) {
             buttons.add(button("Food for the trips (" + nw.menu.size() + " of " + nw.mostFoods() + ")", p, c, h, player -> itemList(player, c, h, "food for the trips",
                     "It asks for a stack of each and takes 16 along to the Nether, where it eats them to keep healing.", nw.menu,
@@ -218,10 +224,9 @@ public final class Menus {
                 buttons.add(button("Expedition log", p, c, h, player -> Dialogs.show(player, h.type.title + ": expedition log",
                         nw.expedition().stream().map(Menus::text).toList(), List.of(), List.of(button("Back", player, c, h, q -> hut(q, c, h))), 1)));
         }
-        if (job instanceof PostBox pb) {
-            buttons.add(button("Order items", p, c, h, Action.MANAGE_HUTS, player -> order(player, c, h, pb)));
-            buttons.add(button("Minimum stock (" + pb.stock.size() + " of " + pb.maxStock() + ")", p, c, h, player -> stock(player, c, h, pb)));
-        }
+        if (job instanceof PostBox pb) buttons.add(button("Order items", p, c, h, Action.MANAGE_HUTS, player -> order(player, c, h, pb)));
+        if (job != null && job.keepsStock() && (job.mostStocked() > 0 || !job.stock.isEmpty()))
+            buttons.add(button("Minimum stock (" + job.stock.size() + " of " + job.mostStocked() + ")", p, c, h, player -> stock(player, c, h, job)));
         if (job instanceof Crafter cr && h.level > 0 && cr.taught) { // the Smeltery, Crusher and Concrete Mixer know their own recipes
             buttons.add(button("Recipes (" + cr.recipes.size() + " of " + cr.maxRecipes() + ")", p, c, h, player -> recipes(player, c, h, cr)));
             if (cr.crafts) buttons.add(button(cr.smelts ? "Teach a crafting recipe" : "Teach a recipe", p, c, h, Action.MANAGE_HUTS,
@@ -1062,7 +1067,7 @@ public final class Menus {
         boolean all = plugin.items.showsAll(p.getInventory().getItemInMainHand());
         List<DialogBody> body = new ArrayList<>();
         var at = p.getLocation();
-        var waiting = c.requests.all().stream().filter(r -> r.state == Requests.State.WAITING && (all || !PostBox.isStock(r)))
+        var waiting = c.requests.all().stream().filter(r -> r.state == Requests.State.WAITING && (all || !Job.isStock(r)))
                 .sorted(java.util.Comparator.comparingDouble(r -> r.job.hut.block.getWorld() == at.getWorld()
                         ? r.job.hut.block.getLocation().distanceSquared(at) : Double.MAX_VALUE)).toList();
         if (waiting.isEmpty()) body.add(text(Component.text("Nothing is waiting for a player.", NamedTextColor.GREEN)));
@@ -1211,27 +1216,27 @@ public final class Menus {
         Dialogs.show(p, h.type.title + ": order", body, inputs, buttons, 1);
     }
 
-    /** The postbox's minimum stock (the mod's MinimumStockModule): up to 5 items, each kept at a number of stacks. */
-    void stock(Player p, Colony c, Hut h, PostBox pb) {
+    /** A hut's minimum stock (the mod's MinimumStockModule): up to 5 items a level (the postbox 5), each kept at a number of stacks. */
+    void stock(Player p, Colony c, Hut h, Job job) {
         List<DialogBody> body = new ArrayList<>();
-        body.add(text(Component.text("Couriers keep these in the postbox's chest, a stack at a time.", NamedTextColor.GRAY)));
+        body.add(text(Component.text("Couriers keep these in the hut, a stack at a time.", NamedTextColor.GRAY)));
         List<ActionButton> buttons = new ArrayList<>();
         buttons.add(button("Keep in stock", p, c, h, (player, view) -> {
             if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
             ItemStack item = itemFrom(player, view.getText("item"));
             Integer n = item == null ? null : number(player, "Stacks", view.getText("stacks"), 1, 27); // a chest's worth (ours)
             if (n != null) {
-                if (pb.keepStocked(item, n)) plugin.save(c);
-                else player.sendMessage(Component.text("The postbox keeps at most " + pb.maxStock() + " items in stock.", NamedTextColor.RED));
+                if (job.keepStocked(item, n)) plugin.save(c);
+                else player.sendMessage(Component.text("The " + h.type.title + " keeps at most " + job.mostStocked() + " items in stock at this level.", NamedTextColor.RED));
             }
-            stock(player, c, h, pb);
+            stock(player, c, h, job);
         }));
-        for (PostBox.Stock s : List.copyOf(pb.stock)) {
+        for (Job.Stock s : List.copyOf(job.stock)) {
             body.add(text(Component.text(s.stacks() + (s.stacks() == 1 ? " stack of " : " stacks of ") + PostBox.label(s.item()))));
             buttons.add(button("Stop stocking " + PostBox.label(s.item()), p, c, h, Action.MANAGE_HUTS, player -> {
-                pb.stopStocking(s);
+                job.stopStocking(s);
                 plugin.save(c);
-                stock(player, c, h, pb);
+                stock(player, c, h, job);
             }));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
