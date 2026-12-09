@@ -115,6 +115,107 @@ public final class BuildOrder {
     public final List<Step> steps;
     private int cursor = 0;
 
+    /**
+     * A blueprint entity (item frame, armour stand, painting, minecart): the builder places these last, as the mod's
+     * SPAWN stage. {@code template} is the structure's copy (its location relative to the structure); {@code at} where
+     * it goes.
+     */
+    public record Piece(org.bukkit.entity.Entity template, Location at) {
+        private static final List<org.bukkit.inventory.EquipmentSlot> GEAR = List.of(org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST,
+                org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET, org.bukkit.inventory.EquipmentSlot.HAND, org.bukkit.inventory.EquipmentSlot.OFF_HAND);
+
+        /**
+         * An item as the builder pays for it, and so as it places it: a potion with its contents (a water bottle isn't
+         * any bottle); anything else plain, so an enchanted helmet or a filled map isn't had for a plain one.
+         */
+        private static ItemStack paid(ItemStack i) {
+            return i.getType() == Material.POTION ? i.asOne() : new ItemStack(i.getType());
+        }
+
+        /**
+         * What placing it uses up (the mod's getListOfStackForEntity): a frame and the item in it; an armour stand and
+         * what it wears and holds; anything else its pick item (a painting, a chest minecart...), the mod's branch for
+         * those that it switched off for a Forge problem a plugin doesn't have.
+         */
+        public List<ItemStack> cost() {
+            List<ItemStack> out = new ArrayList<>();
+            if (template instanceof org.bukkit.entity.ItemFrame f) {
+                out.add(new ItemStack(Material.ITEM_FRAME)); // the mod's: a plain frame for a glow frame too
+                if (!f.getItem().isEmpty()) out.add(paid(f.getItem()));
+            } else if (template instanceof org.bukkit.entity.ArmorStand a) {
+                out.add(new ItemStack(Material.ARMOR_STAND));
+                for (var slot : GEAR) if (!a.getEquipment().getItem(slot).isEmpty()) out.add(paid(a.getEquipment().getItem(slot)));
+            } else if (!(template instanceof org.bukkit.entity.Mob)) {
+                ItemStack pick = template.getPickItemStack();
+                if (!pick.isEmpty()) out.add(new ItemStack(pick.getType())); // any painting will do, not only its picture
+            }
+            return out;
+        }
+
+        /** Those of its kind at its spot: within half a block (ours; the mod's Structurize checks the spot's entities). */
+        public java.util.Collection<org.bukkit.entity.Entity> found() {
+            return at.getWorld().getNearbyEntities(at, 0.5, 0.5, 0.5, e -> e.getType() == template.getType());
+        }
+
+        /** One like it is there already. */
+        public boolean done() {
+            return !found().isEmpty();
+        }
+
+        /**
+         * Spawns a copy where it goes, like a summon, turned and mirrored with the building as vanilla's structure
+         * placement turns entities: mirroring flips east and west, each quarter turn is 90 degrees clockwise. Paid for
+         * (the builder's), its frame item and gear are what was paid ({@link #paid}); else the blueprint's.
+         */
+        public org.bukkit.entity.Entity spawn(StructureRotation rotation, boolean mirror, boolean paidFor) {
+            Location to = at.clone();
+            float yaw = template.getLocation().getYaw();
+            to.setYaw((mirror ? -yaw : yaw) + 90 * rotation.ordinal()); // NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90: 0 to 3 quarter turns
+            to.setPitch(template.getLocation().getPitch());
+            var e = template.copy(to);
+            // The copy keeps neither a hanging entity's facing (it comes out facing south) nor a frame's item: both set here, and the gear too.
+            if (template instanceof org.bukkit.entity.Hanging was && e instanceof org.bukkit.entity.Hanging made)
+                made.setFacingDirection(turn(was.getFacing(), rotation, mirror), true);
+            if (template instanceof org.bukkit.entity.ItemFrame was && e instanceof org.bukkit.entity.ItemFrame made) {
+                made.setItem(paidFor && !was.getItem().isEmpty() ? paid(was.getItem()) : was.getItem(), false);
+                made.setRotation(was.getRotation());
+            }
+            if (template instanceof org.bukkit.entity.ArmorStand was && e instanceof org.bukkit.entity.ArmorStand made)
+                for (var slot : GEAR) {
+                    ItemStack i = was.getEquipment().getItem(slot);
+                    made.getEquipment().setItem(slot, paidFor && !i.isEmpty() ? paid(i) : i);
+                }
+            return e;
+        }
+
+        private static org.bukkit.block.BlockFace turn(org.bukkit.block.BlockFace f, StructureRotation rotation, boolean mirror) {
+            if (mirror && (f == org.bukkit.block.BlockFace.EAST || f == org.bukkit.block.BlockFace.WEST)) f = f.getOppositeFace();
+            List<org.bukkit.block.BlockFace> round = List.of(org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.WEST);
+            int i = round.indexOf(f);
+            return i < 0 ? f : round.get((i + rotation.ordinal()) % 4); // up and down stay
+        }
+
+        /** Its facing once turned with the building (hanging entities). */
+        public org.bukkit.block.BlockFace facing(StructureRotation rotation, boolean mirror) {
+            return template instanceof org.bukkit.entity.Hanging h ? turn(h.getFacing(), rotation, mirror) : null;
+        }
+    }
+
+    public final List<Piece> pieces = new ArrayList<>();
+    // shortcut: not saved, so after a restart a piece that couldn't stay (its wall gone) is paid for and tried again; save it with the order if that shows up
+    private int pieceCursor = 0;
+
+    /** The next blueprint entity to place once every block is done, or null. Each is tried once (ours: the mod's builder moves on too). */
+    public Piece nextPiece() {
+        while (pieceCursor < pieces.size() && pieces.get(pieceCursor).done()) pieceCursor++;
+        return pieceCursor < pieces.size() ? pieces.get(pieceCursor) : null;
+    }
+
+    /** The current piece is placed, or tried: moves on to the next. */
+    public void skipPiece() {
+        pieceCursor++;
+    }
+
     /** Tag on the chest that marks a structure's hut block, written by tools/convert_blueprints.py. */
     static final NamespacedKey HUT_MARKER = NamespacedKey.fromString("minecp:hut");
     private final Map<Block, Step> byBlock = new HashMap<>();
@@ -263,6 +364,21 @@ public final class BuildOrder {
             String stand = tags.stream().filter(t -> t.startsWith(SPOT_TAG)).findFirst().orElse(null);
             String gate = tags.stream().filter(t -> t.startsWith(GATE_TAG)).findFirst().orElse(null);
             List<String> plantField = tags.stream().filter(t -> t.startsWith(PLANT_FIELD_TAG)).map(t -> t.substring(PLANT_FIELD_TAG.length())).sorted().toList();
+            if (tags.stream().noneMatch(t -> t.startsWith("minecp_"))) { // not a marker: an item frame, armour stand, painting or minecart
+                var l = e.getLocation(); // relative to the structure's corner
+                double x = mirror ? 1 - l.getX() : l.getX(), z = l.getZ(); // vanilla's StructureTemplate.transform, about the corner
+                double[] turned = switch (rotation) {
+                    case NONE -> new double[]{x, z};
+                    case CLOCKWISE_90 -> new double[]{1 - z, x};
+                    case CLOCKWISE_180 -> new double[]{1 - x, 1 - z};
+                    case COUNTERCLOCKWISE_90 -> new double[]{z, 1 - x};
+                };
+                Location at = base.getLocation().add(turned[0], l.getY(), turned[1]);
+                at.setYaw(l.getYaw());
+                at.setPitch(l.getPitch());
+                if (at.getY() >= base.getWorld().getMinHeight() && at.getY() < base.getWorld().getMaxHeight()) order.pieces.add(new Piece(e, at));
+                continue;
+            }
             if (gate == null && plantField.isEmpty() && !tags.contains(FIELD_TAG) && !tags.contains(GRAVE_TAG) && !tags.contains(SIT_TAG) && !tags.contains(WAYPOINT_TAG) && spot == null && stand == null) continue;
             var l = e.getLocation(); // relative to the structure's corner
             BlockVector at = transform(l.getBlockX(), l.getBlockY(), l.getBlockZ(), rotation, mirror);
@@ -352,6 +468,7 @@ public final class BuildOrder {
             if (s.fill) s.block.setBlockData(ground.getOrDefault(s.block, Material.DIRT.createBlockData()), false);
             if (s.rack) Rack.tag(s.block); // named for its inventory title and the optional pack's model, as the builder's are
         }
+        for (Piece p : pieces) if (!p.done()) p.spawn(rotation, mirror, false); // ours, not vanilla's: it would spawn the markers too
     }
 
     /** Lays {@code m} as the foundation filler instead of dirt (the builder's fill block setting). */

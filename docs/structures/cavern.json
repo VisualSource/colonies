@@ -408,7 +408,6 @@
     },
     "cavern/agriculture/horticulture/alternative/plantation4": {
       "size": [18, 6, 6],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 12,
@@ -491,7 +490,6 @@
     },
     "cavern/agriculture/horticulture/alternative/plantation5": {
       "size": [18, 6, 6],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 12,
@@ -646,7 +644,6 @@
     },
     "cavern/agriculture/horticulture/default/composter3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 20,
@@ -696,7 +693,6 @@
     },
     "cavern/agriculture/horticulture/default/composter4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 20,
@@ -758,7 +754,6 @@
     },
     "cavern/agriculture/horticulture/default/composter5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 20,
@@ -1372,7 +1367,6 @@
     },
     "cavern/agriculture/horticulture/default/plantation3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -1416,7 +1410,6 @@
     },
     "cavern/agriculture/horticulture/default/plantation4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -1472,7 +1465,6 @@
     },
     "cavern/agriculture/horticulture/default/plantation5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -1588,7 +1580,6 @@
     },
     "cavern/agriculture/horticulture/megahall/composter3": {
       "size": [18, 6, 15],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 5,
@@ -1625,7 +1616,6 @@
     },
     "cavern/agriculture/horticulture/megahall/composter4": {
       "size": [18, 6, 15],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 5,
@@ -1662,7 +1652,6 @@
     },
     "cavern/agriculture/horticulture/megahall/composter5": {
       "size": [18, 6, 15],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 6,
@@ -1729,7 +1718,6 @@
     },
     "cavern/agriculture/horticulture/megahall/farmer2": {
       "size": [40, 6, 26],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 254,
@@ -1772,7 +1760,6 @@
     },
     "cavern/agriculture/horticulture/megahall/farmer3": {
       "size": [40, 6, 26],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 175,
@@ -1815,7 +1802,6 @@
     },
     "cavern/agriculture/horticulture/megahall/farmer4": {
       "size": [40, 6, 26],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 94,
@@ -1858,7 +1844,6 @@
     },
     "cavern/agriculture/horticulture/megahall/farmer5": {
       "size": [40, 6, 26],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 11,
@@ -1961,7 +1946,6 @@
     },
     "cavern/agriculture/horticulture/megahall/florist3": {
       "size": [18, 5, 16],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 12,
@@ -2005,7 +1989,6 @@
     },
     "cavern/agriculture/horticulture/megahall/florist4": {
       "size": [18, 5, 16],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -2049,7 +2032,6 @@
     },
     "cavern/agriculture/horticulture/megahall/florist5": {
       "size": [18, 5, 16],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 20,
@@ -2153,7 +2135,6 @@
     },
     "cavern/agriculture/horticulture/megahall/plantation3": {
       "size": [39, 6, 24],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 60,
@@ -2203,7 +2184,6 @@
     },
     "cavern/agriculture/horticulture/megahall/plantation4": {
       "size": [39, 6, 24],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 60,
@@ -2253,7 +2233,6 @@
     },
     "cavern/agriculture/horticulture/megahall/plantation5": {
       "size": [39, 6, 24],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 60,
@@ -2383,7 +2362,6 @@
     },
     "cavern/agriculture/husbandry/alternative/beekeeper3": {
       "size": [15, 9, 17],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 242,
@@ -2427,7 +2405,6 @@
     },
     "cavern/agriculture/husbandry/alternative/beekeeper4": {
       "size": [15, 9, 17],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 242,
@@ -2471,7 +2448,6 @@
     },
     "cavern/agriculture/husbandry/alternative/beekeeper5": {
       "size": [15, 9, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 242,
@@ -2708,7 +2684,6 @@
     },
     "cavern/agriculture/husbandry/default/beekeeper5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 24,
@@ -2783,7 +2758,6 @@
     },
     "cavern/agriculture/husbandry/default/chickenherder2": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -2838,7 +2812,6 @@
     },
     "cavern/agriculture/husbandry/default/chickenherder3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 16,
@@ -2901,7 +2874,6 @@
     },
     "cavern/agriculture/husbandry/default/chickenherder4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 16,
@@ -2970,7 +2942,6 @@
     },
     "cavern/agriculture/husbandry/default/chickenherder5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 16,
@@ -3063,7 +3034,6 @@
     },
     "cavern/agriculture/husbandry/default/cowboy2": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -3106,7 +3076,6 @@
     },
     "cavern/agriculture/husbandry/default/cowboy3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -3169,7 +3138,6 @@
     },
     "cavern/agriculture/husbandry/default/cowboy4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -3238,7 +3206,6 @@
     },
     "cavern/agriculture/husbandry/default/cowboy5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -3331,7 +3298,6 @@
     },
     "cavern/agriculture/husbandry/default/fisherman2": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -3368,7 +3334,6 @@
     },
     "cavern/agriculture/husbandry/default/fisherman3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 36,
@@ -3424,7 +3389,6 @@
     },
     "cavern/agriculture/husbandry/default/fisherman4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 36,
@@ -3492,7 +3456,6 @@
     },
     "cavern/agriculture/husbandry/default/fisherman5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 36,
@@ -3596,7 +3559,6 @@
     },
     "cavern/agriculture/husbandry/default/rabbithutch2": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -3645,7 +3607,6 @@
     },
     "cavern/agriculture/husbandry/default/rabbithutch3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 16,
@@ -3702,7 +3663,6 @@
     },
     "cavern/agriculture/husbandry/default/rabbithutch4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -3771,7 +3731,6 @@
     },
     "cavern/agriculture/husbandry/default/rabbithutch5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -3864,7 +3823,6 @@
     },
     "cavern/agriculture/husbandry/default/shepherd2": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -3913,7 +3871,6 @@
     },
     "cavern/agriculture/husbandry/default/shepherd3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -3970,7 +3927,6 @@
     },
     "cavern/agriculture/husbandry/default/shepherd4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -4039,7 +3995,6 @@
     },
     "cavern/agriculture/husbandry/default/shepherd5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -4132,7 +4087,6 @@
     },
     "cavern/agriculture/husbandry/default/swineherder2": {
       "size": [26, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -4169,7 +4123,6 @@
     },
     "cavern/agriculture/husbandry/default/swineherder3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -4232,7 +4185,6 @@
     },
     "cavern/agriculture/husbandry/default/swineherder4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -4301,7 +4253,6 @@
     },
     "cavern/agriculture/husbandry/default/swineherder5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -4490,7 +4441,6 @@
     },
     "cavern/agriculture/husbandry/megahall/beekeeper3": {
       "size": [15, 14, 20],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 232,
@@ -4561,7 +4511,6 @@
     },
     "cavern/agriculture/husbandry/megahall/beekeeper4": {
       "size": [15, 14, 20],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 232,
@@ -4632,7 +4581,6 @@
     },
     "cavern/agriculture/husbandry/megahall/beekeeper5": {
       "size": [15, 14, 20],
-      "entities_not_converted": 14,
       "replaced": [
         {
           "count": 232,
@@ -4740,7 +4688,6 @@
     },
     "cavern/agriculture/husbandry/megahall/chickenherder2": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 3,
@@ -4792,7 +4739,6 @@
     },
     "cavern/agriculture/husbandry/megahall/chickenherder3": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 29,
@@ -4857,7 +4803,6 @@
     },
     "cavern/agriculture/husbandry/megahall/chickenherder4": {
       "size": [18, 14, 13],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 32,
@@ -4929,7 +4874,6 @@
     },
     "cavern/agriculture/husbandry/megahall/chickenherder5": {
       "size": [18, 14, 13],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 32,
@@ -5038,7 +4982,6 @@
     },
     "cavern/agriculture/husbandry/megahall/cowboy2": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 3,
@@ -5090,7 +5033,6 @@
     },
     "cavern/agriculture/husbandry/megahall/cowboy3": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 29,
@@ -5155,7 +5097,6 @@
     },
     "cavern/agriculture/husbandry/megahall/cowboy4": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 32,
@@ -5227,7 +5168,6 @@
     },
     "cavern/agriculture/husbandry/megahall/cowboy5": {
       "size": [18, 14, 13],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 32,
@@ -5343,7 +5283,6 @@
     },
     "cavern/agriculture/husbandry/megahall/fisherman2": {
       "size": [15, 14, 28],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 53,
@@ -5382,7 +5321,6 @@
     },
     "cavern/agriculture/husbandry/megahall/fisherman3": {
       "size": [15, 14, 28],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 53,
@@ -5434,7 +5372,6 @@
     },
     "cavern/agriculture/husbandry/megahall/fisherman4": {
       "size": [15, 14, 28],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 53,
@@ -5500,7 +5437,6 @@
     },
     "cavern/agriculture/husbandry/megahall/fisherman5": {
       "size": [15, 14, 28],
-      "entities_not_converted": 19,
       "replaced": [
         {
           "count": 53,
@@ -5597,7 +5533,6 @@
     },
     "cavern/agriculture/husbandry/megahall/rabbithutch2": {
       "size": [22, 12, 8],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 43,
@@ -5636,7 +5571,6 @@
     },
     "cavern/agriculture/husbandry/megahall/rabbithutch3": {
       "size": [22, 12, 8],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 64,
@@ -5674,7 +5608,6 @@
     },
     "cavern/agriculture/husbandry/megahall/rabbithutch4": {
       "size": [22, 12, 8],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 80,
@@ -5712,7 +5645,6 @@
     },
     "cavern/agriculture/husbandry/megahall/rabbithutch5": {
       "size": [22, 12, 8],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 96,
@@ -5787,7 +5719,6 @@
     },
     "cavern/agriculture/husbandry/megahall/shepherd2": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 3,
@@ -5839,7 +5770,6 @@
     },
     "cavern/agriculture/husbandry/megahall/shepherd3": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 29,
@@ -5904,7 +5834,6 @@
     },
     "cavern/agriculture/husbandry/megahall/shepherd4": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 32,
@@ -5976,7 +5905,6 @@
     },
     "cavern/agriculture/husbandry/megahall/shepherd5": {
       "size": [18, 14, 13],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 32,
@@ -6085,7 +6013,6 @@
     },
     "cavern/agriculture/husbandry/megahall/swineherder2": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 3,
@@ -6137,7 +6064,6 @@
     },
     "cavern/agriculture/husbandry/megahall/swineherder3": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 29,
@@ -6202,7 +6128,6 @@
     },
     "cavern/agriculture/husbandry/megahall/swineherder4": {
       "size": [18, 14, 13],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 32,
@@ -6274,7 +6199,6 @@
     },
     "cavern/agriculture/husbandry/megahall/swineherder5": {
       "size": [18, 14, 13],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 32,
@@ -6406,7 +6330,6 @@
     },
     "cavern/craftsmanship/carpentry/default/fletcher3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 12,
@@ -6450,7 +6373,6 @@
     },
     "cavern/craftsmanship/carpentry/default/fletcher4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 12,
@@ -6512,7 +6434,6 @@
     },
     "cavern/craftsmanship/carpentry/default/fletcher5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 12,
@@ -6598,7 +6519,6 @@
     },
     "cavern/craftsmanship/carpentry/default/sawmill2": {
       "size": [12, 7, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 12,
@@ -6635,7 +6555,6 @@
     },
     "cavern/craftsmanship/carpentry/default/sawmill3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 12,
@@ -6691,7 +6610,6 @@
     },
     "cavern/craftsmanship/carpentry/default/sawmill4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 12,
@@ -6759,7 +6677,6 @@
     },
     "cavern/craftsmanship/carpentry/default/sawmill5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 4,
@@ -6865,7 +6782,6 @@
     },
     "cavern/craftsmanship/carpentry/megahall/fletcher3": {
       "size": [11, 13, 10],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 28,
@@ -6910,7 +6826,6 @@
     },
     "cavern/craftsmanship/carpentry/megahall/fletcher4": {
       "size": [11, 13, 10],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 28,
@@ -6955,7 +6870,6 @@
     },
     "cavern/craftsmanship/carpentry/megahall/fletcher5": {
       "size": [11, 13, 10],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 28,
@@ -7085,7 +6999,6 @@
     },
     "cavern/craftsmanship/carpentry/megahall/sawmill4": {
       "size": [21, 12, 8],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 80,
@@ -7123,7 +7036,6 @@
     },
     "cavern/craftsmanship/carpentry/megahall/sawmill5": {
       "size": [21, 12, 8],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 96,
@@ -7192,7 +7104,6 @@
     },
     "cavern/craftsmanship/luxury/alternative/cookery2": {
       "size": [18, 6, 6],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 8,
@@ -7230,7 +7141,6 @@
     },
     "cavern/craftsmanship/luxury/alternative/cookery3": {
       "size": [18, 6, 6],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 14,
@@ -7268,7 +7178,6 @@
     },
     "cavern/craftsmanship/luxury/alternative/cookery4": {
       "size": [18, 6, 6],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 14,
@@ -7306,7 +7215,6 @@
     },
     "cavern/craftsmanship/luxury/alternative/cookery5": {
       "size": [18, 6, 6],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 14,
@@ -7344,7 +7252,6 @@
     },
     "cavern/craftsmanship/luxury/default/alchemist1": {
       "size": [12, 14, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 4,
@@ -7370,7 +7277,6 @@
     },
     "cavern/craftsmanship/luxury/default/alchemist2": {
       "size": [12, 14, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 16,
@@ -7408,7 +7314,6 @@
     },
     "cavern/craftsmanship/luxury/default/alchemist3": {
       "size": [12, 14, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 64,
@@ -7471,7 +7376,6 @@
     },
     "cavern/craftsmanship/luxury/default/alchemist4": {
       "size": [12, 14, 12],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 64,
@@ -7534,7 +7438,6 @@
     },
     "cavern/craftsmanship/luxury/default/alchemist5": {
       "size": [12, 14, 12],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 64,
@@ -7657,7 +7560,6 @@
     },
     "cavern/craftsmanship/luxury/default/baker3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 19,
       "replaced": [
         {
           "count": 12,
@@ -7701,7 +7603,6 @@
     },
     "cavern/craftsmanship/luxury/default/baker4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 12,
@@ -7763,7 +7664,6 @@
     },
     "cavern/craftsmanship/luxury/default/baker5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 21,
       "replaced": [
         {
           "count": 12,
@@ -7885,7 +7785,6 @@
     },
     "cavern/craftsmanship/luxury/default/concretemixer3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 14,
@@ -7929,7 +7828,6 @@
     },
     "cavern/craftsmanship/luxury/default/concretemixer4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 12,
@@ -7985,7 +7883,6 @@
     },
     "cavern/craftsmanship/luxury/default/concretemixer5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 12,
@@ -8066,7 +7963,6 @@
     },
     "cavern/craftsmanship/luxury/default/cookery2": {
       "size": [12, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 12,
@@ -8110,7 +8006,6 @@
     },
     "cavern/craftsmanship/luxury/default/cookery3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 18,
@@ -8179,7 +8074,6 @@
     },
     "cavern/craftsmanship/luxury/default/cookery4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 18,
@@ -8267,7 +8161,6 @@
     },
     "cavern/craftsmanship/luxury/default/cookery5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 18,
@@ -8355,7 +8248,6 @@
     },
     "cavern/craftsmanship/luxury/default/dyer1": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 4,
@@ -8380,7 +8272,6 @@
     },
     "cavern/craftsmanship/luxury/default/dyer2": {
       "size": [12, 7, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 12,
@@ -8429,7 +8320,6 @@
     },
     "cavern/craftsmanship/luxury/default/dyer3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 12,
@@ -8485,7 +8375,6 @@
     },
     "cavern/craftsmanship/luxury/default/dyer4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 12,
@@ -8547,7 +8436,6 @@
     },
     "cavern/craftsmanship/luxury/default/dyer5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 12,
@@ -8669,7 +8557,6 @@
     },
     "cavern/craftsmanship/luxury/default/glassblower3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 12,
@@ -8713,7 +8600,6 @@
     },
     "cavern/craftsmanship/luxury/default/glassblower4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 12,
@@ -8775,7 +8661,6 @@
     },
     "cavern/craftsmanship/luxury/default/glassblower5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 12,
@@ -8985,7 +8870,7 @@
     },
     "cavern/craftsmanship/luxury/megahall/alchemist4": {
       "size": [17, 8, 11],
-      "entities_not_converted": 4,
+      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 18,
@@ -9054,7 +8939,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/alchemist5": {
       "size": [17, 8, 11],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 18,
@@ -9193,7 +9077,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/baker3": {
       "size": [7, 5, 6],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -9251,7 +9134,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/baker4": {
       "size": [7, 5, 6],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -9309,7 +9191,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/baker5": {
       "size": [7, 5, 6],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -9594,7 +9475,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/dyer4": {
       "size": [22, 12, 9],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 80,
@@ -9625,7 +9505,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/dyer5": {
       "size": [22, 12, 9],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 96,
@@ -9692,7 +9571,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/glassblower3": {
       "size": [13, 14, 9],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 58,
@@ -9723,7 +9601,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/glassblower4": {
       "size": [13, 14, 9],
-      "entities_not_converted": 18,
       "replaced": [
         {
           "count": 81,
@@ -9780,7 +9657,6 @@
     },
     "cavern/craftsmanship/luxury/megahall/glassblower5": {
       "size": [13, 14, 9],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 81,
@@ -10152,7 +10028,6 @@
     },
     "cavern/craftsmanship/masonry/default/sifter3": {
       "size": [12, 14, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 20,
@@ -10202,7 +10077,6 @@
     },
     "cavern/craftsmanship/masonry/default/sifter4": {
       "size": [12, 14, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 24,
@@ -10264,7 +10138,6 @@
     },
     "cavern/craftsmanship/masonry/default/sifter5": {
       "size": [12, 14, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 24,
@@ -10392,7 +10265,6 @@
     },
     "cavern/craftsmanship/masonry/default/stonemason3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 12,
@@ -10442,7 +10314,6 @@
     },
     "cavern/craftsmanship/masonry/default/stonemason4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 12,
@@ -10498,7 +10369,6 @@
     },
     "cavern/craftsmanship/masonry/default/stonemason5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 12,
@@ -10866,7 +10736,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/crusher4": {
       "size": [11, 13, 13],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 20,
@@ -10924,7 +10793,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/crusher5": {
       "size": [11, 13, 13],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 20,
@@ -11062,7 +10930,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/sifter4": {
       "size": [11, 13, 13],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 20,
@@ -11113,7 +10980,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/sifter5": {
       "size": [11, 13, 13],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 20,
@@ -11200,7 +11066,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/stonemason3": {
       "size": [13, 14, 9],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 58,
@@ -11231,7 +11096,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/stonemason4": {
       "size": [13, 14, 9],
-      "entities_not_converted": 18,
       "replaced": [
         {
           "count": 81,
@@ -11282,7 +11146,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/stonemason5": {
       "size": [13, 14, 9],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 81,
@@ -11369,7 +11232,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/stonesmeltery3": {
       "size": [13, 14, 9],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 58,
@@ -11400,7 +11262,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/stonesmeltery4": {
       "size": [13, 14, 9],
-      "entities_not_converted": 18,
       "replaced": [
         {
           "count": 81,
@@ -11458,7 +11319,6 @@
     },
     "cavern/craftsmanship/masonry/megahall/stonesmeltery5": {
       "size": [13, 14, 9],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 81,
@@ -11540,7 +11400,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/blacksmith2": {
       "size": [12, 7, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 12,
@@ -11589,7 +11448,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/blacksmith3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 13,
       "replaced": [
         {
           "count": 12,
@@ -11645,7 +11503,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/blacksmith4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 14,
       "replaced": [
         {
           "count": 16,
@@ -11707,7 +11564,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/blacksmith5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 14,
       "replaced": [
         {
           "count": 16,
@@ -11817,7 +11673,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/mechanic3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 12,
@@ -11861,7 +11716,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/mechanic4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 13,
       "replaced": [
         {
           "count": 12,
@@ -11911,7 +11765,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/mechanic5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 13,
       "replaced": [
         {
           "count": 8,
@@ -11991,7 +11844,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/smeltery2": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 12,
@@ -12028,7 +11880,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/smeltery3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 12,
@@ -12072,7 +11923,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/smeltery4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 20,
@@ -12128,7 +11978,6 @@
     },
     "cavern/craftsmanship/metallurgy/default/smeltery5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 20,
@@ -12214,7 +12063,6 @@
     },
     "cavern/craftsmanship/metallurgy/megahall/blacksmith3": {
       "size": [13, 14, 9],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 58,
@@ -12245,7 +12093,6 @@
     },
     "cavern/craftsmanship/metallurgy/megahall/blacksmith4": {
       "size": [13, 14, 9],
-      "entities_not_converted": 18,
       "replaced": [
         {
           "count": 81,
@@ -12296,7 +12143,6 @@
     },
     "cavern/craftsmanship/metallurgy/megahall/blacksmith5": {
       "size": [13, 14, 9],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 81,
@@ -12441,7 +12287,6 @@
     },
     "cavern/craftsmanship/metallurgy/megahall/mechanic4": {
       "size": [11, 13, 10],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 28,
@@ -12486,7 +12331,6 @@
     },
     "cavern/craftsmanship/metallurgy/megahall/mechanic5": {
       "size": [11, 13, 10],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 28,
@@ -12610,7 +12454,6 @@
     },
     "cavern/craftsmanship/metallurgy/megahall/smeltery4": {
       "size": [13, 5, 10],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 28,
@@ -12661,7 +12504,6 @@
     },
     "cavern/craftsmanship/metallurgy/megahall/smeltery5": {
       "size": [13, 5, 10],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 28,
@@ -12736,7 +12578,6 @@
     },
     "cavern/craftsmanship/storage/alternative/deliveryman3": {
       "size": [5, 14, 5],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 3,
@@ -12761,7 +12602,6 @@
     },
     "cavern/craftsmanship/storage/alternative/deliveryman4": {
       "size": [5, 14, 5],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 3,
@@ -12786,7 +12626,6 @@
     },
     "cavern/craftsmanship/storage/alternative/deliveryman5": {
       "size": [5, 14, 5],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 8,
@@ -12823,7 +12662,6 @@
     },
     "cavern/craftsmanship/storage/alternative/warehouse1": {
       "size": [28, 15, 17],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 64,
@@ -12855,7 +12693,6 @@
     },
     "cavern/craftsmanship/storage/alternative/warehouse2": {
       "size": [28, 15, 17],
-      "entities_not_converted": 16,
       "replaced": [
         {
           "count": 96,
@@ -12912,7 +12749,6 @@
     },
     "cavern/craftsmanship/storage/alternative/warehouse3": {
       "size": [28, 15, 17],
-      "entities_not_converted": 16,
       "replaced": [
         {
           "count": 120,
@@ -12981,7 +12817,6 @@
     },
     "cavern/craftsmanship/storage/alternative/warehouse4": {
       "size": [28, 15, 17],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 160,
@@ -13056,7 +12891,6 @@
     },
     "cavern/craftsmanship/storage/alternative/warehouse5": {
       "size": [28, 15, 17],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 184,
@@ -13359,7 +13193,6 @@
     },
     "cavern/craftsmanship/storage/default/deliveryman5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 12,
@@ -13500,7 +13333,6 @@
     },
     "cavern/craftsmanship/storage/default/warehouse3": {
       "size": [26, 14, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 138,
@@ -13557,7 +13389,6 @@
     },
     "cavern/craftsmanship/storage/default/warehouse4": {
       "size": [26, 14, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 156,
@@ -13626,7 +13457,6 @@
     },
     "cavern/craftsmanship/storage/default/warehouse5": {
       "size": [26, 14, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 184,
@@ -14250,7 +14080,6 @@
     },
     "cavern/decorations/facades/beigestone/doublea": {
       "size": [5, 14, 26],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 142,
@@ -14753,8 +14582,7 @@
       ]
     },
     "cavern/decorations/facades/blackstone/doublea": {
-      "size": [5, 14, 26],
-      "entities_not_converted": 2
+      "size": [5, 14, 26]
     },
     "cavern/decorations/facades/blackstone/doubleb": {
       "size": [5, 14, 26]
@@ -14821,7 +14649,6 @@
     },
     "cavern/decorations/facades/brownstone/doublea": {
       "size": [5, 14, 26],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 142,
@@ -15313,7 +15140,6 @@
     },
     "cavern/decorations/facades/deepslate/doublea": {
       "size": [5, 14, 26],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 10,
@@ -15447,8 +15273,7 @@
       ]
     },
     "cavern/decorations/facades/stone/doublea": {
-      "size": [5, 14, 26],
-      "entities_not_converted": 2
+      "size": [5, 14, 26]
     },
     "cavern/decorations/facades/stone/doubleb": {
       "size": [5, 14, 26]
@@ -16068,7 +15893,6 @@
     },
     "cavern/decorations/large_deco/maingatecourtyard": {
       "size": [34, 9, 39],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 179,
@@ -17320,7 +17144,6 @@
     },
     "cavern/education/default/school2": {
       "size": [12, 7, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 12,
@@ -17376,7 +17199,6 @@
     },
     "cavern/education/default/school3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 12,
@@ -17446,7 +17268,6 @@
     },
     "cavern/education/default/school4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 12,
@@ -17522,7 +17343,6 @@
     },
     "cavern/education/default/school5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 36,
       "replaced": [
         {
           "count": 8,
@@ -17691,7 +17511,6 @@
     },
     "cavern/education/default/university4": {
       "size": [26, 14, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 32,
@@ -17755,7 +17574,6 @@
     },
     "cavern/education/default/university5": {
       "size": [26, 14, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 32,
@@ -17831,7 +17649,6 @@
     },
     "cavern/education/megahall/library2": {
       "size": [17, 8, 11],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 18,
@@ -17868,7 +17685,6 @@
     },
     "cavern/education/megahall/library3": {
       "size": [17, 8, 11],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 18,
@@ -17923,7 +17739,6 @@
     },
     "cavern/education/megahall/library4": {
       "size": [17, 8, 11],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 18,
@@ -17985,7 +17800,6 @@
     },
     "cavern/education/megahall/library5": {
       "size": [17, 8, 11],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 18,
@@ -18181,7 +17995,7 @@
     },
     "cavern/education/megahall/school4": {
       "size": [17, 8, 11],
-      "entities_not_converted": 7,
+      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 26,
@@ -18249,7 +18063,6 @@
     },
     "cavern/education/megahall/school5": {
       "size": [17, 8, 11],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 26,
@@ -18317,7 +18130,6 @@
     },
     "cavern/education/megahall/university1": {
       "size": [39, 7, 26],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 916,
@@ -18366,7 +18178,6 @@
     },
     "cavern/education/megahall/university2": {
       "size": [39, 7, 26],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 916,
@@ -18415,7 +18226,6 @@
     },
     "cavern/education/megahall/university3": {
       "size": [39, 7, 26],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 916,
@@ -18488,7 +18298,6 @@
     },
     "cavern/education/megahall/university4": {
       "size": [39, 7, 26],
-      "entities_not_converted": 29,
       "replaced": [
         {
           "count": 916,
@@ -18582,7 +18391,6 @@
     },
     "cavern/education/megahall/university5": {
       "size": [39, 7, 26],
-      "entities_not_converted": 41,
       "replaced": [
         {
           "count": 916,
@@ -18756,7 +18564,6 @@
     },
     "cavern/fundamentals/alternative/builder3": {
       "size": [17, 14, 6],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 223,
@@ -18834,7 +18641,6 @@
     },
     "cavern/fundamentals/alternative/builder4": {
       "size": [17, 14, 6],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 223,
@@ -18912,7 +18718,6 @@
     },
     "cavern/fundamentals/alternative/builder5": {
       "size": [17, 14, 6],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 223,
@@ -19015,7 +18820,6 @@
     },
     "cavern/fundamentals/alternative/cook2": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 96,
@@ -19053,7 +18857,6 @@
     },
     "cavern/fundamentals/alternative/cook3": {
       "size": [28, 15, 17],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 96,
@@ -19115,7 +18918,6 @@
     },
     "cavern/fundamentals/alternative/cook4": {
       "size": [28, 15, 17],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 96,
@@ -19177,7 +18979,6 @@
     },
     "cavern/fundamentals/alternative/cook5": {
       "size": [28, 15, 17],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 32,
@@ -19258,7 +19059,6 @@
     },
     "cavern/fundamentals/alternative/hospital2": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 96,
@@ -19290,7 +19090,6 @@
     },
     "cavern/fundamentals/alternative/hospital3": {
       "size": [28, 15, 17],
-      "entities_not_converted": 16,
       "replaced": [
         {
           "count": 96,
@@ -19340,7 +19139,6 @@
     },
     "cavern/fundamentals/alternative/hospital4": {
       "size": [28, 15, 17],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 96,
@@ -19409,7 +19207,6 @@
     },
     "cavern/fundamentals/alternative/hospital5": {
       "size": [28, 15, 17],
-      "entities_not_converted": 22,
       "replaced": [
         {
           "count": 48,
@@ -19509,7 +19306,6 @@
     },
     "cavern/fundamentals/alternative/miner2": {
       "size": [17, 15, 17],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 54,
@@ -19560,7 +19356,6 @@
     },
     "cavern/fundamentals/alternative/miner3": {
       "size": [17, 15, 17],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 82,
@@ -19637,7 +19432,6 @@
     },
     "cavern/fundamentals/alternative/miner4": {
       "size": [17, 15, 17],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 83,
@@ -19726,7 +19520,6 @@
     },
     "cavern/fundamentals/alternative/miner5": {
       "size": [17, 15, 17],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 83,
@@ -19944,7 +19737,6 @@
     },
     "cavern/fundamentals/alternative/residence3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 72,
@@ -20044,7 +19836,6 @@
     },
     "cavern/fundamentals/alternative/residence4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 19,
       "replaced": [
         {
           "count": 80,
@@ -20158,7 +19949,6 @@
     },
     "cavern/fundamentals/alternative/residence5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 23,
       "replaced": [
         {
           "count": 80,
@@ -20272,7 +20062,6 @@
     },
     "cavern/fundamentals/alternative/supplybuilder1": {
       "size": [12, 9, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 258,
@@ -20315,7 +20104,6 @@
     },
     "cavern/fundamentals/alternative/supplybuilder2": {
       "size": [12, 9, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 258,
@@ -20358,7 +20146,6 @@
     },
     "cavern/fundamentals/alternative/supplybuilder3": {
       "size": [12, 9, 12],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 90,
@@ -20425,7 +20212,6 @@
     },
     "cavern/fundamentals/alternative/supplybuilder4": {
       "size": [12, 9, 12],
-      "entities_not_converted": 13,
       "replaced": [
         {
           "count": 90,
@@ -20492,7 +20278,6 @@
     },
     "cavern/fundamentals/alternative/supplybuilder5": {
       "size": [12, 9, 12],
-      "entities_not_converted": 16,
       "replaced": [
         {
           "count": 90,
@@ -20566,7 +20351,6 @@
     },
     "cavern/fundamentals/alternative/tavern1": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 96,
@@ -20597,7 +20381,6 @@
     },
     "cavern/fundamentals/alternative/tavern2": {
       "size": [28, 15, 17],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 96,
@@ -20678,7 +20461,6 @@
     },
     "cavern/fundamentals/alternative/tavern3": {
       "size": [28, 15, 17],
-      "entities_not_converted": 14,
       "replaced": [
         {
           "count": 96,
@@ -20824,7 +20606,6 @@
     },
     "cavern/fundamentals/alternative/townhall3": {
       "size": [43, 16, 28],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 71,
@@ -20933,7 +20714,6 @@
     },
     "cavern/fundamentals/alternative/townhall4": {
       "size": [43, 16, 28],
-      "entities_not_converted": 13,
       "replaced": [
         {
           "count": 59,
@@ -21054,7 +20834,6 @@
     },
     "cavern/fundamentals/alternative/townhall5": {
       "size": [43, 16, 28],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 83,
@@ -21266,7 +21045,6 @@
     },
     "cavern/fundamentals/default/builder3": {
       "size": [12, 14, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 20,
@@ -21322,7 +21100,6 @@
     },
     "cavern/fundamentals/default/builder4": {
       "size": [12, 14, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 20,
@@ -21384,7 +21161,6 @@
     },
     "cavern/fundamentals/default/builder5": {
       "size": [12, 14, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 20,
@@ -21470,7 +21246,6 @@
     },
     "cavern/fundamentals/default/cook2": {
       "size": [12, 14, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 20,
@@ -21507,7 +21282,6 @@
     },
     "cavern/fundamentals/default/cook3": {
       "size": [12, 14, 12],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 20,
@@ -21578,7 +21352,6 @@
     },
     "cavern/fundamentals/default/cook4": {
       "size": [12, 14, 12],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 40,
@@ -21674,7 +21447,6 @@
     },
     "cavern/fundamentals/default/cook5": {
       "size": [12, 14, 12],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 40,
@@ -22067,7 +21839,6 @@
     },
     "cavern/fundamentals/default/lumberjack3": {
       "size": [12, 7, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 12,
@@ -22123,7 +21894,6 @@
     },
     "cavern/fundamentals/default/lumberjack4": {
       "size": [12, 7, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 12,
@@ -22185,7 +21955,6 @@
     },
     "cavern/fundamentals/default/lumberjack5": {
       "size": [12, 7, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 4,
@@ -22259,7 +22028,6 @@
     },
     "cavern/fundamentals/default/miner2": {
       "size": [12, 17, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 24,
@@ -22296,7 +22064,6 @@
     },
     "cavern/fundamentals/default/miner3": {
       "size": [12, 17, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 24,
@@ -22340,7 +22107,6 @@
     },
     "cavern/fundamentals/default/miner4": {
       "size": [12, 17, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 24,
@@ -22396,7 +22162,6 @@
     },
     "cavern/fundamentals/default/miner5": {
       "size": [12, 17, 12],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 24,
@@ -22500,7 +22265,6 @@
     },
     "cavern/fundamentals/default/residence3": {
       "size": [12, 14, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 48,
@@ -22577,7 +22341,6 @@
     },
     "cavern/fundamentals/default/residence4": {
       "size": [12, 14, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 56,
@@ -22654,7 +22417,6 @@
     },
     "cavern/fundamentals/default/residence5": {
       "size": [12, 14, 12],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 56,
@@ -22737,7 +22499,6 @@
     },
     "cavern/fundamentals/default/tavern2": {
       "size": [26, 14, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 48,
@@ -22787,7 +22548,6 @@
     },
     "cavern/fundamentals/default/tavern3": {
       "size": [26, 14, 12],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 48,
@@ -22868,7 +22628,6 @@
     },
     "cavern/fundamentals/default/townhall2": {
       "size": [31, 22, 23],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 112,
@@ -22893,7 +22652,6 @@
     },
     "cavern/fundamentals/default/townhall3": {
       "size": [31, 22, 23],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 111,
@@ -22943,7 +22701,6 @@
     },
     "cavern/fundamentals/default/townhall4": {
       "size": [31, 22, 23],
-      "entities_not_converted": 15,
       "replaced": [
         {
           "count": 111,
@@ -22999,7 +22756,6 @@
     },
     "cavern/fundamentals/default/townhall5": {
       "size": [31, 22, 23],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 91,
@@ -23223,7 +22979,6 @@
     },
     "cavern/fundamentals/megahall/builder4": {
       "size": [16, 13, 14],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 22,
@@ -23299,7 +23054,6 @@
     },
     "cavern/fundamentals/megahall/builder5": {
       "size": [16, 13, 14],
-      "entities_not_converted": 22,
       "replaced": [
         {
           "count": 22,
@@ -23461,7 +23215,6 @@
     },
     "cavern/fundamentals/megahall/cook3": {
       "size": [7, 10, 22],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -23536,7 +23289,6 @@
     },
     "cavern/fundamentals/megahall/cook4": {
       "size": [7, 10, 22],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -23617,7 +23369,6 @@
     },
     "cavern/fundamentals/megahall/cook5": {
       "size": [7, 10, 22],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 16,
@@ -23776,7 +23527,6 @@
     },
     "cavern/fundamentals/megahall/lumberjack4": {
       "size": [22, 12, 8],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 80,
@@ -23814,7 +23564,6 @@
     },
     "cavern/fundamentals/megahall/lumberjack5": {
       "size": [22, 12, 8],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 96,
@@ -23918,7 +23667,6 @@
     },
     "cavern/fundamentals/megahall/residence3": {
       "size": [16, 13, 14],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 23,
@@ -23975,7 +23723,6 @@
     },
     "cavern/fundamentals/megahall/residence4": {
       "size": [16, 13, 14],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 23,
@@ -24050,7 +23797,6 @@
     },
     "cavern/fundamentals/megahall/residence5": {
       "size": [16, 13, 14],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 23,
@@ -24156,7 +23902,6 @@
     },
     "cavern/fundamentals/megahall/tavern2": {
       "size": [7, 10, 23],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 32,
@@ -24220,7 +23965,6 @@
     },
     "cavern/fundamentals/megahall/tavern3": {
       "size": [7, 10, 23],
-      "entities_not_converted": 18,
       "replaced": [
         {
           "count": 32,
@@ -24386,7 +24130,6 @@
     },
     "cavern/fundamentals/megahall/townhall4": {
       "size": [31, 22, 23],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 242,
@@ -24500,7 +24243,6 @@
     },
     "cavern/fundamentals/megahall/townhall5": {
       "size": [31, 22, 23],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 242,
@@ -24984,7 +24726,6 @@
     },
     "cavern/infrastructure/megahalls/farmerhallbeige": {
       "size": [43, 15, 28],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 528,
@@ -25055,7 +24796,6 @@
     },
     "cavern/infrastructure/megahalls/farmerhalldiorite": {
       "size": [43, 15, 28],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 443,
@@ -25111,7 +24851,6 @@
     },
     "cavern/infrastructure/megahalls/farmerhallsand": {
       "size": [43, 15, 28],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 445,
@@ -25153,7 +24892,6 @@
     },
     "cavern/infrastructure/megahalls/farmerhallstone": {
       "size": [43, 15, 28],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 445,
@@ -25690,7 +25428,6 @@
     },
     "cavern/infrastructure/megahalls/scholarshall": {
       "size": [43, 15, 28],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 1098,
@@ -26170,7 +25907,6 @@
     },
     "cavern/military/alternative/barracks3": {
       "size": [28, 15, 17],
-      "entities_not_converted": 14,
       "replaced": [
         {
           "count": 72,
@@ -26239,7 +25975,6 @@
     },
     "cavern/military/alternative/barracks4": {
       "size": [28, 15, 17],
-      "entities_not_converted": 18,
       "replaced": [
         {
           "count": 72,
@@ -26308,7 +26043,6 @@
     },
     "cavern/military/alternative/barracks5": {
       "size": [28, 15, 17],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 16,
@@ -26396,7 +26130,6 @@
     },
     "cavern/military/alternative/barracksguardtower2": {
       "size": [8, 7, 8],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 36,
@@ -26422,7 +26155,6 @@
     },
     "cavern/military/alternative/barracksguardtower3": {
       "size": [8, 7, 8],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 36,
@@ -26454,7 +26186,6 @@
     },
     "cavern/military/alternative/barracksguardtower4": {
       "size": [8, 7, 8],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 36,
@@ -26486,7 +26217,6 @@
     },
     "cavern/military/alternative/barracksguardtower5": {
       "size": [8, 7, 8],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 33,
@@ -26692,7 +26422,6 @@
     },
     "cavern/military/alternative/guardtower2": {
       "size": [18, 6, 6],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 10,
@@ -26724,7 +26453,6 @@
     },
     "cavern/military/alternative/guardtower3": {
       "size": [18, 6, 6],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 16,
@@ -26762,7 +26490,6 @@
     },
     "cavern/military/alternative/guardtower4": {
       "size": [18, 6, 6],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 16,
@@ -26800,7 +26527,6 @@
     },
     "cavern/military/alternative/guardtower5": {
       "size": [18, 6, 6],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 16,
@@ -26856,7 +26582,6 @@
     },
     "cavern/military/default/archery2": {
       "size": [26, 14, 12],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 32,
@@ -26893,7 +26618,6 @@
     },
     "cavern/military/default/archery3": {
       "size": [26, 14, 12],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 32,
@@ -26943,7 +26667,6 @@
     },
     "cavern/military/default/archery4": {
       "size": [26, 14, 12],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 32,
@@ -27005,7 +26728,6 @@
     },
     "cavern/military/default/archery5": {
       "size": [26, 14, 12],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 32,
@@ -27228,7 +26950,6 @@
     },
     "cavern/military/default/barracks4": {
       "size": [26, 14, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 32,
@@ -27297,7 +27018,6 @@
     },
     "cavern/military/default/barracks5": {
       "size": [26, 14, 12],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 16,
@@ -27403,7 +27123,6 @@
     },
     "cavern/military/default/barrackstower4": {
       "size": [8, 6, 8],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 2,
@@ -27422,7 +27141,6 @@
     },
     "cavern/military/default/barrackstower5": {
       "size": [8, 6, 8],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 2,
@@ -27459,7 +27177,6 @@
     },
     "cavern/military/default/combatacademy2": {
       "size": [26, 14, 12],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 32,
@@ -27514,7 +27231,6 @@
     },
     "cavern/military/default/combatacademy3": {
       "size": [26, 14, 12],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 30,
@@ -27570,7 +27286,6 @@
     },
     "cavern/military/default/combatacademy4": {
       "size": [26, 14, 12],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 32,
@@ -27632,7 +27347,6 @@
     },
     "cavern/military/default/combatacademy5": {
       "size": [26, 14, 12],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 32,
@@ -27730,7 +27444,6 @@
     },
     "cavern/military/default/guardtower3": {
       "size": [5, 14, 5],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 3,
@@ -27756,7 +27469,6 @@
     },
     "cavern/military/default/guardtower4": {
       "size": [5, 14, 5],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 3,
@@ -27782,7 +27494,6 @@
     },
     "cavern/military/default/guardtower5": {
       "size": [5, 14, 5],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 3,
@@ -27838,7 +27549,6 @@
     },
     "cavern/military/gatehouses/atlasgatehouse2": {
       "size": [19, 17, 21],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 52,
@@ -27901,7 +27611,6 @@
     },
     "cavern/military/gatehouses/atlasgatehouse3": {
       "size": [19, 17, 21],
-      "entities_not_converted": 15,
       "replaced": [
         {
           "count": 68,
@@ -28000,7 +27709,6 @@
     },
     "cavern/military/megahall/archery2": {
       "size": [19, 8, 28],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 81,
@@ -28037,7 +27745,6 @@
     },
     "cavern/military/megahall/archery3": {
       "size": [19, 8, 28],
-      "entities_not_converted": 16,
       "replaced": [
         {
           "count": 110,
@@ -28099,7 +27806,6 @@
     },
     "cavern/military/megahall/archery4": {
       "size": [19, 8, 28],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 110,
@@ -28161,7 +27867,6 @@
     },
     "cavern/military/megahall/archery5": {
       "size": [19, 8, 28],
-      "entities_not_converted": 23,
       "replaced": [
         {
           "count": 110,
@@ -28292,7 +27997,6 @@
     },
     "cavern/military/megahall/barracks3": {
       "size": [43, 15, 28],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 124,
@@ -28361,7 +28065,6 @@
     },
     "cavern/military/megahall/barracks4": {
       "size": [43, 15, 28],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 124,
@@ -28430,7 +28133,6 @@
     },
     "cavern/military/megahall/barracks5": {
       "size": [43, 15, 28],
-      "entities_not_converted": 18,
       "replaced": [
         {
           "count": 124,
@@ -28528,7 +28230,6 @@
     },
     "cavern/military/megahall/barrackstower3": {
       "size": [7, 6, 7],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 43,
@@ -28567,7 +28268,6 @@
     },
     "cavern/military/megahall/barrackstower4": {
       "size": [7, 6, 7],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 43,
@@ -28606,7 +28306,6 @@
     },
     "cavern/military/megahall/barrackstower5": {
       "size": [7, 6, 7],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 43,
@@ -28669,7 +28368,6 @@
     },
     "cavern/military/megahall/combatacademy2": {
       "size": [19, 8, 28],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 59,
@@ -28700,7 +28398,6 @@
     },
     "cavern/military/megahall/combatacademy3": {
       "size": [19, 8, 28],
-      "entities_not_converted": 15,
       "replaced": [
         {
           "count": 77,
@@ -28756,7 +28453,6 @@
     },
     "cavern/military/megahall/combatacademy4": {
       "size": [19, 8, 28],
-      "entities_not_converted": 22,
       "replaced": [
         {
           "count": 77,
@@ -28818,7 +28514,6 @@
     },
     "cavern/military/megahall/combatacademy5": {
       "size": [19, 8, 28],
-      "entities_not_converted": 29,
       "replaced": [
         {
           "count": 77,
@@ -28918,7 +28613,6 @@
     },
     "cavern/mystic/alternative/graveyard2": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 40,
@@ -28962,7 +28656,6 @@
     },
     "cavern/mystic/alternative/graveyard3": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 48,
@@ -29018,7 +28711,6 @@
     },
     "cavern/mystic/alternative/graveyard4": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 96,
@@ -29086,7 +28778,6 @@
     },
     "cavern/mystic/alternative/graveyard5": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 60,
@@ -29217,7 +28908,6 @@
     },
     "cavern/mystic/alternative/mysticalsite3": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 96,
@@ -29267,7 +28957,6 @@
     },
     "cavern/mystic/alternative/mysticalsite4": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 54,
@@ -29330,7 +29019,6 @@
     },
     "cavern/mystic/alternative/mysticalsite5": {
       "size": [28, 15, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 52,
@@ -29453,7 +29141,6 @@
     },
     "cavern/mystic/default/enchanter3": {
       "size": [12, 14, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 20,
@@ -29510,7 +29197,6 @@
     },
     "cavern/mystic/default/enchanter4": {
       "size": [12, 14, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 12,
@@ -29573,7 +29259,6 @@
     },
     "cavern/mystic/default/enchanter5": {
       "size": [12, 14, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 18,
@@ -30142,7 +29827,6 @@
     },
     "cavern/mystic/default/netherworker3": {
       "size": [26, 7, 12],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 20,
@@ -30231,7 +29915,6 @@
     },
     "cavern/mystic/default/netherworker4": {
       "size": [26, 7, 12],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 20,
@@ -30344,7 +30027,6 @@
     },
     "cavern/mystic/default/netherworker5": {
       "size": [26, 7, 12],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 20,
@@ -31011,7 +30693,6 @@
     },
     "cavern/mystic/megahall/netherworker1": {
       "size": [13, 9, 26],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 14,
@@ -31036,7 +30717,6 @@
     },
     "cavern/mystic/megahall/netherworker2": {
       "size": [13, 9, 26],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 56,
@@ -31080,7 +30760,6 @@
     },
     "cavern/mystic/megahall/netherworker3": {
       "size": [13, 9, 26],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 78,
@@ -31124,7 +30803,6 @@
     },
     "cavern/mystic/megahall/netherworker4": {
       "size": [13, 9, 26],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 150,
@@ -31168,7 +30846,6 @@
     },
     "cavern/mystic/megahall/netherworker5": {
       "size": [13, 9, 26],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 150,

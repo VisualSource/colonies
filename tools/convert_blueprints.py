@@ -163,8 +163,35 @@ def read_blocks(ints, sx, sy, sz):
                 i += 1
 
 
+# Blueprint entities the builder places (BuildOrder.Piece). Not kept: dropped items caught in a blueprint, boats and
+# text displays (a few each).
+KEPT_ENTITIES = {"minecraft:item_frame", "minecraft:glow_item_frame", "minecraft:armor_stand", "minecraft:painting",
+                 "minecraft:minecart", "minecraft:chest_minecart", "minecraft:hopper_minecart", "minecraft:furnace_minecart"}
+# Attributes: Forge's ones vanilla doesn't know. Items: a chest or hopper minecart's contents, which the builder would hand out for free.
+DROPPED_ENTITY_KEYS = {"UUID", "ForgeData", "ForgeCaps", "Attributes", "Brain", "Motion", "Items"}
+
+
+def blueprint_entity(e):
+    """A blueprint entity as a structure entity (vanilla upgrades its data on load), mod items taken out; None if not kept."""
+    if e.get("id", (nbt.STRING, ""))[1] not in KEPT_ENTITIES:
+        return None
+    out = {k: v for k, v in e.items() if k not in DROPPED_ENTITY_KEYS}
+    # A vanilla item a player can get: not a mod item, nor a head with a skin (SkullOwner), which survival has no way to make.
+    vanilla = lambda it: it.get("id", (nbt.STRING, ""))[1].startswith("minecraft:") and "SkullOwner" not in it.get("tag", (nbt.COMPOUND, {}))[1]
+    if "Item" in out and not vanilla(out["Item"][1]):
+        del out["Item"]  # an empty frame
+    for k in ("ArmorItems", "HandItems"):
+        if k in out:
+            kind, items = out[k][1]
+            out[k] = (nbt.LIST, (nbt.COMPOUND, [it if vanilla(it) else {} for it in items]))
+    pos = list(out["Pos"][1][1])
+    tile = [out[k][1] for k in ("TileX", "TileY", "TileZ") if k in out]
+    block = tile if len(tile) == 3 else [int(p // 1) for p in pos]
+    return {"blockPos": (nbt.LIST, (nbt.INT, block)), "pos": (nbt.LIST, (nbt.DOUBLE, pos)), "nbt": (nbt.COMPOUND, out)}
+
+
 def marker(pos, tags):
-    """A marker entity at a block, which the plugin reads (the builder never spawns structure entities)."""
+    """A marker entity at a block, which the plugin reads (never spawned)."""
     x, y, z = pos
     return {"blockPos": (nbt.LIST, (nbt.INT, [x, y, z])),
             "pos": (nbt.LIST, (nbt.DOUBLE, [x + 0.5, y + 0.5, z + 0.5])),
@@ -341,7 +368,13 @@ def convert(path, blocks, siblings=()):
         "blocks": (nbt.LIST, (nbt.COMPOUND, out_blocks)),
         "entities": (nbt.LIST, (nbt.COMPOUND, out_entities)),
     }
-    entities = len(root["entities"][1][1]) if "entities" in root else 0
+    entities = 0  # left out
+    for e in (root["entities"][1][1] if "entities" in root else []):
+        kept = blueprint_entity(e)
+        if kept:
+            out_entities.append(kept)
+        else:
+            entities += 1
     return structure, (sx, sy, sz), notes, entities
 
 
@@ -413,7 +446,7 @@ def main():
         written += 1
         entry = report["structures"][f"{pack}/{name}"] = {"size": list(size)}
         if entities:
-            entry["entities_not_converted"] = entities  # item frames etc.
+            entry["entities_not_converted"] = entities  # dropped items, boats, text displays
         if notes:
             entry["replaced"] = [replacement(note, positions) for note, positions in sorted(notes.items(), key=lambda n: -len(n[1]))]
     os.makedirs(os.path.dirname(os.path.abspath(a.report)), exist_ok=True)

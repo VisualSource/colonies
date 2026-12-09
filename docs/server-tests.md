@@ -50,6 +50,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |
 | protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |
 | builder builds its hut | A builder is hired and builds the Builder's Hut to level 1; the test fills its requests as a player would |
+| blueprint entities: pasted, and placed by the builder | An original-style house pasted turned, then mirrored and turned the other way: its armour stands, paintings and item frame where they go, frames facing the turned way with their item, stands with their gear, all still up 10 s later; a painting costs a painting; a builder puts them back from its requests, the frame holding the plain item it was paid |
 
 ## Writing one
 

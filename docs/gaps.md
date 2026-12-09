@@ -20,7 +20,6 @@ Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, 
 |---|---|---|
 | Colony event log (the last 100 builds, births, deaths...) and the statistics page | `eventhooks`, `WindowInfoPage`, `WindowStatsPage` | M |
 | Custom ranks | `PermissionsMessage.AddRank` | M |
-| Blueprint entities (item frames, armour stands, paintings) are built | `AbstractEntityAIStructure` SPAWN stage | M |
 | The builder's frame stage before solids: only 102 of the mod's 9515 blueprints have frame tags; needs the converter to carry the `hframe`/`vframe` tags, rebuilt packs, and a frame iterator | `BUILD_FRAME`, `BlueprintFrameIterator` | M |
 | Colony team colour on name tags; a name style per colony | `TeamColonyColorChangeMessage`, `ColonyNameStyleMessage` | S, M |
 | Config: `maxtreesize` (400; ours 200), `foodmodifier`, `workersalwaysworkinrain`, `guardDamageMultiplier`, `guardhealthmult`, `mobattackcitizens`, `creativeresolve`, `allowinfinitesupplychests`, `nosupplyplacementrestrictions`, `allowotherdimcolonies`, `allowinfinitecolonies`, `canplayeruseallytownhallteleport`, `alwaysrendernametag`; fixed at the mod's defaults: `initialcitizenamount`, `maxcitizenpercolony`, the world-spawn distances, `diseasemodifier` | `ServerConfiguration` | M |

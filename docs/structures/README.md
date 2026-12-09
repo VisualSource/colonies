@@ -24,7 +24,7 @@ Fields with nothing in them are left out.
 - `to`: the vanilla block it became, or `"structure void"` (nothing placed).
 - `why`: present only when the converter gives a reason, for example `unknown block`, `no such block in that material`, `hut block` or `missing in this version`.
 - `positions`: `x y z` from the structure's corner. Foundation filler (placed as barriers; the builder puts dirt there only where the ground is not solid) is only counted, so it has none.
-- `entities_not_converted`: item frames and other entities the converter leaves out. Absent when there are none.
+- `entities_not_converted`: entities the converter leaves out (dropped items caught in a blueprint, boats, text displays; item frames, armour stands, paintings and minecarts are kept for the builder). Absent when there are none.
 - A structure without `replaced` needed no replacements.
 
 ## Fixing a building by hand

@@ -70,7 +70,6 @@
     },
     "medievalbirch/agriculture/horticulture/altfarmer4": {
       "size": [15, 16, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 172,
@@ -127,7 +126,6 @@
     },
     "medievalbirch/agriculture/horticulture/altfarmer5": {
       "size": [15, 16, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 125,
@@ -1012,7 +1010,6 @@
     },
     "medievalbirch/agriculture/horticulture/plantation3": {
       "size": [32, 17, 24],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 2228,
@@ -1062,7 +1059,6 @@
     },
     "medievalbirch/agriculture/horticulture/plantation4": {
       "size": [32, 17, 24],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 2206,
@@ -1137,7 +1133,6 @@
     },
     "medievalbirch/agriculture/horticulture/plantation5": {
       "size": [32, 17, 24],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 2240,
@@ -2125,7 +2120,6 @@
     },
     "medievalbirch/agriculture/husbandry/altswineherder3": {
       "size": [18, 17, 16],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 582,
@@ -2211,7 +2205,6 @@
     },
     "medievalbirch/agriculture/husbandry/altswineherder4": {
       "size": [18, 17, 16],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 582,
@@ -2309,7 +2302,6 @@
     },
     "medievalbirch/agriculture/husbandry/altswineherder5": {
       "size": [18, 17, 16],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 582,
@@ -2815,7 +2807,6 @@
     },
     "medievalbirch/agriculture/husbandry/chickenherder3": {
       "size": [16, 17, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 368,
@@ -2853,7 +2844,6 @@
     },
     "medievalbirch/agriculture/husbandry/chickenherder4": {
       "size": [16, 17, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 292,
@@ -2904,7 +2894,6 @@
     },
     "medievalbirch/agriculture/husbandry/chickenherder5": {
       "size": [16, 17, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 292,
@@ -3268,7 +3257,6 @@
     },
     "medievalbirch/agriculture/husbandry/fisherman3": {
       "size": [18, 21, 26],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 652,
@@ -3331,7 +3319,6 @@
     },
     "medievalbirch/agriculture/husbandry/fisherman4": {
       "size": [18, 21, 26],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 643,
@@ -3394,7 +3381,6 @@
     },
     "medievalbirch/agriculture/husbandry/fisherman5": {
       "size": [18, 21, 26],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 639,
@@ -3567,7 +3553,6 @@
     },
     "medievalbirch/agriculture/husbandry/rabbithutch4": {
       "size": [16, 14, 14],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 444,
@@ -3642,7 +3627,6 @@
     },
     "medievalbirch/agriculture/husbandry/rabbithutch5": {
       "size": [16, 14, 14],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 443,
@@ -3887,7 +3871,6 @@
     },
     "medievalbirch/agriculture/husbandry/shepherd5": {
       "size": [17, 14, 23],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 83,
@@ -4118,7 +4101,6 @@
     },
     "medievalbirch/agriculture/husbandry/swineherder5": {
       "size": [15, 14, 15],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 165,
@@ -4444,7 +4426,6 @@
     },
     "medievalbirch/craftsmanship/carpentry/fletcher3": {
       "size": [11, 17, 13],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 305,
@@ -4500,7 +4481,6 @@
     },
     "medievalbirch/craftsmanship/carpentry/fletcher4": {
       "size": [11, 17, 13],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 286,
@@ -4569,7 +4549,6 @@
     },
     "medievalbirch/craftsmanship/carpentry/fletcher5": {
       "size": [11, 17, 13],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 286,
@@ -4686,7 +4665,6 @@
     },
     "medievalbirch/craftsmanship/carpentry/sawmill3": {
       "size": [17, 16, 22],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 677,
@@ -4736,7 +4714,6 @@
     },
     "medievalbirch/craftsmanship/carpentry/sawmill4": {
       "size": [18, 16, 22],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 735,
@@ -4785,7 +4762,6 @@
     },
     "medievalbirch/craftsmanship/carpentry/sawmill5": {
       "size": [18, 16, 22],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 731,
@@ -5430,7 +5406,6 @@
     },
     "medievalbirch/craftsmanship/luxury/altbaker3": {
       "size": [20, 17, 13],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 531,
@@ -5505,7 +5480,6 @@
     },
     "medievalbirch/craftsmanship/luxury/altbaker4": {
       "size": [20, 17, 13],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 530,
@@ -5623,7 +5597,6 @@
     },
     "medievalbirch/craftsmanship/luxury/altbaker5": {
       "size": [20, 17, 13],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 520,
@@ -5771,7 +5744,6 @@
     },
     "medievalbirch/craftsmanship/luxury/baker2": {
       "size": [13, 22, 17],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 354,
@@ -5808,7 +5780,6 @@
     },
     "medievalbirch/craftsmanship/luxury/baker3": {
       "size": [13, 22, 17],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 793,
@@ -5864,7 +5835,6 @@
     },
     "medievalbirch/craftsmanship/luxury/baker4": {
       "size": [13, 22, 17],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 751,
@@ -6090,7 +6060,6 @@
     },
     "medievalbirch/craftsmanship/luxury/concretemixer4": {
       "size": [13, 15, 11],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 368,
@@ -6165,7 +6134,6 @@
     },
     "medievalbirch/craftsmanship/luxury/concretemixer5": {
       "size": [13, 15, 11],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 368,
@@ -6604,7 +6572,6 @@
     },
     "medievalbirch/craftsmanship/luxury/dyer1": {
       "size": [9, 16, 19],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 145,
@@ -6642,7 +6609,6 @@
     },
     "medievalbirch/craftsmanship/luxury/dyer2": {
       "size": [9, 16, 19],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 136,
@@ -6698,7 +6664,6 @@
     },
     "medievalbirch/craftsmanship/luxury/dyer3": {
       "size": [9, 16, 19],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 115,
@@ -6754,7 +6719,6 @@
     },
     "medievalbirch/craftsmanship/luxury/dyer4": {
       "size": [9, 16, 19],
-      "entities_not_converted": 16,
       "replaced": [
         {
           "count": 110,
@@ -6837,7 +6801,6 @@
     },
     "medievalbirch/craftsmanship/luxury/dyer5": {
       "size": [9, 16, 19],
-      "entities_not_converted": 21,
       "replaced": [
         {
           "count": 125,
@@ -7052,7 +7015,6 @@
     },
     "medievalbirch/craftsmanship/luxury/glassblower3": {
       "size": [19, 11, 15],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 56,
@@ -7127,7 +7089,6 @@
     },
     "medievalbirch/craftsmanship/luxury/glassblower4": {
       "size": [19, 11, 15],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 56,
@@ -7201,7 +7162,6 @@
     },
     "medievalbirch/craftsmanship/luxury/glassblower5": {
       "size": [19, 11, 15],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 57,
@@ -7366,7 +7326,6 @@
     },
     "medievalbirch/craftsmanship/masonry/crusher4": {
       "size": [16, 28, 14],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 691,
@@ -7410,7 +7369,6 @@
     },
     "medievalbirch/craftsmanship/masonry/crusher5": {
       "size": [16, 28, 14],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 664,
@@ -7672,7 +7630,6 @@
     },
     "medievalbirch/craftsmanship/masonry/stonemason3": {
       "size": [16, 17, 20],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 346,
@@ -7741,7 +7698,6 @@
     },
     "medievalbirch/craftsmanship/masonry/stonemason4": {
       "size": [16, 17, 20],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 336,
@@ -7816,7 +7772,6 @@
     },
     "medievalbirch/craftsmanship/masonry/stonemason5": {
       "size": [16, 17, 20],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 328,
@@ -8207,7 +8162,6 @@
     },
     "medievalbirch/craftsmanship/metallurgy/blacksmith3": {
       "size": [20, 15, 11],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 352,
@@ -8282,7 +8236,6 @@
     },
     "medievalbirch/craftsmanship/metallurgy/blacksmith4": {
       "size": [20, 15, 11],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 300,
@@ -8345,7 +8298,6 @@
     },
     "medievalbirch/craftsmanship/metallurgy/blacksmith5": {
       "size": [20, 15, 11],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 300,
@@ -8462,7 +8414,6 @@
     },
     "medievalbirch/craftsmanship/metallurgy/mechanic3": {
       "size": [12, 23, 15],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 351,
@@ -8512,7 +8463,6 @@
     },
     "medievalbirch/craftsmanship/metallurgy/mechanic4": {
       "size": [12, 23, 15],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 66,
@@ -8587,7 +8537,6 @@
     },
     "medievalbirch/craftsmanship/metallurgy/mechanic5": {
       "size": [12, 23, 15],
-      "entities_not_converted": 15,
       "replaced": [
         {
           "count": 105,
@@ -8777,7 +8726,6 @@
     },
     "medievalbirch/craftsmanship/metallurgy/smeltery4": {
       "size": [17, 15, 15],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 357,
@@ -8834,7 +8782,6 @@
     },
     "medievalbirch/craftsmanship/metallurgy/smeltery5": {
       "size": [17, 15, 15],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 364,
@@ -8956,7 +8903,6 @@
     },
     "medievalbirch/craftsmanship/storage/altdeliveryman3": {
       "size": [17, 16, 13],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 226,
@@ -9024,7 +8970,6 @@
     },
     "medievalbirch/craftsmanship/storage/altdeliveryman4": {
       "size": [17, 16, 13],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 226,
@@ -9105,7 +9050,6 @@
     },
     "medievalbirch/craftsmanship/storage/altdeliveryman5": {
       "size": [17, 16, 13],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 224,
@@ -9263,7 +9207,6 @@
     },
     "medievalbirch/craftsmanship/storage/altwarehouse3": {
       "size": [21, 22, 29],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 392,
@@ -9330,7 +9273,6 @@
     },
     "medievalbirch/craftsmanship/storage/altwarehouse4": {
       "size": [21, 22, 29],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 380,
@@ -9424,7 +9366,6 @@
     },
     "medievalbirch/craftsmanship/storage/altwarehouse5": {
       "size": [21, 22, 29],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 380,
@@ -9560,7 +9501,6 @@
     },
     "medievalbirch/craftsmanship/storage/deliveryman3": {
       "size": [13, 18, 9],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 89,
@@ -9636,7 +9576,6 @@
     },
     "medievalbirch/craftsmanship/storage/deliveryman4": {
       "size": [13, 18, 9],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 92,
@@ -9699,7 +9638,6 @@
     },
     "medievalbirch/craftsmanship/storage/deliveryman5": {
       "size": [13, 18, 9],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 97,
@@ -9828,7 +9766,6 @@
     },
     "medievalbirch/craftsmanship/storage/warehouse3": {
       "size": [25, 28, 23],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 482,
@@ -9890,7 +9827,6 @@
     },
     "medievalbirch/craftsmanship/storage/warehouse4": {
       "size": [25, 28, 23],
-      "entities_not_converted": 21,
       "replaced": [
         {
           "count": 498,
@@ -9952,7 +9888,6 @@
     },
     "medievalbirch/craftsmanship/storage/warehouse5": {
       "size": [25, 28, 23],
-      "entities_not_converted": 26,
       "replaced": [
         {
           "count": 515,
@@ -10166,7 +10101,6 @@
     },
     "medievalbirch/decorations/supplies/camp": {
       "size": [11, 10, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 78,
@@ -10250,7 +10184,6 @@
     },
     "medievalbirch/decorations/supplies/supplycamp": {
       "size": [11, 10, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 78,
@@ -10495,7 +10428,6 @@
     },
     "medievalbirch/education/library5": {
       "size": [21, 20, 40],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 1323,
@@ -11561,7 +11493,6 @@
     },
     "medievalbirch/fundamentals/altcook3": {
       "size": [19, 16, 17],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 170,
@@ -11641,7 +11572,6 @@
     },
     "medievalbirch/fundamentals/altcook4": {
       "size": [19, 16, 17],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 197,
@@ -11765,7 +11695,6 @@
     },
     "medievalbirch/fundamentals/altcook5": {
       "size": [19, 16, 17],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 160,
@@ -12043,7 +11972,6 @@
     },
     "medievalbirch/fundamentals/altlumberjack5": {
       "size": [17, 16, 11],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 642,
@@ -12818,7 +12746,6 @@
     },
     "medievalbirch/fundamentals/alttownhall3": {
       "size": [35, 42, 35],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 1590,
@@ -12892,7 +12819,6 @@
     },
     "medievalbirch/fundamentals/alttownhall4": {
       "size": [35, 42, 35],
-      "entities_not_converted": 14,
       "replaced": [
         {
           "count": 1398,
@@ -12967,7 +12893,6 @@
     },
     "medievalbirch/fundamentals/alttownhall5": {
       "size": [35, 42, 35],
-      "entities_not_converted": 24,
       "replaced": [
         {
           "count": 964,
@@ -13127,7 +13052,6 @@
     },
     "medievalbirch/fundamentals/builder3": {
       "size": [11, 20, 14],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 64,
@@ -13196,7 +13120,6 @@
     },
     "medievalbirch/fundamentals/builder4": {
       "size": [11, 20, 14],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 59,
@@ -13259,7 +13182,7 @@
     },
     "medievalbirch/fundamentals/builder5": {
       "size": [11, 20, 14],
-      "entities_not_converted": 8,
+      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 69,
@@ -13493,7 +13416,6 @@
     },
     "medievalbirch/fundamentals/cook4": {
       "size": [25, 22, 25],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 507,
@@ -13574,7 +13496,6 @@
     },
     "medievalbirch/fundamentals/cook5": {
       "size": [25, 22, 25],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 596,
@@ -14435,7 +14356,6 @@
     },
     "medievalbirch/fundamentals/residence4": {
       "size": [14, 19, 15],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 148,
@@ -14511,7 +14431,6 @@
     },
     "medievalbirch/fundamentals/residence5": {
       "size": [14, 19, 15],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 178,
@@ -14622,7 +14541,6 @@
     },
     "medievalbirch/fundamentals/tavern2": {
       "size": [13, 20, 15],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 981,
@@ -14702,7 +14620,6 @@
     },
     "medievalbirch/fundamentals/tavern3": {
       "size": [13, 20, 15],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 567,
@@ -14977,7 +14894,6 @@
     },
     "medievalbirch/fundamentals/townhall5": {
       "size": [15, 29, 22],
-      "entities_not_converted": 9,
       "replaced": [
         {
           "count": 291,
@@ -15336,7 +15252,6 @@
     },
     "medievalbirch/military/altarchery4": {
       "size": [15, 24, 25],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 338,
@@ -15374,7 +15289,6 @@
     },
     "medievalbirch/military/altarchery5": {
       "size": [15, 24, 25],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 332,
@@ -15781,7 +15695,6 @@
     },
     "medievalbirch/military/altcombatacademy3": {
       "size": [13, 17, 25],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 405,
@@ -15831,7 +15744,6 @@
     },
     "medievalbirch/military/altcombatacademy4": {
       "size": [13, 17, 25],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 356,
@@ -15882,7 +15794,6 @@
     },
     "medievalbirch/military/altcombatacademy5": {
       "size": [13, 17, 25],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 318,
@@ -16127,7 +16038,6 @@
     },
     "medievalbirch/military/archery4": {
       "size": [23, 24, 15],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 971,
@@ -16203,7 +16113,6 @@
     },
     "medievalbirch/military/archery5": {
       "size": [23, 24, 15],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 782,
@@ -17114,7 +17023,6 @@
     },
     "medievalbirch/mystic/graveyard4": {
       "size": [21, 17, 21],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 790,
@@ -17145,7 +17053,6 @@
     },
     "medievalbirch/mystic/graveyard5": {
       "size": [21, 17, 21],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 653,
@@ -17302,7 +17209,6 @@
     },
     "medievalbirch/mystic/mysticalsite5": {
       "size": [20, 22, 20],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 876,

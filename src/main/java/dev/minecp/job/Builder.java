@@ -141,6 +141,11 @@ public final class Builder extends Job {
             }
             if (item != NONE) needed.merge(item, 1, Integer::sum);
         }
+        if (order != null) for (BuildOrder.Piece p : order.pieces) {
+            Location at = p.at();
+            if (!at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4) || !at.getChunk().isEntitiesLoaded()) continue; // can't tell: asked for once it is loaded
+            if (!p.done()) for (ItemStack i : p.cost()) needed.merge(i, 1, Integer::sum);
+        }
         return needed;
     }
 
@@ -255,6 +260,8 @@ public final class Builder extends Job {
         if (full) { emptyInventory(w); return; } // on its way to hand in: there before building on
 
         BuildOrder.Step step = order.next(protect);
+        BuildOrder.Piece piece = step == null ? order.nextPiece() : null;
+        if (piece != null) { placePiece(w, piece); return; }
         if (step == null) {
             deliver(); // leftovers back in the chest; what doesn't fit stays carried
             Hut.WorkOrder done = work;
@@ -510,6 +517,41 @@ public final class Builder extends Job {
 
     private static final double XP_PER_BUILDING = 8; // AbstractEntityAIStructure.XP_EACH_BUILDING: each build finished
     private static final int MIN_OPEN_SLOTS = 5; // the mod's: it stops loading materials with this few slots free, for what it digs up
+
+    /**
+     * The mod's SPAWN stage, after every block: a blueprint entity, with what it costs (an item frame and its item, an
+     * armour stand and its gear, a painting...) fetched from the hut chest, or waited for there.
+     */
+    private void placePiece(Colonist w, BuildOrder.Piece piece) {
+        Map<ItemStack, Integer> cost = new java.util.LinkedHashMap<>();
+        for (ItemStack i : piece.cost()) cost.merge(i, 1, Integer::sum);
+        ItemStack lacking = cost.entrySet().stream().filter(e -> carrying(e.getKey()) < e.getValue()).map(Map.Entry::getKey).findFirst().orElse(null);
+        if (lacking != null) {
+            if (!atHut(w)) {
+                w.setStatus("Builder: fetching materials");
+                goToHut(w);
+                return;
+            }
+            cost.forEach((i, n) -> fetch(i::isSimilar, n - carrying(i)));
+            if (carrying(lacking) < cost.get(lacking)) {
+                waiting = true;
+                w.setStatus("Builder: needs materials");
+                note = "Waiting for " + name(lacking) + " in the hut chest.";
+                cooldown = 100;
+            }
+            return;
+        }
+        note = null;
+        waiting = false;
+        w.setStatus("Builder: building");
+        Block at = piece.at().getBlock();
+        if (distance(w, at) > REACH) { w.goBeside(at); return; }
+        cost.forEach((i, n) -> use(i::isSimilar, n));
+        piece.spawn(order.rotation, order.mirror, true);
+        order.skipPiece(); // tried once: one that can't stay (its wall gone) isn't paid for again
+        act(w);
+        cooldown = placeTicks(skill(0));
+    }
 
     /** Takes what the next steps need from the chest, leaving 5 slots free (the mod's MIN_OPEN_SLOTS). */
     private void restock(Inventory chest) {

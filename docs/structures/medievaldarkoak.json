@@ -70,7 +70,6 @@
     },
     "medievaldarkoak/agriculture/horticulture/altfarmer4": {
       "size": [15, 16, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 126,
@@ -107,7 +106,6 @@
     },
     "medievaldarkoak/agriculture/horticulture/altfarmer5": {
       "size": [15, 16, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 125,
@@ -974,7 +972,6 @@
     },
     "medievaldarkoak/agriculture/horticulture/plantation3": {
       "size": [32, 17, 24],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 2228,
@@ -1024,7 +1021,6 @@
     },
     "medievaldarkoak/agriculture/horticulture/plantation4": {
       "size": [32, 17, 24],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 2191,
@@ -1099,7 +1095,6 @@
     },
     "medievaldarkoak/agriculture/horticulture/plantation5": {
       "size": [32, 17, 24],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 2240,
@@ -1809,7 +1804,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/altfisherman3": {
       "size": [17, 22, 20],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 1150,
@@ -1864,7 +1858,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/altfisherman4": {
       "size": [17, 22, 20],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 1087,
@@ -1907,7 +1900,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/altfisherman5": {
       "size": [17, 22, 20],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 1085,
@@ -2060,7 +2052,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/altswineherder3": {
       "size": [18, 17, 16],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 582,
@@ -2146,7 +2137,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/altswineherder4": {
       "size": [18, 17, 16],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 582,
@@ -2238,7 +2228,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/altswineherder5": {
       "size": [18, 17, 16],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 582,
@@ -2757,7 +2746,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/chickenherder3": {
       "size": [16, 17, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 368,
@@ -2795,7 +2783,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/chickenherder4": {
       "size": [16, 17, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 292,
@@ -2846,7 +2833,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/chickenherder5": {
       "size": [16, 17, 18],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 292,
@@ -3224,7 +3210,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/fisherman3": {
       "size": [18, 21, 26],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 652,
@@ -3287,7 +3272,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/fisherman4": {
       "size": [18, 21, 26],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 643,
@@ -3350,7 +3334,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/fisherman5": {
       "size": [18, 21, 26],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 639,
@@ -4085,7 +4068,6 @@
     },
     "medievaldarkoak/agriculture/husbandry/swineherder5": {
       "size": [15, 14, 15],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 165,
@@ -4450,7 +4432,6 @@
     },
     "medievaldarkoak/craftsmanship/carpentry/fletcher3": {
       "size": [11, 17, 13],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 305,
@@ -4506,7 +4487,6 @@
     },
     "medievaldarkoak/craftsmanship/carpentry/fletcher4": {
       "size": [11, 17, 13],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 286,
@@ -4575,7 +4555,6 @@
     },
     "medievaldarkoak/craftsmanship/carpentry/fletcher5": {
       "size": [11, 17, 13],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 286,
@@ -4668,7 +4647,6 @@
     },
     "medievaldarkoak/craftsmanship/carpentry/sawmill3": {
       "size": [17, 16, 22],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 677,
@@ -4718,7 +4696,6 @@
     },
     "medievaldarkoak/craftsmanship/carpentry/sawmill4": {
       "size": [18, 16, 22],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 735,
@@ -4767,7 +4744,6 @@
     },
     "medievaldarkoak/craftsmanship/carpentry/sawmill5": {
       "size": [18, 16, 22],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 731,
@@ -5399,7 +5375,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/altbaker3": {
       "size": [20, 17, 13],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 531,
@@ -5474,7 +5449,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/altbaker4": {
       "size": [20, 17, 13],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 530,
@@ -5579,7 +5553,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/altbaker5": {
       "size": [20, 17, 13],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 520,
@@ -5727,7 +5700,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/baker2": {
       "size": [13, 22, 17],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 354,
@@ -5764,7 +5736,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/baker3": {
       "size": [13, 22, 17],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 793,
@@ -5820,7 +5791,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/baker4": {
       "size": [13, 22, 17],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 751,
@@ -5882,7 +5852,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/baker5": {
       "size": [13, 22, 17],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 718,
@@ -6547,7 +6516,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/dyer1": {
       "size": [9, 16, 19],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 145,
@@ -6585,7 +6553,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/dyer2": {
       "size": [9, 16, 19],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 136,
@@ -6641,7 +6608,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/dyer3": {
       "size": [9, 16, 19],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 115,
@@ -6697,7 +6663,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/dyer4": {
       "size": [9, 16, 19],
-      "entities_not_converted": 16,
       "replaced": [
         {
           "count": 115,
@@ -6767,7 +6732,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/dyer5": {
       "size": [9, 16, 19],
-      "entities_not_converted": 21,
       "replaced": [
         {
           "count": 128,
@@ -6868,7 +6832,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/glassblower3": {
       "size": [19, 11, 15],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 52,
@@ -6943,7 +6906,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/glassblower4": {
       "size": [19, 11, 15],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 56,
@@ -7017,7 +6979,6 @@
     },
     "medievaldarkoak/craftsmanship/luxury/glassblower5": {
       "size": [19, 11, 15],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 57,
@@ -7182,7 +7143,6 @@
     },
     "medievaldarkoak/craftsmanship/masonry/crusher4": {
       "size": [16, 28, 14],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 691,
@@ -7226,7 +7186,6 @@
     },
     "medievaldarkoak/craftsmanship/masonry/crusher5": {
       "size": [16, 28, 14],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 664,
@@ -7488,7 +7447,6 @@
     },
     "medievaldarkoak/craftsmanship/masonry/stonemason3": {
       "size": [16, 17, 20],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 346,
@@ -7557,7 +7515,6 @@
     },
     "medievaldarkoak/craftsmanship/masonry/stonemason4": {
       "size": [16, 17, 20],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 336,
@@ -7632,7 +7589,6 @@
     },
     "medievaldarkoak/craftsmanship/masonry/stonemason5": {
       "size": [16, 17, 20],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 328,
@@ -8023,7 +7979,6 @@
     },
     "medievaldarkoak/craftsmanship/metallurgy/blacksmith3": {
       "size": [20, 15, 11],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 352,
@@ -8098,7 +8053,6 @@
     },
     "medievaldarkoak/craftsmanship/metallurgy/blacksmith4": {
       "size": [20, 15, 11],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 300,
@@ -8161,7 +8115,6 @@
     },
     "medievaldarkoak/craftsmanship/metallurgy/blacksmith5": {
       "size": [20, 15, 11],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 300,
@@ -8284,7 +8237,6 @@
     },
     "medievaldarkoak/craftsmanship/metallurgy/mechanic3": {
       "size": [12, 23, 15],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 351,
@@ -8340,7 +8292,6 @@
     },
     "medievaldarkoak/craftsmanship/metallurgy/mechanic4": {
       "size": [12, 23, 15],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 66,
@@ -8415,7 +8366,6 @@
     },
     "medievaldarkoak/craftsmanship/metallurgy/mechanic5": {
       "size": [12, 23, 15],
-      "entities_not_converted": 15,
       "replaced": [
         {
           "count": 105,
@@ -8605,7 +8555,6 @@
     },
     "medievaldarkoak/craftsmanship/metallurgy/smeltery4": {
       "size": [17, 15, 15],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 357,
@@ -8662,7 +8611,6 @@
     },
     "medievaldarkoak/craftsmanship/metallurgy/smeltery5": {
       "size": [17, 15, 15],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 364,
@@ -8784,7 +8732,6 @@
     },
     "medievaldarkoak/craftsmanship/storage/altdeliveryman3": {
       "size": [17, 16, 13],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 226,
@@ -8852,7 +8799,6 @@
     },
     "medievaldarkoak/craftsmanship/storage/altdeliveryman4": {
       "size": [17, 16, 13],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 226,
@@ -8933,7 +8879,6 @@
     },
     "medievaldarkoak/craftsmanship/storage/altdeliveryman5": {
       "size": [17, 16, 13],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 224,
@@ -9103,7 +9048,6 @@
     },
     "medievaldarkoak/craftsmanship/storage/altwarehouse3": {
       "size": [21, 22, 29],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 392,
@@ -9170,7 +9114,6 @@
     },
     "medievaldarkoak/craftsmanship/storage/altwarehouse4": {
       "size": [21, 22, 29],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 380,
@@ -9237,7 +9180,6 @@
     },
     "medievaldarkoak/craftsmanship/storage/altwarehouse5": {
       "size": [21, 22, 29],
-      "entities_not_converted": 10,
       "replaced": [
         {
           "count": 380,
@@ -9960,7 +9902,6 @@
     },
     "medievaldarkoak/decorations/supplies/camp": {
       "size": [11, 10, 12],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 78,
@@ -9990,7 +9931,6 @@
     },
     "medievaldarkoak/decorations/supplies/ship": {
       "size": [17, 39, 32],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 1423,
@@ -10055,7 +9995,6 @@
     },
     "medievaldarkoak/decorations/supplies/supplyship": {
       "size": [17, 39, 32],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 1423,
@@ -10226,7 +10165,6 @@
     },
     "medievaldarkoak/education/library5": {
       "size": [21, 35, 54],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 1658,
@@ -11811,7 +11749,6 @@
     },
     "medievaldarkoak/fundamentals/altlumberjack5": {
       "size": [17, 16, 11],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 642,
@@ -12449,7 +12386,6 @@
     },
     "medievaldarkoak/fundamentals/alttownhall3": {
       "size": [35, 42, 35],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 3447,
@@ -12559,7 +12495,6 @@
     },
     "medievaldarkoak/fundamentals/alttownhall4": {
       "size": [35, 42, 35],
-      "entities_not_converted": 20,
       "replaced": [
         {
           "count": 3364,
@@ -12700,7 +12635,6 @@
     },
     "medievaldarkoak/fundamentals/alttownhall5": {
       "size": [35, 42, 35],
-      "entities_not_converted": 31,
       "replaced": [
         {
           "count": 3238,
@@ -12935,7 +12869,6 @@
     },
     "medievaldarkoak/fundamentals/builder3": {
       "size": [11, 20, 14],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 64,
@@ -13004,7 +12937,6 @@
     },
     "medievaldarkoak/fundamentals/builder4": {
       "size": [11, 20, 14],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 59,
@@ -13067,7 +12999,6 @@
     },
     "medievaldarkoak/fundamentals/builder5": {
       "size": [11, 20, 14],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 84,
@@ -13129,7 +13060,6 @@
     },
     "medievaldarkoak/fundamentals/cook2": {
       "size": [25, 22, 25],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 1397,
@@ -13185,7 +13115,6 @@
     },
     "medievaldarkoak/fundamentals/cook3": {
       "size": [25, 22, 25],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 1416,
@@ -13271,7 +13200,6 @@
     },
     "medievaldarkoak/fundamentals/cook4": {
       "size": [25, 22, 25],
-      "entities_not_converted": 7,
       "replaced": [
         {
           "count": 1416,
@@ -13357,7 +13285,6 @@
     },
     "medievaldarkoak/fundamentals/cook5": {
       "size": [25, 22, 25],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 1416,
@@ -14340,7 +14267,6 @@
     },
     "medievaldarkoak/fundamentals/residence5": {
       "size": [14, 19, 15],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 273,
@@ -14482,7 +14408,6 @@
     },
     "medievaldarkoak/fundamentals/tavern2": {
       "size": [13, 20, 15],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 981,
@@ -14562,7 +14487,6 @@
     },
     "medievaldarkoak/fundamentals/tavern3": {
       "size": [13, 20, 15],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 567,
@@ -14715,7 +14639,6 @@
     },
     "medievaldarkoak/fundamentals/townhall3": {
       "size": [15, 29, 22],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 446,
@@ -14777,7 +14700,6 @@
     },
     "medievaldarkoak/fundamentals/townhall4": {
       "size": [15, 29, 22],
-      "entities_not_converted": 8,
       "replaced": [
         {
           "count": 447,
@@ -14845,7 +14767,6 @@
     },
     "medievaldarkoak/fundamentals/townhall5": {
       "size": [15, 29, 22],
-      "entities_not_converted": 11,
       "replaced": [
         {
           "count": 258,
@@ -15192,7 +15113,6 @@
     },
     "medievaldarkoak/military/altarchery4": {
       "size": [15, 24, 25],
-      "entities_not_converted": 3,
       "replaced": [
         {
           "count": 338,
@@ -15230,7 +15150,6 @@
     },
     "medievaldarkoak/military/altarchery5": {
       "size": [15, 24, 25],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 332,
@@ -15641,7 +15560,6 @@
     },
     "medievaldarkoak/military/altcombatacademy3": {
       "size": [13, 17, 25],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 405,
@@ -15691,7 +15609,6 @@
     },
     "medievaldarkoak/military/altcombatacademy4": {
       "size": [13, 17, 25],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 356,
@@ -15742,7 +15659,6 @@
     },
     "medievaldarkoak/military/altcombatacademy5": {
       "size": [13, 17, 25],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 318,
@@ -15987,7 +15903,6 @@
     },
     "medievaldarkoak/military/archery4": {
       "size": [23, 24, 15],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 971,
@@ -16063,7 +15978,6 @@
     },
     "medievaldarkoak/military/archery5": {
       "size": [23, 24, 15],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 782,
@@ -16463,7 +16377,6 @@
     },
     "medievaldarkoak/military/combatacademy3": {
       "size": [18, 19, 14],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 1070,
@@ -16513,7 +16426,6 @@
     },
     "medievaldarkoak/military/combatacademy4": {
       "size": [18, 19, 14],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 776,
@@ -16587,7 +16499,6 @@
     },
     "medievaldarkoak/military/combatacademy5": {
       "size": [18, 19, 14],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 598,
@@ -17095,7 +17006,6 @@
     },
     "medievaldarkoak/mystic/graveyard4": {
       "size": [21, 17, 21],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 790,
@@ -17126,7 +17036,6 @@
     },
     "medievaldarkoak/mystic/graveyard5": {
       "size": [21, 17, 21],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 653,
@@ -17243,7 +17152,6 @@
     },
     "medievaldarkoak/mystic/mysticalsite4": {
       "size": [20, 22, 20],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 768,
@@ -17268,7 +17176,6 @@
     },
     "medievaldarkoak/mystic/mysticalsite5": {
       "size": [20, 22, 20],
-      "entities_not_converted": 12,
       "replaced": [
         {
           "count": 768,

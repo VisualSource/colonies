@@ -10447,7 +10447,7 @@
     },
     "original/decorations/housing/bayou2": {
       "size": [32, 21, 32],
-      "entities_not_converted": 5,
+      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 1836,
@@ -10477,7 +10477,7 @@
     },
     "original/decorations/housing/bayou3": {
       "size": [32, 21, 32],
-      "entities_not_converted": 8,
+      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 1803,
@@ -10651,7 +10651,6 @@
     },
     "original/decorations/housing/fancykeep2": {
       "size": [33, 33, 32],
-      "entities_not_converted": 2,
       "replaced": [
         {
           "count": 3769,
@@ -10744,7 +10743,6 @@
     },
     "original/decorations/housing/fancykeep3": {
       "size": [33, 33, 32],
-      "entities_not_converted": 16,
       "replaced": [
         {
           "count": 3673,
@@ -10849,7 +10847,6 @@
     },
     "original/decorations/housing/playermansion": {
       "size": [25, 17, 17],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 840,
@@ -11469,7 +11466,6 @@
     },
     "original/decorations/statues/pedastal_gold": {
       "size": [7, 3, 8],
-      "entities_not_converted": 14,
       "replaced": [
         {
           "count": 18,
@@ -11481,7 +11477,6 @@
     },
     "original/decorations/statues/pedastal_iron": {
       "size": [7, 3, 8],
-      "entities_not_converted": 14,
       "replaced": [
         {
           "count": 18,
@@ -11493,7 +11488,6 @@
     },
     "original/decorations/statues/pedastal_oak": {
       "size": [7, 3, 8],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 18,
@@ -12889,7 +12883,6 @@
     },
     "original/fundamentals/alternativeresidence3": {
       "size": [8, 22, 17],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 257,
@@ -12946,7 +12939,6 @@
     },
     "original/fundamentals/alternativeresidence4": {
       "size": [8, 22, 17],
-      "entities_not_converted": 5,
       "replaced": [
         {
           "count": 257,
@@ -13035,7 +13027,6 @@
     },
     "original/fundamentals/alternativeresidence5": {
       "size": [8, 22, 17],
-      "entities_not_converted": 6,
       "replaced": [
         {
           "count": 257,
@@ -16330,7 +16321,6 @@
     },
     "original/infrastructure/parks/icerink": {
       "size": [27, 13, 33],
-      "entities_not_converted": 1,
       "replaced": [
         {
           "count": 72,
@@ -23039,7 +23029,6 @@
     },
     "original/decorations/supplies/nethership": {
       "size": [32, 25, 16],
-      "entities_not_converted": 4,
       "replaced": [
         {
           "count": 1325,

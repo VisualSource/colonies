@@ -57,6 +57,7 @@ public final class ServerTests extends MineCP {
             new Test("save and load give the same colony", ColonyTests::saveRoundTrip),
             new Test("protection: who may open a chest on colony land", ColonyTests::protection),
             new Test("builder builds its hut", ColonyTests::builderBuildsHut),
+            new Test("blueprint entities: pasted, and placed by the builder", dev.minecp.build.PieceTests::pieces),
             new Test("assistant hammer places a builder's block", dev.minecp.build.HammerTests::placesForBuilder));
 
     /** Game ticks a second while testing: as fast as the server can go, so waits in game time pass quickly. */
