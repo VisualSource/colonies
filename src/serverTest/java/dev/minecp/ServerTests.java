@@ -43,6 +43,7 @@ public final class ServerTests extends MineCP {
             new Test("military: a hurt citizen calls the guards", dev.minecp.job.MilitaryTests::callForHelp),
             new Test("military: hostile mobs hunt citizens", dev.minecp.job.MilitaryTests::huntCitizens),
             new Test("raids: raiders fight as the mod's", RaidTests::fight),
+            new Test("raids: norse shieldmaidens are frostbites that fight as the mod's", RaidTests::norseFight),
             new Test("raids: raiders crossing a colony make it hide", RaidTests::passThrough),
             new Test("advancements load from the data pack", ColonyTests::advancements),
             new Test("citizens: food by house level and variety", dev.minecp.citizen.CitizenTests::food),

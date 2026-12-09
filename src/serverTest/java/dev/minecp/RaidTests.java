@@ -91,12 +91,21 @@ final class RaidTests {
      * beside its target strikes it.
      */
     static void fight(Ctx t) {
+        fight(t, "barbarian_raid", org.bukkit.entity.Zombie.class);
+    }
+
+    /** The Norse shieldmaiden is a frostbite (26.4) that fights as the other raiders: its ice balls are gone. */
+    static void norseFight(Ctx t) {
+        fight(t, "norsemen_raid", org.bukkit.entity.Frostbite.class);
+    }
+
+    private static void fight(Ctx t, String type, Class<? extends org.bukkit.entity.Mob> kind) {
         Colony c = t.found(UUID.randomUUID());
         org.bukkit.entity.Villager v = t.sync(() -> {
             c.townHall().level = 1; // raids come from built huts
-            String why = c.raids.start(5, "barbarian_raid");
+            String why = c.raids.start(5, type);
             check(why == null, "a raid started: " + why);
-            org.bukkit.entity.Mob m = melee(t, c);
+            org.bukkit.entity.Mob m = t.world.getEntitiesByClass(kind).stream().filter(c.raids::isRaider).findFirst().orElseThrow();
             for (var goal : org.bukkit.Bukkit.getMobGoals().getAllGoals(m)) {
                 String k = goal.getKey().getNamespacedKey().getKey();
                 check(!k.contains("attack") || k.contains("hurt_by"), "no vanilla attack goal left: " + k);

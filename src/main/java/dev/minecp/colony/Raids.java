@@ -112,7 +112,7 @@ public final class Raids {
             PIRATE_SETS[1][0], 5, PIRATE_SETS[1][2], 5, PIRATE_SETS[1][3], 5, PIRATE_SETS[1][1], 5, SCIMITAR, 25, TOME, 30};
 
     /**
-     * The mod's cultures. Ours: vanilla mobs stand in for its raider models (zombies, husks and drowned for melee,
+     * The mod's cultures. Ours: vanilla mobs stand in for its raider models (zombies, frostbites, husks and drowned for melee,
      * skeletons, bogged and strays for archers), with plain armor; the armor is for looks (its own points don't count)
      * and the raider's armor is the mod's number. Drops are the mod's loot tables, with vanilla items for its own and the
      * Enchanter's ancient tome; the Norse chief rolls twice, as in the mod. Drowned pirates have no archers (as the mod's).
@@ -134,7 +134,7 @@ public final class Raids {
                 new Spec(Bogged.class, Material.BOW, null, set("LEATHER", 1), 1, D1, 0, new Object[]{100, Material.BOW, 15, TOME, 5}),
                 new Spec(Bogged.class, Material.BOW, null, set("LEATHER", 4), 1.5, d -> 4 * d, 1, new Object[]{190, Material.BOW, 80, TOME, 30})),
         NORSEMEN("Norsemen", "norsemen_raid",
-                new Spec(Zombie.class, Material.STONE_AXE, Material.SHIELD, set("IRON", 2), 1 / 1.25, d -> 15, 0, // the shieldmaiden
+                new Spec(org.bukkit.entity.Frostbite.class, Material.STONE_AXE, Material.SHIELD, set("IRON", 2), 1 / 1.25, d -> 15, 0, // the shieldmaiden: a frostbite, melee like the mod's (no ice balls)
                         new Object[]{95, Material.SHIELD, 10, TOME, 5}),
                 new Spec(Stray.class, Material.BOW, null, set("CHAINMAIL", 1), 1 / 1.25, D1, 0, new Object[]{95, Material.BOW, 10, TOME, 5}),
                 new Spec(Zombie.class, Material.STONE_AXE, null, set("IRON", 4), 1, d -> 2 * d + 15, 1,
@@ -886,6 +886,11 @@ public final class Raids {
         goals.removeGoal(r, VanillaGoal.RANGED_BOW_ATTACK);
         goals.removeGoal(r, VanillaGoal.NEAREST_ATTACKABLE);
         if (r instanceof Zombie z) { goals.removeGoal(z, VanillaGoal.ZOMBIE_ATTACK); goals.removeGoal(z, VanillaGoal.ZOMBIE_ATTACK_TURTLE_EGG); }
+        if (r instanceof org.bukkit.entity.Frostbite f) { // its ice balls and its own melee: the shieldmaiden fights as the others do
+            goals.removeGoal(f, VanillaGoal.RANGED_ZOMBIE_RANGED_ATTACK);
+            goals.removeGoal(f, VanillaGoal.ZOMBIE_RANGED_ZOMBIE_MELEE_ATTACK);
+            goals.removeGoal(f, VanillaGoal.RANGED_ATTACK);
+        }
         if (r instanceof Drowned dr) { goals.removeGoal(dr, VanillaGoal.DROWNED_ATTACK); goals.removeGoal(dr, VanillaGoal.DROWNED_TRIDENT_ATTACK); }
         return raider;
     }
