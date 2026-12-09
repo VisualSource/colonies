@@ -20,8 +20,6 @@ Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, 
 |---|---|---|
 | Colony event log (the last 100 builds, births, deaths...) and the statistics page | `eventhooks`, `WindowInfoPage`, `WindowStatsPage` | M |
 | Custom ranks | `PermissionsMessage.AddRank` | M |
-| Warehouse: sort (level 3 up), storage upgrades (up to 3), courier assignment by hand | `SortBuildingMessage`, `UpgradeWarehouseMessage`, `CourierAssignmentModule` | M |
-| Couriers: pickup priority per hut and "pick up now"; several deliveries a trip; tasks by priority and age | `getPickUpPriority`, `ForcePickupMessage`, `JobDeliveryman.getCurrentTask` | M |
 | Blueprint entities (item frames, armour stands, paintings) are built | `AbstractEntityAIStructure` SPAWN stage | M |
 | The builder's frame stage before solids: only 102 of the mod's 9515 blueprints have frame tags; needs the converter to carry the `hframe`/`vframe` tags, rebuilt packs, and a frame iterator | `BUILD_FRAME`, `BlueprintFrameIterator` | M |
 | Colony team colour on name tags; a name style per colony | `TeamColonyColorChangeMessage`, `ColonyNameStyleMessage` | S, M |

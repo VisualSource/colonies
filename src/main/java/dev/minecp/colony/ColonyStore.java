@@ -37,6 +37,7 @@ public final class ColonyStore {
         s.set("maps", List.of(colony.mapIds[0], colony.mapIds[1]));
         colony.flag.save(s.createSection("flag"));
         s.set("day", colony.day);
+        s.set("warehouse-couriers", colony.warehouseCouriers.stream().map(colony.huts::indexOf).toList());
         s.set("founded", colony.founded);
         if (!colony.raidable) s.set("raidable", false);
         colony.permissions.save(s.createSection("permissions"));
@@ -70,6 +71,8 @@ public final class ColonyStore {
             h.settings.forEach((k, v) -> hs.set("settings." + k, v));
             if (h.post != null) h.post.save(hs.createSection("post"));
             if (h.dugOut) hs.set("dug-out", true);
+            if (h.storageUpgrades > 0) hs.set("storage-upgrades", h.storageUpgrades);
+            if (!h.addedRacks.isEmpty()) hs.set("added-racks", h.addedRacks.stream().map(ColonyStore::spot).toList());
             if (h.type == Hut.Type.FIELD) {
                 if (h.seed != null) hs.set("seed", h.seed.name());
                 hs.set("extent", java.util.Arrays.stream(h.extent).boxed().toList());
@@ -233,6 +236,8 @@ public final class ColonyStore {
             h.stage = hs.getInt("stage");
             h.workedDay = hs.getInt("worked-day", -1);
             h.dugOut = hs.getBoolean("dug-out");
+            h.storageUpgrades = hs.getInt("storage-upgrades"); // none before 1.4.0
+            for (String p : hs.getStringList("added-racks")) if (spotAt(p) instanceof org.bukkit.block.Block b) h.addedRacks.add(b);
             huts.add(h);
         }
         Location center = s.isConfigurationSection("center") ? getLocation(s, "center")
@@ -257,6 +262,7 @@ public final class ColonyStore {
         for (int i = 0; i < Math.min(maps.size(), colony.mapIds.length); i++) colony.mapIds[i] = maps.get(i);
         if (s.isConfigurationSection("flag")) colony.flag.load(s.getConfigurationSection("flag"));
         colony.day = s.getInt("day");
+        for (int i : s.getIntegerList("warehouse-couriers")) { Hut h = colony.hutByIndex(i); if (h != null) colony.warehouseCouriers.add(h); }
         colony.founded = s.getLong("founded");
         colony.raidable = s.getBoolean("raidable", true);
         if (s.isConfigurationSection("permissions")) colony.permissions.load(s.getConfigurationSection("permissions"));
@@ -330,6 +336,8 @@ public final class ColonyStore {
         colony.assignHomes();
         colony.assignJobs();
         colony.reindexWorkers(); // the jobs' workers are read after the citizens
+        if (!s.contains("warehouse-couriers")) // none before 1.4.0: every courier with a worker keeps working from the warehouse
+            for (Job j : colony.jobs) if (j instanceof dev.minecp.job.Courier && j.worker != null) colony.warehouseCouriers.add(j.hut);
         long last = s.getLong("last-online"); // absent before 1.4.0: no catch-up the first time
         if (last > 0) for (var j : colony.jobs)
             if (j instanceof dev.minecp.job.Researcher r && colony.worker(r) instanceof dev.minecp.citizen.Colonist w && r.offline(System.currentTimeMillis() - last, w))

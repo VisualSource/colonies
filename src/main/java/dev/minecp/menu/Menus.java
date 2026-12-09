@@ -102,9 +102,14 @@ public final class Menus {
                     var slots = wh.slots();
                     body.add(text(Component.text(wh.containers().size() + " chests, " + slots.used() + " of " + slots.total() + " slots used.",
                             slots.used() >= slots.total() ? NamedTextColor.RED : NamedTextColor.WHITE)));
+                    if (h.storageUpgrades > 0) body.add(text(Component.text("Storage upgrades: " + h.storageUpgrades + " of " + Warehouse.MAX_UPGRADES
+                            + ". Racks you place inside the warehouse count, up to " + wh.racksAllowed() + " (" + wh.racksCounted() + " now).", NamedTextColor.GRAY)));
                 }
                 long couriers = c.jobs.stream().filter(j -> j instanceof Courier && c.worker(j) != null).count();
-                body.add(text(Component.text("Couriers: " + couriers + (couriers == 0 ? " (build a Courier's Hut)" : ""))));
+                body.add(text(Component.text("Couriers: " + couriers + (couriers == 0 ? " (build a Courier's Hut)" : "")
+                        + (wh != null && wh.hut == h ? ", " + wh.couriersWorking() + " of " + wh.maxCouriers() + " working from here" : ""))));
+                if (h.level >= 1 && h.level < Warehouse.SORT_LEVEL)
+                    body.add(text(Component.text("Sorting its chests comes at level " + Warehouse.SORT_LEVEL + ".", NamedTextColor.GRAY)));
             }
             case BARRACKS -> {
                 var towers = c.towers(h);
@@ -225,6 +230,36 @@ public final class Menus {
                         nw.expedition().stream().map(Menus::text).toList(), List.of(), List.of(button("Back", player, c, h, q -> hut(q, c, h))), 1)));
         }
         if (job instanceof PostBox pb) buttons.add(button("Order items", p, c, h, Action.MANAGE_HUTS, player -> order(player, c, h, pb)));
+        if (job != null && Settings.has(h.type, Settings.PICKUP_PRIORITY) && h.level > 0) // the mod's "Request Pickup Now"
+            buttons.add(button("Request pickup now", p, c, h, Action.MANAGE_HUTS, player -> player.sendMessage(Courier.pickupNow(job)
+                    ? Component.text("A courier will come along and do a pickup shortly!")
+                    : Component.text("Unable to comply, pickup already in progress!", NamedTextColor.RED))));
+        Warehouse store = c.warehouse();
+        if (store != null && store.hut == h) {
+            buttons.add(button("Couriers (" + store.couriersWorking() + " of " + store.maxCouriers() + ")",
+                    p, c, h, player -> couriers(player, c, h)));
+            if (h.level >= h.type.maxLevel() && h.storageUpgrades < Warehouse.MAX_UPGRADES) // the mod's storage upgrade
+                buttons.add(button("Storage upgrade (" + h.storageUpgrades + " of " + Warehouse.MAX_UPGRADES + "): 1 emerald block", p, c, h, Action.MANAGE_HUTS, player -> {
+                    if (h.storageUpgrades >= Warehouse.MAX_UPGRADES || h.level < h.type.maxLevel()) return;
+                    if (player.getGameMode() != org.bukkit.GameMode.CREATIVE) {
+                        if (!player.getInventory().containsAtLeast(new ItemStack(Material.EMERALD_BLOCK), 1)) {
+                            player.sendMessage(Component.text("It takes an emerald block.", NamedTextColor.RED));
+                            return;
+                        }
+                        player.getInventory().removeItem(new ItemStack(Material.EMERALD_BLOCK));
+                    }
+                    h.storageUpgrades++;
+                    plugin.save(c);
+                    player.sendMessage(Component.text("Storage upgraded: the warehouse now takes " + store.racksAllowed()
+                            + " racks you place inside it (" + store.racksCounted() + " counted so far)."));
+                    hut(player, c, h);
+                }));
+            if (h.level >= Warehouse.SORT_LEVEL) buttons.add(button("Sort", p, c, h, Action.MANAGE_HUTS, player -> { // the mod's SortBuildingMessage
+                if (c.warehouse() == null || c.warehouse().hut != h || h.level < Warehouse.SORT_LEVEL) return;
+                c.warehouse().sort();
+                player.sendMessage(Component.text("Warehouse stock sorted!"));
+            }));
+        }
         if (job != null && job.keepsStock() && (job.mostStocked() > 0 || !job.stock.isEmpty()))
             buttons.add(button("Minimum stock (" + job.stock.size() + " of " + job.mostStocked() + ")", p, c, h, player -> stock(player, c, h, job)));
         if (job instanceof Crafter cr && h.level > 0 && cr.taught) { // the Smeltery, Crusher and Concrete Mixer know their own recipes
@@ -383,7 +418,7 @@ public final class Menus {
                 modes.add(SingleOptionDialogInput.OptionEntry.create(m.name(), Component.text(m.label), m == h.hiring));
             inputs.add(DialogInput.singleOption("hiring", Component.text(home ? "Who lives here" : "Who works here"), modes).width(250).build());
             body.add(text(Component.text("Automatic: the colony " + (home ? "moves the homeless in" : "hires") + ". Manual: you choose, with the "
-                    + (home ? "Move in / Move out" : "Hire / Fire") + " buttons. Default follows the Town Hall" + (home ? ". Locked: nobody moves in or out, not even babies." : "."), NamedTextColor.GRAY)));
+                    + (home ? "Move in / Move out" : h.type == Hut.Type.WAREHOUSE ? "Add / Remove (Couriers page)" : "Hire / Fire") + " buttons. Default follows the Town Hall" + (home ? ". Locked: nobody moves in or out, not even babies." : "."), NamedTextColor.GRAY)));
         }
         for (Settings.Setting s : Settings.of(h.type)) switch (s.kind()) {
             case BOOL -> inputs.add(DialogInput.bool(s.key(), Component.text(s.label())).initial(h.on(s.key())).build());
@@ -562,6 +597,39 @@ public final class Menus {
     /** Manual housing: citizens living elsewhere or nowhere, the homeless first. */
     private static List<Visitors.Visitor> guests(Colony c, Hut tavern) {
         return c.visitors.list.stream().filter(v -> v.tavern == tavern).toList();
+    }
+
+    /**
+     * The warehouse's couriers (the mod's CourierAssignmentModule window): which Courier's Huts work from it, at most
+     * {@link Warehouse#COURIERS_PER_LEVEL} a level; the rest wait. Players add and remove them (MANAGE_HUTS); with the warehouse filling itself (its hiring
+     * mode), free couriers also join on their own.
+     */
+    private void couriers(Player p, Colony c, Hut h) {
+        Warehouse wh = c.warehouse();
+        if (wh == null || wh.hut != h) { hut(p, c, h); return; }
+        int max = wh.maxCouriers();
+        List<DialogBody> body = new ArrayList<>();
+        body.add(text(Component.text("Couriers working from here: " + wh.couriersWorking() + " of " + max + " (" + Warehouse.COURIERS_PER_LEVEL + " a level). "
+                + (c.fillsItself(h) ? "Free couriers join on their own (hiring mode in Settings)." : "Only those added here work (hiring mode: manual)."), NamedTextColor.GRAY)));
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Job j : c.jobs) {
+            if (!(j instanceof Courier)) continue;
+            Colonist w = c.worker(j);
+            String who = (w == null ? "nobody yet" : w.name) + " (" + j.hut.title() + ")";
+            int at = c.warehouseCouriers.indexOf(j.hut);
+            if (at >= 0) buttons.add(button("Remove " + who + (wh.takesCourier(j.hut) ? "" : " — waiting"), p, c, h, Action.MANAGE_HUTS, player -> {
+                c.warehouseCouriers.remove(j.hut);
+                plugin.save(c);
+                couriers(player, c, h);
+            }));
+            else if (wh.couriersWorking() < max) buttons.add(button("Add " + who, p, c, h, Action.MANAGE_HUTS, player -> {
+                if (!c.warehouseCouriers.contains(j.hut) && wh.couriersWorking() < max && c.huts.contains(j.hut)) c.warehouseCouriers.add(j.hut);
+                plugin.save(c);
+                couriers(player, c, h);
+            }));
+        }
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Couriers", body, List.of(), buttons, 1);
     }
 
     /** A tavern's residents, and moving them in and out when players choose (as a house's menu does). */

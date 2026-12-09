@@ -17,7 +17,7 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Server internals (Mojang names via paperweight-userdev), for what the API can't do. The only other use is
- * {@code dev.minecp.ChestNames#send} (a block entity update with just a chest's name). Raids use keepActive, druids hurtByMobWithin, the Alchemist brewsFrom, the Smeltery drops, the Builder reshape. Re-check all against each new
+ * {@code dev.minecp.ChestNames#send} (a block entity update with just a chest's name). Raids use keepActive, druids hurtByMobWithin, the warehouse sort creativeOrder, the Alchemist brewsFrom, the Smeltery drops, the Builder reshape. Re-check all against each new
  * Minecraft/Paper release.
  */
 public final class Nms {
@@ -100,5 +100,29 @@ public final class Nms {
     /** Ends vanilla sleep and frees the bed. */
     static void wake(LivingEntity e) {
         ((CraftLivingEntity) e).getHandle().stopSleeping();
+    }
+
+    private static java.util.Map<org.bukkit.Material, Integer> tabs; // built once: the creative tabs don't change while the server runs
+
+    /**
+     * Where an item comes in the creative menu, for the warehouse's sort (the mod's creative tab key, then its item id):
+     * its first category tab's place times 100000 plus its item registry id; items in no tab after all of those. The
+     * API's creative category is a placeholder on servers (always building blocks), so vanilla's tabs are read here.
+     */
+    public static int creativeOrder(org.bukkit.Material m) {
+        if (tabs == null) {
+            var server = net.minecraft.server.MinecraftServer.getServer();
+            net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(server.getWorldData().enabledFeatures(), false, server.registryAccess());
+            java.util.Map<org.bukkit.Material, Integer> found = new java.util.EnumMap<>(org.bukkit.Material.class);
+            int t = 0;
+            for (var tab : net.minecraft.world.item.CreativeModeTabs.tabs()) {
+                if (tab.getType() != net.minecraft.world.item.CreativeModeTab.Type.CATEGORY) continue;
+                for (var item : tab.getDisplayItems()) found.putIfAbsent(org.bukkit.craftbukkit.inventory.CraftItemType.minecraftToBukkit(item.getItem()), t);
+                t++;
+            }
+            tabs = found;
+        }
+        var item = org.bukkit.craftbukkit.inventory.CraftItemType.bukkitToMinecraft(m);
+        return tabs.getOrDefault(m, Integer.MAX_VALUE / 100000 - 1) * 100000 + net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(item);
     }
 }

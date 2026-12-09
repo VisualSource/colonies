@@ -66,6 +66,10 @@ public final class Settings {
     // the mod's lumberjack "defoliate", the use-shears setting of its builder, lumberjack and miner, the builder's work order mode
     public static final String DEFOLIATE = "defoliate", USE_SHEARS = "use_shears", WORK_MODE = "work_mode", MANUAL = "manual";
     static final String HIRE_TRAINEE = "hire_trainee", MUSIC = "music";
+    /** Every worker hut's pickup priority (the mod's AbstractBuildingContainer: 0 never, 1 to 10, 5 by default). */
+    public static final String PICKUP_PRIORITY = "pickup_priority";
+    public static final int DEFAULT_PICKUP = 5;
+    private static final Setting PICKUP = number(PICKUP_PRIORITY, "Pickup priority (0: never; 1 lowest, 10 highest)", DEFAULT_PICKUP, 0, 10);
     public static final String GUARD_TASK = "guard_task", PATROL_MODE = "patrol_mode", FOLLOW_MODE = "follow_mode", RETREAT = "retreat";
     /** The miner's max depth default, which means "no limit but the hut level's" (the mod's). */
     public static final int NO_MAX_DEPTH = -100;
@@ -121,7 +125,8 @@ public final class Settings {
     public static List<Setting> of(Hut.Type t) {
         return OF.computeIfAbsent(t, type -> {
             List<Setting> own = own(type);
-            return RECIPE_HUTS.contains(type) ? Stream.concat(own.stream(), Stream.of(RECIPE)).toList() : own;
+            if (RECIPE_HUTS.contains(type)) own = Stream.concat(own.stream(), Stream.of(RECIPE)).toList();
+            return type.worker != null && type != Hut.Type.COURIER ? Stream.concat(own.stream(), Stream.of(PICKUP)).toList() : own; // couriers' huts aren't picked up from
         });
     }
 
@@ -187,7 +192,7 @@ public final class Settings {
 
     /** Whether a hut of this type has a hiring mode: worker huts, and homes for their residents. */
     public static boolean hires(Hut.Type t) {
-        return t.worker != null || t.isHome();
+        return t.worker != null || t.isHome() || t == Hut.Type.WAREHOUSE; // the warehouse: which couriers work from it (the mod's CourierAssignmentModule)
     }
 
     /** Whether a hut of this type has this setting. */

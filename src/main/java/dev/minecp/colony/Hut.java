@@ -534,6 +534,8 @@ public final class Hut {
     public int stage;            // what the farmer does here next: till, plant, harvest (Farmer.Kind order)
     public int workedDay = -1;   // colony day the farmer last worked it (one action a day, as in the mod)
     public Hut barracks;         // a barracks tower's barracks; saved
+    public int storageUpgrades;  // the warehouse's (Warehouse.MAX_UPGRADES); saved
+    public final java.util.List<org.bukkit.block.Block> addedRacks = new java.util.ArrayList<>(); // racks players placed in the warehouse with its upgrades; saved
     public final GuardPost post; // a guard hut's, else null
 
     Hut(Type type, Block block, int level) {

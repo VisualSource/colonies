@@ -41,6 +41,10 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | diseases load from the data pack | The original pack's three diseases are read, not the plugin's fallback |
 | crafting: minimum stock on a hut | A builder's hut keeps 5 items at level 1, asks for a stack at a time, keeps them from couriers, saves them; the Cook's Hut has none |
 | crafting: the restaurant menu | An empty menu asks for no food; a menu item is asked for, with its raw food, and kept; food off the menu isn't; the menu is saved |
+| couriers: which task comes first, several deliveries a trip | Of two huts with surplus the higher pickup priority comes first; "Request pickup now" on an open pickup is refused but makes it due today, so it comes first; with none open it is taken once; a courier with adaptability 10 takes both of a postbox's deliveries on one trip |
+| couriers: the warehouse's list, saved and converted | With manual hiring no courier joins on its own; a Courier's Hut on the list with no worker takes no place; the list survives a save and load, and a save without it puts the couriers with a worker on it |
+| warehouse: sort | Cobblestone and bread in the warehouse chest come out merged into full stacks, building blocks before food |
+| warehouse: storage upgrades let placed racks count | A level 5 warehouse, racks placed by the colony's owner (the real place event): without upgrades one inside isn't storage, and counts once an upgrade is bought; one upgrade allows a row of 9 for each blueprint rack as racks of 27, no more; one outside isn't the warehouse's; upgrades and added racks survive a save and load |
 | crafting: recipe improvement | Oak stairs take one plank fewer each time; an iron block and the dyer's recipes never improve; it is saved |
 | found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |

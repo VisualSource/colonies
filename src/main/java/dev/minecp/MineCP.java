@@ -348,7 +348,19 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
     @EventHandler(ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
         if (e instanceof dev.minecp.build.Placement.Asked) return; // the build tool asking; it does the placing itself
-        if (Rack.is(e.getItemInHand())) { Rack.tag(e.getBlockPlaced()); return; } // item data doesn't carry over to the block
+        if (Rack.is(e.getItemInHand())) { // item data doesn't carry over to the block
+            Rack.tag(e.getBlockPlaced());
+            Colony c = claims.colonyAt(e.getBlockPlaced().getLocation()); // colony land (colonyAt finds hut blocks only)
+            dev.minecp.logistics.Warehouse wh = c == null ? null : c.warehouse();
+            Boolean added = wh == null ? null : wh.addRack(e.getBlockPlaced());
+            if (added == null) return;
+            save(c);
+            if (!added) e.getPlayer().sendMessage(Component.text("This rack isn't warehouse storage yet: each storage upgrade (1 emerald block, in the Warehouse menu at level 5) "
+                    + "makes room for more, and racks already placed count as soon as there is room.", NamedTextColor.YELLOW));
+            else if (wh.hut.addedRacks.contains(e.getBlockPlaced()))
+                e.getPlayer().sendMessage(Component.text("Rack added to the warehouse's storage (" + wh.racksCounted() + " of " + wh.racksAllowed() + ")."));
+            return;
+        }
         Hut.Type type = items.hutType(e.getItemInHand());
         if (type == null) return;
         Player p = e.getPlayer();

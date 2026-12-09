@@ -25,6 +25,68 @@ public final class Warehouse {
         this.colony = colony;
     }
 
+    public static final int COURIERS_PER_LEVEL = 2; // the mod's CourierAssignmentModule
+    public static final int MAX_UPGRADES = 3; // the mod's MAX_STORAGE_UPGRADE: 1 emerald block each, at the warehouse's top level
+    private static final int RACK_SLOTS = 27, ROW = 9; // a rack's slots; what each upgrade adds to every rack in the mod
+
+    /**
+     * How many racks players may add inside the building: the mod's storage upgrades give every rack of the building
+     * a row of 9 slots more, which vanilla chests can't do, so each upgrade allows that much room as racks of 27 instead.
+     */
+    public int racksAllowed() {
+        int built = (int) hut.placed().stream().filter(dev.minecp.build.BuildOrder.Step::rack).count();
+        return hut.storageUpgrades * ((built * ROW + RACK_SLOTS - 1) / RACK_SLOTS);
+    }
+
+    /**
+     * A player placed a rack inside the building, not on one of the blueprint's spots: it goes on the list, and counts
+     * while it is among the first {@link #racksAllowed} there (so racks placed before an upgrade count after it).
+     * @return whether it counts now; null when it isn't the warehouse's (outside the building).
+     */
+    public Boolean addRack(Block b) {
+        if (!colony.inBuilding(hut, b)) return null;
+        if (hut.placed().stream().anyMatch(s -> s.rack() && s.block().equals(b))) return true; // a blueprint rack put back
+        hut.addedRacks.removeIf(r -> !Rack.is(r) || !colony.inBuilding(hut, r) || r.equals(b));
+        hut.addedRacks.add(b);
+        return hut.addedRacks.size() <= racksAllowed();
+    }
+
+    /** The racks players placed that count now: still racks, inside the building, the first {@link #racksAllowed}. */
+    public List<Block> addedRacks() {
+        return hut.addedRacks.stream().filter(r -> Rack.is(r) && colony.inBuilding(hut, r)).limit(racksAllowed()).toList();
+    }
+
+    public int racksCounted() {
+        return addedRacks().size();
+    }
+
+    /** How many couriers work from it. */
+    public int maxCouriers() {
+        return hut.level * COURIERS_PER_LEVEL;
+    }
+
+    /** Couriers on its list with a worker, up to its number: those working from here. */
+    public int couriersWorking() {
+        return (int) Math.min(maxCouriers(), colony.warehouseCouriers.stream().filter(this::staffed).count());
+    }
+
+    /**
+     * Whether this Courier's Hut works from here, putting it on the list first while there is room and the warehouse
+     * fills itself (its hiring mode; the mod's CourierAssignmentModule). Gone huts leave the list; a hut on it with no
+     * worker yet takes no place. Past the warehouse's number (after a downgrade) it waits.
+     */
+    public boolean takesCourier(Hut courier) {
+        List<Hut> list = colony.warehouseCouriers;
+        list.removeIf(h -> !colony.huts.contains(h) || !(colony.jobAt(h) instanceof dev.minecp.job.Courier));
+        if (!list.contains(courier) && couriersWorking() < maxCouriers() && colony.fillsItself(hut)) list.add(courier);
+        int at = list.indexOf(courier);
+        return at >= 0 && list.subList(0, at).stream().filter(this::staffed).count() < maxCouriers();
+    }
+
+    private boolean staffed(Hut h) {
+        return colony.jobAt(h) instanceof dev.minecp.job.Job j && j.worker != null;
+    }
+
     /** The storage blocks, the hut chest first, then the racks inside its building (Colony.racks, as every hut's). */
     public List<Block> containers() {
         List<Block> found = new ArrayList<>();
@@ -173,6 +235,72 @@ public final class Warehouse {
                     + (hut.level < Hut.MAX_LEVEL ? "Upgrade it, or make room in its racks." : "Make room in its racks."));
         }
         return left;
+    }
+
+    public static final int SORT_LEVEL = 3; // the mod's DEFAULT_REQUIRED_SORT_LEVEL
+
+    /**
+     * The mod's sort (SortingUtils): its chests' items merged into full stacks, grouped by creative tab and ordered by
+     * item, then by damage. A group starts at the next chest when what is left still fits there (the mod's rule: when
+     * the jump wastes no more than its chests are emptied on average, or the rest would fill under a quarter).
+     * Nothing is lost: should something not fit (it can't), it goes back in where there is room, else drops at the hut.
+     */
+    public void sort() {
+        List<Inventory> invs = inventories();
+        java.util.Map<ItemStack, Integer> amounts = new java.util.LinkedHashMap<>();
+        int total = 0;
+        for (Inventory inv : invs) {
+            total += inv.getSize();
+            for (ItemStack i : inv.getContents()) if (i != null && !i.isEmpty()) amounts.merge(i.asOne(), i.getAmount(), Integer::sum);
+        }
+        List<java.util.Map.Entry<ItemStack, Integer>> order = new ArrayList<>(amounts.entrySet());
+        order.sort(java.util.Comparator.comparingInt((java.util.Map.Entry<ItemStack, Integer> e) -> dev.minecp.citizen.Nms.creativeOrder(e.getKey().getType()))
+                .thenComparingInt(e -> e.getKey().getItemMeta() instanceof org.bukkit.inventory.meta.Damageable d ? d.getDamage() : 0));
+        int required = 0;
+        java.util.Map<Integer, Integer> perTab = new java.util.HashMap<>();
+        for (var e : order) {
+            int n = stacks(e);
+            required += n;
+            perTab.merge(tab(e.getKey()), n, Integer::sum);
+        }
+        ItemStack[][] layout = new ItemStack[invs.size()][];
+        for (int i = 0; i < invs.size(); i++) layout[i] = new ItemStack[invs.get(i).getSize()];
+        List<ItemStack> over = new ArrayList<>();
+        int slot = 0, all = required;
+        for (var e : order) {
+            int left = e.getValue(), max = e.getKey().getMaxStackSize(), end = 0;
+            while (left > 0) {
+                int n = Math.min(left, max);
+                left -= n;
+                if (slot >= total) { over.add(e.getKey().asQuantity(n)); continue; }
+                int at = slot++, inv = 0;
+                while (at >= layout[inv].length) at -= layout[inv++].length;
+                layout[inv][at] = e.getKey().asQuantity(n);
+                end = slot - at + layout[inv].length - 1; // the slot after this chest's last
+                required--;
+            }
+            int tab = tab(e.getKey());
+            if (perTab.merge(tab, -stacks(e), Integer::sum) <= 0 && required > 0 && total - end >= required) {
+                double usage = (double) total / (all - required), jump = (double) (total - end) / required;
+                if (jump <= usage || jump > 4) slot = Math.max(slot, end);
+            }
+        }
+        for (int i = 0; i < invs.size(); i++) invs.get(i).setContents(layout[i]);
+        for (ItemStack i : store(over)) hut.block.getWorld().dropItemNaturally(hut.block.getLocation().add(0.5, 1, 0.5), i);
+    }
+
+    private static int stacks(java.util.Map.Entry<ItemStack, Integer> e) {
+        return stacks(e.getKey(), e.getValue());
+    }
+
+    /** How many stacks this many of an item fill. */
+    public static int stacks(ItemStack kind, int count) {
+        return (count + kind.getMaxStackSize() - 1) / kind.getMaxStackSize();
+    }
+
+    /** Its creative tab's place (the mod's creative tab key), which groups items for the sort. */
+    private static int tab(ItemStack i) {
+        return dev.minecp.citizen.Nms.creativeOrder(i.getType()) / 100000;
     }
 
     /** Slots used and in all, for the menu. */

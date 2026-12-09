@@ -51,6 +51,11 @@ public final class Requests {
         public Crafter crafter;   // set while CRAFTING
         public int crafterShare;  // what the crafter still owes: what the warehouse couldn't send when it took the request
         public int inTransit;     // what couriers are carrying to the hut for it now
+        /** For couriers' choice (the mod's delivery priority, 13, aged up to 14 each time a newer task goes first). */
+        public static final int DELIVERY_PRIORITY = 13; // the mod's DEFAULT_DELIVERY_PRIORITY
+        public int priority = DELIVERY_PRIORITY;
+        /** When it was first asked for (server tick): older tasks go first. Not saved. */
+        public int since;
 
         Request(Job job, Job.Want want) {
             this.job = job;
@@ -125,7 +130,7 @@ public final class Requests {
             for (Job.Want w : j.requests()) {
                 if (w.amount() <= 0) continue;
                 Request r = old.remove(new Key(j, w.label()));
-                if (r == null) restore(r = new Request(j, w));
+                if (r == null) { restore(r = new Request(j, w)); r.since = org.bukkit.Bukkit.getCurrentTick(); }
                 r.want = w;
                 r.inTransit = 0;
                 for (Job o : colony.jobs) if (o instanceof Courier c) r.inTransit += c.carrying(j, r.test());

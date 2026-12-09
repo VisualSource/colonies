@@ -34,6 +34,10 @@ public abstract class Job {
     public String note; // why the worker is stuck, in full for the hut menu (the name tag stays short)
     public String rest; // the note when it is only done for now (rest()): shown in the hut menu, not raised as a problem
     int cooldown; // ticks until the worker acts again
+    // Its pickup (the mod's Pickup request), for couriers: none of it saved
+    /** A player asked for a pickup now (the mod's ForcePickupMessage): top priority, until a courier has been. */
+    boolean pickupNow;
+    int pickupSince = -1, pickupAging, pickupDay = Integer.MAX_VALUE; // first seen with surplus (server tick), priority aged, colony day it is due
 
     /** A citizen's inventory slots: the mod's 27, more with research. */
     int slots() {

@@ -171,6 +171,8 @@ public final class Colony {
     private static final int CHILD_SHARE = 2000, CHILD_MIN = 4000, CHILD_MAX = 70_000, GROW_CHANCE = 70;
     int childPool; // saved
     public int day; // colony days passed (saved)
+    /** The Courier's Huts whose couriers work from the warehouse, in the order they joined (the mod's CourierAssignmentModule); saved. */
+    public final List<Hut> warehouseCouriers = new ArrayList<>();
     public final Health health = new Health(this);
     public final Sickness sickness = new Sickness(this);
 
@@ -336,12 +338,21 @@ public final class Colony {
     /**
      * The storage racks of a hut's building: where its blueprint has one at its level now (the mod registers each as
      * its builder places it), that are still racks; one a player adds elsewhere doesn't count, as in the mod. So an
-     * upgrade's racks count once it is built. The warehouse's too.
+     * upgrade's racks count once it is built. The warehouse's too, and the racks players added with its storage
+     * upgrades while they stay racks inside the building.
      */
     public List<Block> racks(Hut h) {
         List<Block> out = new ArrayList<>();
         for (BuildOrder.Step s : h.placed()) if (s.rack() && Rack.is(s.block())) out.add(s.block());
+        Warehouse wh = warehouse();
+        if (wh != null && wh.hut == h) for (Block b : wh.addedRacks()) if (!out.contains(b)) out.add(b);
         return out;
+    }
+
+    /** Whether a block is inside the hut's building as built (its blueprint's box). */
+    public boolean inBuilding(Hut h, Block b) {
+        int[] box = footprint(h);
+        return box != null && b.getX() >= box[0] && b.getX() < box[1] && b.getZ() >= box[2] && b.getZ() < box[3] && b.getY() >= box[4] && b.getY() < box[5];
     }
 
     /** The beds (their heads) of a hut's building: where its blueprint has them (the mod's BedHandlingModule registers them as built), still beds. */
