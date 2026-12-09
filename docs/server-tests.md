@@ -23,6 +23,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 |---|---|
 | nms: drops, reshape, brewsFrom, drive, sleep and wake | Every call in `citizen/Nms.java` |
 | route: a sign link's way search, off the main thread | Route.connects, on another thread over chunk copies: a way over open ground, none into a closed stone box, and one through a gap in it |
+| nether: a mob's loot with no one's kill | The nether worker's spoils roll a zombified piglin's loot table through Paper's LootContext keys, and it drops rotten flesh |
 | rails: a citizen rides a minecart | With the Rails research, a citizen walking 30 blocks of rails rides a cart, faster than walking, and leaves no cart behind |
 | riding: a cavalry horse takes the gate, not the door | A citizen on a horse rides past a wall through its double fence gate, not the door straight ahead, stays mounted and never teleports |
 | guard: a cavalry shield stops arrows and blasts | With Shield Usage and a shield, an arrow and a blast do a cavalry guard no harm and cost it hunger; a blow still hurts |

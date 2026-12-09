@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "dev.minecp"
-version = "1.3.0"
+version = "1.4.0"
 
 repositories {
     mavenCentral()
@@ -15,7 +15,7 @@ repositories {
 }
 
 dependencies {
-    paperweight.paperDevBundle("26.4.build.52-alpha") // matches the server build; includes the API. Alpha: move to 26.4.build.<n>-stable once Paper publishes one
+    paperweight.paperDevBundle("26.4.build.57-alpha") // matches the server build; includes the API. Alpha: move to 26.4.build.<n>-stable once Paper publishes one
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

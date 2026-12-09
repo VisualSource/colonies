@@ -502,9 +502,19 @@ public final class NetherWorker extends Crafter {
     /** What the monster drops to it: no player's kill, so no blaze rods (as the mod). */
     private Collection<ItemStack> spoils(NetherTrip.Foe foe, Colonist w) {
         Mob mob = mob(foe, w);
-        var table = mob.getLootTable();
         Location at = w.location();
-        return table == null ? List.of() : table.populateLoot(ThreadLocalRandom.current(), new LootContext.Builder(at).lootedEntity(mob).luck(effective(skill(0))).build());
+        return loot(mob, at, effective(skill(0)));
+    }
+
+    /** A mob's loot as if it died at {@code at} by no one's hand (the mod's nether trip). */
+    static Collection<ItemStack> loot(Mob mob, Location at, float luck) {
+        var table = mob.getLootTable();
+        if (table == null) return List.of();
+        return table.populateLoot(LootContext.builder(at.getWorld()).withRandom(ThreadLocalRandom.current())
+                .with(io.papermc.paper.loot.LootContextKeys.ORIGIN, at)
+                .with(io.papermc.paper.loot.LootContextKeys.THIS_ENTITY, mob)
+                .with(io.papermc.paper.loot.LootContextKeys.DAMAGE_SOURCE, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build()) // an entity's loot table needs one: nobody's kill
+                .luck(luck).build());
     }
 
     /** As the mod's miners, quarriers and nether miners: no harm from fire with Hot Boots. */
