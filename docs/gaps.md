@@ -14,13 +14,6 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 
 Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, citizens, colony and player systems), each reading the mod's buildings, jobs, AIs, modules and config against `parity.md` and our code. The 2026-12-04 "none left" was wrong: `parity.md` still listed several of these as "No ...".
 
-### Gathering
-
-| Gap | Mod | Size |
-|---|---|---|
-| Miner levels: pick the level to work, move up a level when one is worked out, repair a level | `MinerLevelManagementModule`, `EntityAIStructureMiner.searchANodeToMine` | M |
-| Farmer fields: automatic or manual assignment and a fields list (as the plantation's); a field needs a seed to be assigned | `BuildingFarmer.FarmerFieldsModule` | M |
-
 ### Crafting
 
 | Gap | Mod | Size |

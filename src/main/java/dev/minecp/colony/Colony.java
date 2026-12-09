@@ -745,17 +745,34 @@ public final class Colony {
         reindexWorkers();
     }
 
-    /** The fields a farmer works: farmers, oldest hut first, each take the oldest fields left, one per hut level. */
+    /** The colony's farm fields, oldest first. */
+    public List<Hut> fields() {
+        return huts.stream().filter(h -> h.type == Hut.Type.FIELD).toList();
+    }
+
+    /** This farmer's share of fieldClaims(). */
     public List<Hut> fieldsOf(Job farmer) {
-        List<Hut> fields = huts.stream().filter(h -> h.type == Hut.Type.FIELD).toList();
-        int taken = 0;
-        for (Job j : jobs) {
-            if (!(j instanceof Farmer)) continue;
-            int n = Math.min(j.hut.level, fields.size() - taken);
-            if (j == farmer) return fields.subList(taken, taken + n);
-            taken += n;
-        }
-        return List.of();
+        return fieldClaims().getOrDefault(farmer, List.of());
+    }
+
+    /**
+     * Every farmer's fields (the mod's FarmerFieldsModule), one per hut level: farmers in manual mode first take those
+     * assigned to them, then the rest claim free fields with a crop chosen (the mod's canAssignExtensionOverride), oldest first.
+     */
+    private Map<Job, List<Hut>> fieldClaims() {
+        List<Hut> fields = fields();
+        Set<Hut> taken = new HashSet<>();
+        Map<Job, List<Hut>> out = new HashMap<>();
+        for (boolean manualPass : new boolean[]{true, false})
+            for (Job j : jobs) if (j instanceof Farmer f && f.manual() == manualPass) {
+                List<Hut> mine = new ArrayList<>();
+                for (Hut h : fields) {
+                    if (mine.size() >= j.hut.level) break;
+                    if (!taken.contains(h) && (manualPass ? f.assigned(h) : h.seed != null)) { mine.add(h); taken.add(h); }
+                }
+                out.put(j, mine);
+            }
+        return out;
     }
 
     /** The farmer job working this field, or null if no farmer has room for it. */
@@ -861,6 +878,7 @@ public final class Colony {
             tower.block.setType(Material.AIR);
         }
         for (Colonist c : colonists) if (c.home == hut) c.home = null;
+        if (hut.type == Hut.Type.FIELD) for (Job j : jobs) if (j instanceof Farmer f && f.assigned(hut)) f.toggle(hut); // a field later placed there isn't assigned
         if (hut.type == Hut.Type.TAVERN) visitors.tavernRemoved(hut);
         removeTape(hut);
         if (hut == townHall()) hallSettings.putAll(hut.settings); // they are the colony's: the next town hall takes them

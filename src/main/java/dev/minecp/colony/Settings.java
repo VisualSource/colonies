@@ -147,7 +147,8 @@ public final class Settings {
                     bool(DEFOLIATE, "Clear each tree's leaves too (else they fall on their own)", false),
                     bool(USE_SHEARS, "Use shears on leaves (else a hoe; shorn leaves drop themselves, no saplings)", false));
             case PLANTATION -> List.of(words(WORK_MODE, "Fields it works (manual: only those assigned in its Fields list)", "automatic", MANUAL));
-            case FARMER -> List.of(bool(FERTILIZE, "Ask for compost or bone meal to fertilize crops"));
+            case FARMER -> List.of(bool(FERTILIZE, "Ask for compost or bone meal to fertilize crops"),
+                    words(WORK_MODE, "Fields it works (manual: only those assigned in its Fields list)", "automatic", MANUAL));
             case COMPOSTER -> List.of(bool(MAKE_DIRT, "Make dirt instead of compost", false),
                     number(MIN_STOCK, "How many of each thing to compost the warehouse keeps back", 16, 0, 1000)); // ours: the top
             case TAVERN -> List.of(bool(MUSIC, "Music when a player comes in at night (two visitors or more sitting)"));

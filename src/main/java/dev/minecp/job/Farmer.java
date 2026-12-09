@@ -2,7 +2,9 @@ package dev.minecp.job;
 
 import dev.minecp.citizen.Colonist;
 import dev.minecp.colony.Colony;
+import dev.minecp.colony.ColonyStore;
 import dev.minecp.colony.Hut;
+import dev.minecp.colony.Settings;
 import dev.minecp.research.Effects;
 
 import net.kyori.adventure.text.Component;
@@ -12,10 +14,12 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -200,12 +204,51 @@ public final class Farmer extends Crafter {
         return seeds;
     }
 
+    private final Set<String> assigned = new LinkedHashSet<>(); // fields players assigned to it in manual mode (their spots); saved
+
+    /** Whether players assign its fields (the mod's assignFieldManually), rather than it claiming free ones on its own. */
+    public boolean manual() {
+        return Settings.MANUAL.equals(hut.setting(Settings.WORK_MODE));
+    }
+
+    /** Whether {@code field} is assigned to it. */
+    public boolean assigned(Hut field) {
+        return assigned.contains(ColonyStore.spot(field.block));
+    }
+
+    /** Why {@code field} can't be assigned to it, or null (the mod's canAssignExtension and its field list warnings). */
+    public String assignProblem(Hut field) {
+        Job other = colony.farmerOf(field);
+        if (other != null && other != this) return "worked by another farmer";
+        if (field.seed == null) return "no crop chosen";
+        if (colony.fieldsOf(this).size() >= hut.level) return "no room for more fields";
+        return null;
+    }
+
+    /** Assigns {@code field} to it, or frees it if it was. */
+    public void toggle(Hut field) {
+        if (!assigned.remove(ColonyStore.spot(field.block))) assigned.add(ColonyStore.spot(field.block));
+    }
+
+    @Override
+    public void save(ConfigurationSection s, Colony c) {
+        super.save(s, c);
+        s.set("assigned", List.copyOf(assigned));
+    }
+
+    @Override
+    public void load(ConfigurationSection s, Colony c) {
+        super.load(s, c);
+        assigned.addAll(s.getStringList("assigned"));
+    }
+
     @Override
     public List<Component> info(Colony c) {
         if (hut.level == 0) return List.of(Component.text("The farmer starts once level 1 is built.", NamedTextColor.GRAY));
         List<Component> lines = new java.util.ArrayList<>();
-        lines.add(Component.text("Works " + c.fieldsOf(this).size() + " of up to " + hut.level + " fields (one per level). Seeds to plant go in this chest.",
-                NamedTextColor.GRAY));
+        lines.add(Component.text("Works " + c.fieldsOf(this).size() + " of up to " + hut.level + " fields (one per level)"
+                + (manual() ? ": manual, only those assigned in its Fields list." : ": it takes free fields with a crop chosen on its own (manual in its Settings: you choose in its Fields list).")
+                + " Seeds to plant go in this chest.", NamedTextColor.GRAY));
         lines.addAll(super.info(c)); // what it crafts
         return lines;
     }
@@ -237,7 +280,8 @@ public final class Farmer extends Crafter {
         List<Hut> fields = colony.fieldsOf(this);
         if (fields.size() == Hut.MAX_LEVEL) colony.milestones.maxFields(); // the mod: as many fields as the hut's top level
         if (fields.isEmpty()) {
-            idle(w, "No field to work: place a Field near the hut (one per hut level).", 100, hut.block);
+            idle(w, manual() ? "No field to work: assign fields in its Fields list." : colony.fields().stream().anyMatch(f -> f.seed == null && colony.farmerOf(f) == null)
+                    ? "No field to work: choose a crop in the field's menu." : "No field to work: place a Field near the hut (one per hut level).", 100, hut.block);
             return;
         }
 

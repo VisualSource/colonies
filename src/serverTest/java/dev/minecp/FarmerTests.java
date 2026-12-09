@@ -55,4 +55,42 @@ final class FarmerTests {
                     w.ifPresent(j -> { var col = c.worker(j); if (col != null && org.bukkit.Bukkit.getCurrentTick() % 200 < 10) t.plugin.getLogger().info("farmer: " + col.status()); });
                 });
     }
+
+    /**
+     * Who works which field (the mod's FarmerFieldsModule): an automatic farmer takes free fields with a crop chosen, one
+     * per hut level; one in manual mode only those assigned to it, and takes them first.
+     */
+    static void fieldClaims(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.sync(() -> {
+            Hut farm = t.place(c, Hut.Type.FARMER, 10, 0);
+            farm.level = 2;
+            Hut potatoes = t.place(c, Hut.Type.FIELD, 10, 10), bare = t.place(c, Hut.Type.FIELD, 20, 10), wheat = t.place(c, Hut.Type.FIELD, 30, 10);
+            potatoes.seed = Material.POTATO;
+            wheat.seed = Material.WHEAT_SEEDS;
+            var farmer = (dev.minecp.job.Farmer) c.jobAt(farm);
+            check(c.fieldsOf(farmer).equals(List.of(potatoes, wheat)), "automatic: the fields with a crop, got " + c.fieldsOf(farmer));
+            check(c.farmerOf(bare) == null, "a field with no crop is free");
+
+            farm.set(dev.minecp.colony.Settings.WORK_MODE, dev.minecp.colony.Settings.MANUAL);
+            check(c.fieldsOf(farmer).isEmpty(), "manual: nothing assigned yet");
+            check("no crop chosen".equals(farmer.assignProblem(bare)), "a field with no crop can't be assigned, got " + farmer.assignProblem(bare));
+            check(farmer.assignProblem(wheat) == null, "the wheat field can be assigned");
+            farmer.toggle(wheat);
+            check(c.fieldsOf(farmer).equals(List.of(wheat)), "manual: the assigned field, got " + c.fieldsOf(farmer));
+
+            Hut other = t.place(c, Hut.Type.FARMER, 40, 0);
+            other.level = 2;
+            var second = c.jobAt(other);
+            check(c.fieldsOf(second).equals(List.of(potatoes)), "an automatic farmer takes what the manual one left, got " + c.fieldsOf(second));
+            check("worked by another farmer".equals(farmer.assignProblem(potatoes)), "a field another farmer works can't be assigned");
+            farmer.toggle(wheat);
+            check(c.fieldsOf(second).equals(List.of(potatoes, wheat)), "freed, it goes back to the automatic farmer, got " + c.fieldsOf(second));
+
+            farmer.toggle(potatoes);
+            c.removeHut(potatoes);
+            check(!farmer.assigned(potatoes), "a removed field is no longer assigned");
+            return null;
+        });
+    }
 }

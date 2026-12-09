@@ -282,6 +282,9 @@ public final class Menus {
             buttons.add(button("Settings", p, c, h, player -> settings(player, c, h)));
         if (h.type == Hut.Type.BUILDER) buttons.add(button("Work orders (" + (c.workOrders.size() + c.decorations.size()) + ")", p, c, h, player -> workOrders(player, c, h)));
         if (h.type == Hut.Type.PLANTATION && h.level > 0) buttons.add(button("Fields (" + c.plantFields.size() + ")", p, c, h, player -> plantFields(player, c, h)));
+        if (h.type == Hut.Type.FARMER && h.level > 0) buttons.add(button("Fields (" + c.fields().size() + ")", p, c, h, player -> farmFields(player, c, h)));
+        if (h.type == Hut.Type.MINER && h.level > 0 && c.jobAt(h) instanceof dev.minecp.job.Miner m)
+            buttons.add(button("Levels (" + m.levelInfo().size() + ")", p, c, h, player -> minerLevels(player, c, h)));
         if (h.type == Hut.Type.GATE_HOUSE && h.level > 0) buttons.add(button("Travel", p, c, h, player -> travel(player, c, h)));
         if (h.type == Hut.Type.TOWN_HALL) {
             buttons.add(button("Alliances", p, c, h, player -> connections.alliances(player, c, h)));
@@ -709,6 +712,71 @@ public final class Menus {
         Dialogs.show(p, "Plantation fields", body, List.of(), buttons, 1);
     }
 
+    /**
+     * The colony's farm fields (the mod's farmer fields window): who works each, and in manual mode Assign and Free
+     * buttons (MANAGE_HUTS), with the mod's reasons a field can't be assigned.
+     */
+    void farmFields(Player p, Colony c, Hut h) {
+        if (!(c.jobAt(h) instanceof Farmer self)) return;
+        boolean manual = self.manual();
+        List<DialogBody> body = new ArrayList<>();
+        List<ActionButton> buttons = new ArrayList<>();
+        body.add(text(Component.text(manual ? "Manual: it works the fields assigned here, one per hut level."
+                : "Automatic: it takes free fields with a crop chosen on its own, one per hut level (switch to manual in its Settings to choose).", NamedTextColor.GRAY)));
+        List<Hut> fields = c.fields();
+        for (Hut f : fields) {
+            Block b = f.block;
+            String what = (f.seed == null ? "Field" : dev.minecp.job.Job.name(Farmer.produce(f.seed)) + " field") + " at " + b.getX() + " " + b.getY() + " " + b.getZ();
+            Job by = c.farmerOf(f);
+            boolean mine = self.assigned(f);
+            String problem = mine ? null : self.assignProblem(f);
+            String note = by == self ? " (worked here)" : by != null ? " (worked by the Farmer's Hut at " + by.hut.block.getX() + " " + by.hut.block.getY() + " " + by.hut.block.getZ() + ")"
+                    : mine ? " (assigned here, but it has no room for it)" : problem != null && (manual || f.seed == null) ? " (" + problem + ")" : "";
+            body.add(text(Component.text(what + note, by == self ? NamedTextColor.GREEN : by != null ? NamedTextColor.GRAY : NamedTextColor.WHITE)));
+            if (manual && (mine || problem == null)) buttons.add(button((mine ? "Free " : "Assign ") + what, p, c, h, Action.MANAGE_HUTS, player -> {
+                if (self.assigned(f) || self.assignProblem(f) == null) self.toggle(f);
+                plugin.save(c);
+                farmFields(player, c, h);
+            }));
+        }
+        if (fields.isEmpty()) body.add(text(Component.text("No fields yet: place a Field and choose its crop.", NamedTextColor.GRAY)));
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Farm fields", body, List.of(), buttons, 1);
+    }
+
+    /**
+     * A Miner's Hut's mine levels (the mod's miner levels window): each level's height and tunnels dug, which one it
+     * works, and Work here and Repair buttons (MANAGE_HUTS).
+     */
+    void minerLevels(Player p, Colony c, Hut h) {
+        if (!(c.jobAt(h) instanceof dev.minecp.job.Miner m)) return;
+        List<DialogBody> body = new ArrayList<>();
+        List<ActionButton> buttons = new ArrayList<>();
+        body.add(text(Component.text("It tunnels on one level at a time: a new level when it is built, and the one above when a level has no tunnels left to dig. "
+                + "Repair rebuilds a level's structure around the shaft before its other work.", NamedTextColor.GRAY)));
+        List<dev.minecp.job.Miner.LevelInfo> levels = m.levelInfo();
+        for (int i = 0; i < levels.size(); i++) {
+            var l = levels.get(i);
+            int index = i;
+            String name = "level " + (i + 1);
+            body.add(text(Component.text("Level " + (i + 1) + ": y " + l.y() + ", " + l.dug() + " tunnels" + (l.current() ? " (working here)" : "")
+                    + (l.repairing() ? " (repair waiting)" : ""), l.current() ? NamedTextColor.GREEN : NamedTextColor.WHITE)));
+            if (!l.current()) buttons.add(button("Work " + name, p, c, h, Action.MANAGE_HUTS, player -> {
+                m.setLevel(index);
+                plugin.save(c);
+                minerLevels(player, c, h);
+            }));
+            if (!l.repairing()) buttons.add(button("Repair " + name, p, c, h, Action.MANAGE_HUTS, player -> {
+                m.repairLevel(index);
+                plugin.save(c);
+                minerLevels(player, c, h);
+            }));
+        }
+        if (levels.isEmpty()) body.add(text(Component.text("No mine levels yet: the miner builds one every 6 blocks down its shaft.", NamedTextColor.GRAY)));
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Mine levels", body, List.of(), buttons, 1);
+    }
+
     /** The colony's default style (the mod's town hall setting): every installed style, one button each. */
     void styles(Player p, Colony c, Hut townHall) {
         List<ActionButton> buttons = new ArrayList<>();
@@ -732,7 +800,8 @@ public final class Menus {
         Job farmer = c.farmerOf(h);
         Colonist worker = farmer == null ? null : c.worker(farmer);
         body.add(text(farmer == null
-                ? Component.text("No farmer has room for this field: a Farmer's Hut works one field per level.", NamedTextColor.YELLOW)
+                ? Component.text(h.seed == null ? "No farmer works this field: choose a crop first." : "No farmer has room for this field: a Farmer's Hut works one field per level, "
+                        + "and one in manual mode only those assigned in its Fields list.", NamedTextColor.YELLOW)
                 : Component.text("Worked by " + (worker == null ? "nobody yet (no free citizen)" : worker.name) + ".")));
         int[] plots = Farmer.plots(h);
         body.add(text(Component.text(plots[0] + " of " + plots[1] + " plots can be farmed (grass, dirt or farmland with room above, up to 5 blocks above or below this block's level).",

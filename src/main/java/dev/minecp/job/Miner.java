@@ -23,7 +23,9 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BlockVector;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -107,6 +109,8 @@ public final class Miner extends Job {
 
     final List<Level> levels = new ArrayList<>(); // saved
     int levelTarget = Integer.MIN_VALUE;          // the shaft builds the next level once it digs below this (saved)
+    private int chosenLevel = -1;                 // the level it tunnels on (index; -1 or past the end: the deepest), chosen in its menu; saved
+    private final Deque<Integer> repairs = new ArrayDeque<>(); // depths of levels to rebuild, oldest first; saved
     private Block ladder;        // top of the hut's ladder column
     private BlockFace facing;    // from the wall the ladder hangs on toward the shaft
     BuildOrder order;            // a level or node being dug and built
@@ -220,7 +224,7 @@ public final class Miner extends Job {
         return List.of(
                 Component.text(d == null ? "Digs a shaft down from the ladder in the hut, then tunnels."
                         : "Shaft down to y " + d.shaft() + "; this hut level allows y " + d.limit() + ". Mine levels: " + levels.size()
-                        + (d.shaft() < d.limit() ? ". Tunnelling on the deepest level." : ". Digging the shaft.")
+                        + (d.shaft() < d.limit() ? (levels.isEmpty() ? "." : ". Tunnelling on level " + (currentLevel() + 1) + " (choose in Levels).") : ". Digging the shaft.")
                         + " Upgrade the hut to go deeper.", NamedTextColor.GRAY),
                 Component.text("Needs a pickaxe and a shovel, cobblestone and ladders for the shaft, and for the tunnel supports: "
                         + "oak planks, logs, wood, slabs, stairs and fences, torches, plus a fence gate and a sign for each mine level.",
@@ -267,6 +271,7 @@ public final class Miner extends Job {
         w.setStatus("Miner: working");
         if (repairLadder(w)) return;
         if (order != null) { workOrder(w); return; }
+        if (!repairs.isEmpty()) { startLevel(repairs.poll()); return; } // the mod's miner takes its queued level orders first
         int last = lastLadder();
         if (last < w.location().getWorld().getMinHeight() + SHAFT_BASE_DEPTH) colony.milestones.deepMine();
         if (levelTarget == Integer.MIN_VALUE) levelTarget = last - 1 - 4; // the mod: the first level 4 below where the shaft starts
@@ -381,13 +386,60 @@ public final class Miner extends Job {
         return next;
     }
 
-    /** Digs the next open node of the deepest level: the oldest open one, or a random one (randomNode). */
+    /** The index of the level it tunnels on. */
+    int currentLevel() {
+        return chosenLevel < 0 || chosenLevel >= levels.size() ? levels.size() - 1 : chosenLevel;
+    }
+
+    /** The level it tunnels on, moved up past levels with no open tunnels left (the mod's searchANodeToMine, a level each pass). */
+    Level workLevel() {
+        int at = currentLevel();
+        while (at > 0 && levels.get(at).nodes.values().stream().noneMatch(Miner::open)) setLevel(--at);
+        return levels.get(at);
+    }
+
+    private static boolean open(Node n) {
+        return !n.done && n.style.file != null;
+    }
+
+    /** The mod's MinerSetLevelMessage: tunnel on this level from its next node on. */
+    public void setLevel(int index) {
+        if (index < 0 || index >= levels.size()) return;
+        chosenLevel = index;
+        lastNode = null; // the mod's setCurrentLevel forgets the old node
+    }
+
+    /** The mod's MinerRepairLevelMessage: rebuilds the level's structure around the shaft before other work. */
+    public void repairLevel(int index) {
+        if (index < 0 || index >= levels.size()) return;
+        int depth = levels.get(index).depth;
+        if (!repairs.contains(depth)) repairs.add(depth);
+    }
+
+    /** For its Levels menu: each level's depth and the tunnels dug on it. */
+    public record LevelInfo(int y, long dug, boolean current, boolean repairing) {}
+
+    public List<LevelInfo> levelInfo() {
+        List<LevelInfo> out = new ArrayList<>();
+        int at = currentLevel();
+        for (int i = 0; i < levels.size(); i++) {
+            Level l = levels.get(i);
+            out.add(new LevelInfo(l.depth + 1, l.nodes.values().stream().filter(n -> n.done && n.style.file != null).count(), i == at,
+                    repairs.contains(l.depth) || order != null && orderNode == null && orderDepth == l.depth));
+        }
+        return out;
+    }
+
+    /**
+     * Digs the next open node of its current level: the oldest open one, or a random one (randomNode). A level with none
+     * left sends it a level up, as the mod's searchANodeToMine; the top one leaves it idle.
+     */
     private void nodeStep(Colonist w) {
-        Level level = levels.getLast();
+        Level level = workLevel();
         Block c = center(level.depth);
         Node next = randomNode(level);
         if (next == null) for (Node n : level.nodes.values()) // the oldest open node (the mod's openNodes queue)
-            if (!n.done && n.style.file != null) { next = n; break; }
+            if (open(n)) { next = n; break; }
         if (next == null) { idle(w, "No more tunnels to dig on this level (water or lava in the way).", 100, null); return; }
         order = centered(next.style.file, c.getWorld().getBlockAt(next.x, level.depth, next.z), 3, rotation(next));
         orderNode = next;
@@ -459,7 +511,8 @@ public final class Miner extends Job {
     }
 
     private void finishOrder() {
-        if (orderNode == null) { // a level: its first four tunnels branch from the shaft, not behind the ladder
+        if (orderNode == null && levelAt(orderDepth) != null) updateSign(levelAt(orderDepth)); // a level rebuilt (repairLevel)
+        else if (orderNode == null) { // a level: its first four tunnels branch from the shaft, not behind the ladder
             Level level = new Level(orderDepth);
             Block c = center(orderDepth);
             level.add(new Node(c.getX(), c.getZ(), c.getX(), c.getZ(), Style.SHAFT, true));
@@ -471,6 +524,7 @@ public final class Miner extends Job {
                 level.add(new Node(n.getX(), n.getZ(), c.getX(), c.getZ(), Style.TUNNEL, false));
             }
             levels.add(level);
+            chosenLevel = levels.size() - 1; // the mod works a new level first
             levelTarget = orderDepth - LEVEL_SPACING;
             updateSign(level);
         } else { // a node: open the nodes its exits lead to
@@ -706,10 +760,10 @@ public final class Miner extends Job {
         return needs().containsKey(m) ? Integer.MAX_VALUE : 0;
     }
 
-    /** A place in its mine for guards to patrol: a random dug node of the deepest level, or the nearest dug one towards the shaft. */
+    /** A place in its mine for guards to patrol: a random dug node of the level it works (the mod's current level), or the nearest dug one towards the shaft. */
     Block patrolPoint() {
         if (levels.isEmpty() || ladder == null) return hut.block;
-        Level level = levels.getLast();
+        Level level = levels.get(currentLevel());
         List<Node> all = List.copyOf(level.nodes.values());
         Node n = all.get(ThreadLocalRandom.current().nextInt(all.size()));
         for (int i = 0; n != null && (!n.done || n.style == Style.LADDER_BACK) && i < all.size(); i++) n = level.nodes.get(key(n.px, n.pz));
@@ -724,6 +778,8 @@ public final class Miner extends Job {
         super.save(js, c);
         var s = js.createSection("mine");
         s.set("level-target", levelTarget);
+        s.set("current-level", chosenLevel);
+        s.set("repairs", List.copyOf(repairs));
         for (int i = 0; i < levels.size(); i++) {
             Level l = levels.get(i);
             s.set("levels." + i + ".depth", l.depth);
@@ -740,6 +796,8 @@ public final class Miner extends Job {
         var s = js.getConfigurationSection("mine");
         if (s == null) return;
         levelTarget = s.getInt("level-target", Integer.MIN_VALUE);
+        chosenLevel = s.getInt("current-level", -1); // before 1.4.0: none, the deepest
+        repairs.addAll(s.getIntegerList("repairs"));
         var ls = s.getConfigurationSection("levels");
         if (ls != null) for (String i : ls.getKeys(false)) {
             Level l = new Level(ls.getInt(i + ".depth"));
