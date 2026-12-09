@@ -114,7 +114,8 @@ public final class Settings {
     private static final Setting RECIPE = words(RECIPE_MODE, "Recipe to use when several make it (most in warehouse: research)", "PRIORITY", "MAX_STOCK");
     /** The huts with the mod's recipe mode (BuildingModules' crafter settings): crafters that can be taught, and the crusher's and nether mine's. */
     private static final java.util.Set<Hut.Type> RECIPE_HUTS = java.util.EnumSet.of(Hut.Type.PLANTATION, Hut.Type.SAWMILL, Hut.Type.STONEMASON, Hut.Type.STONE_SMELTERY,
-            Hut.Type.BLACKSMITH, Hut.Type.MECHANIC, Hut.Type.GLASSBLOWER, Hut.Type.BAKER, Hut.Type.KITCHEN, Hut.Type.FLETCHER, Hut.Type.DYER, Hut.Type.CONCRETE_MIXER, Hut.Type.CRUSHER, Hut.Type.NETHER_WORKER);
+            Hut.Type.BLACKSMITH, Hut.Type.MECHANIC, Hut.Type.GLASSBLOWER, Hut.Type.BAKER, Hut.Type.KITCHEN, Hut.Type.FLETCHER, Hut.Type.DYER, Hut.Type.CONCRETE_MIXER, Hut.Type.CRUSHER, Hut.Type.NETHER_WORKER,
+            Hut.Type.FARMER, Hut.Type.LUMBERJACK); // the Kitchen is ours; the mod's miner and builder have it too, but don't craft here
 
     /** The settings a hut of this type has, in menu order. */
     public static List<Setting> of(Hut.Type t) {

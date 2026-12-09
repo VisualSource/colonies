@@ -28,8 +28,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * recipes of its tags (CraftRules.FARMER), and it knows carved pumpkins (with shears) and mud without teaching.
  */
 public final class Farmer extends Crafter {
-    /** A field is the soil around its block, at the level the block stands on, up to this far out each way (as in the mod). */
-    public static final int MAX_EXTENT = 5;
+    /** A field is the soil around its block, each side at least 1 out, the four together at most this (the mod's FarmField.MAX_RANGE and its field window). */
+    public static final int MAX_SIDES = 20;
     /** Seed item -> crop block, for the crops a farmer plants. */
     public static final Map<Material, Material> CROPS = Map.of(Material.WHEAT_SEEDS, Material.WHEAT, Material.CARROT, Material.CARROTS,
             Material.POTATO, Material.POTATOES, Material.BEETROOT_SEEDS, Material.BEETROOTS,
@@ -47,7 +47,7 @@ public final class Farmer extends Crafter {
     private static final Set<Material> TILLABLE = EnumSet.of(Material.GRASS_BLOCK, Material.DIRT, Material.DIRT_PATH);
     // Ours, not the mod's:
     private static final double REACH = 4;
-    private static final int DELIVER_AT = 128; // items carried before a trip to the hut
+    private static final int DUMP_ACTIONS = 64; // the mod's MAX_BLOCKS_MINED: actions before a trip to the hut
     private static final int SEEDS_PER_TRIP = 64;
 
     private enum Kind { TILL, PLANT, HARVEST } // a field's stages, in the order the mod cycles them
@@ -179,6 +179,12 @@ public final class Farmer extends Crafter {
         return Compost.fertilizer(i);
     }
 
+    /** Not its fields' seeds (the mod's: potatoes and carrots are food). */
+    @Override
+    public boolean canEat(org.bukkit.inventory.ItemStack item) {
+        return !seeds().contains(item.getType()) && super.canEat(item);
+    }
+
     /** Hoes and a stock of seeds stay; the harvest goes to the warehouse. */
     @Override
     int keep(ItemStack item) {
@@ -217,11 +223,12 @@ public final class Farmer extends Crafter {
     }
 
     private void farm(Colonist w) {
-        if (delivering || holding().values().stream().mapToInt(Integer::intValue).sum() >= DELIVER_AT || bagFull() && loaded()) {
+        if (delivering || actions >= DUMP_ACTIONS || bagFull() && loaded()) {
             delivering = true;
             if (!atHut(w)) { goToHut(w); return; }
             if (!deliver()) { idle(w, "The hut chest is full.", 100, hut.block); return; }
             delivering = false;
+            actions = 0;
         }
         if (has(Compost::fertilizer) == 0 && inChest(Compost::fertilizer) > 0) { // the mod gathers a stack first, setting or not
             if (!atHut(w)) { w.setStatus("Farmer: getting fertilizer"); goToHut(w); return; }
@@ -270,6 +277,7 @@ public final class Farmer extends Crafter {
             field.stage = (field.stage + 1) % 3;
             fertilized.clear();
             if (didWork || ++skipped >= 4) { field.workedDay = colony.day; current = null; } // the mod gives up after 4 empty stages
+            if (loaded()) delivering = true; // the mod drops off what it carries after each stage
             return;
         }
         // Only tilling needs a hoe; harvesting and planting go on without one.

@@ -83,6 +83,13 @@ public final class Nms {
                 CraftItemStack.asNMSCopy(tool)).stream().map(CraftItemStack::asBukkitCopy).toList();
     }
 
+    /** The damage {@code weapon}'s enchantments add against {@code target}, hit by {@code attacker} (vanilla's EnchantmentHelper.modifyDamage). */
+    public static float enchantDamage(ItemStack weapon, LivingEntity attacker, LivingEntity target) {
+        var level = ((org.bukkit.craftbukkit.CraftWorld) target.getWorld()).getHandle();
+        var source = level.damageSources().mobAttack(((CraftLivingEntity) attacker).getHandle());
+        return net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDamage(level, CraftItemStack.asNMSCopy(weapon), ((CraftLivingEntity) target).getHandle(), source, 0);
+    }
+
     /** Whether a brewing recipe takes this bottle: the API's recipe leaves out which potion its input holds. */
     public static boolean brewsFrom(NamespacedKey recipe, ItemStack bottle) {
         var manager = ((CraftServer) Bukkit.getServer()).getServer().getRecipeManager();

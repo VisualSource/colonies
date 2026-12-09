@@ -36,7 +36,7 @@ public final class ColonyTests {
             int ours = 0;
             for (var it = Bukkit.advancementIterator(); it.hasNext(); )
                 if (it.next().getKey().getNamespace().equals(MineCP.NAMESPACE)) ours++;
-            equal(59, ours, "advancements from the original pack");
+            equal(60, ours, "advancements from the original pack");
         });
     }
 

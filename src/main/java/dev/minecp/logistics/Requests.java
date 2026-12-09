@@ -162,9 +162,18 @@ public final class Requests {
         };
     }
 
+    /** The nearest crafter that can make it (the mod's getSuitabilityMetric: distance to the hut asking). */
     private Crafter crafterFor(Request r, Map<Crafter, List<Request>> tasks) {
-        for (Job j : colony.jobs) if (j instanceof Crafter c && canCraft(c, r, tasks)) return c;
-        return null;
+        Crafter best = null;
+        double bestD = Double.MAX_VALUE;
+        var at = r.job.hut.block.getLocation();
+        for (Job j : colony.jobs) {
+            if (!(j instanceof Crafter c) || !canCraft(c, r, tasks)) continue;
+            var there = c.hut.block.getLocation();
+            double d = there.getWorld() == at.getWorld() ? there.distanceSquared(at) : Double.MAX_VALUE / 2;
+            if (best == null || d < bestD) { best = c; bestD = d; }
+        }
+        return best;
     }
 
     /**
@@ -175,6 +184,7 @@ public final class Requests {
     private boolean canCraft(Crafter c, Request r, Map<Crafter, List<Request>> tasks) {
         if (c.hut.level < 1 || colony.worker(c) == null) return false;
         Recipe recipe = c.recipeFor(r.test());
+        if (r.test() == dev.minecp.citizen.Food.ANY_MEAL && recipe instanceof org.bukkit.inventory.CookingRecipe<?>) return false; // the mod: smelting never fills a request for any food
         return recipe != null && !Crafter.uses(recipe, r.test()) && !cycle(t -> Crafter.uses(recipe, t.test()), r, tasks, Requests::feeds, new java.util.HashSet<>());
     }
 

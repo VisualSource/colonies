@@ -63,6 +63,7 @@ public final class Menus {
 
     /** The menu of any hut: level and upgrade, plus what that kind of hut shows. */
     public void hut(Player p, Colony c, Hut h) {
+        if (h.type == Hut.Type.BUILDER && !p.getPersistentDataContainer().has(GUIDE_READ)) { guide(p, c, h); return; }
         List<DialogBody> body = new ArrayList<>();
         if (h.type == Hut.Type.TOWN_HALL) body.add(text(Component.text(c.name, NamedTextColor.GOLD)));
         if (h.type.isBuilding()) body.add(text(Component.text((h.level == 0 ? "Not built yet (level 0)" : "Level " + h.level + " of " + h.type.maxLevel()
@@ -111,6 +112,11 @@ public final class Menus {
                         : "Towers: " + towers.size() + " (" + String.join(", ", towers.stream().map(t -> "level " + t.level).toList())
                         + "). Each houses a guard per level; build and upgrade them from their own hut blocks, up to the barracks' level.", NamedTextColor.GRAY)));
                 body.add(text(Component.text("During a raid, 5 gold ingots in its chest pay spies, who mark every raider.", NamedTextColor.GRAY)));
+                if (h.level >= 3) { // the mod's BUILDING_LEVEL_FOR_LIST
+                    var spawns = c.raids.lastSpawns(h.block.getLocation());
+                    if (!spawns.isEmpty()) body.add(text(Component.text((c.raids.underway() ? "This raid's" : "The last raid's")
+                            + " raiders came from: " + String.join("; ", spawns) + ".")));
+                }
             }
             case HOUSE -> {
                 var residents = c.residents(h);
@@ -168,6 +174,12 @@ public final class Menus {
             var missing = job.materials(); // null once the work ended while the menu was open
             materials(player, c, h, missing == null ? Map.of() : missing);
         }));
+        if (h.type == Hut.Type.BARRACKS && h.level >= 3 && c.raids.spiesForHire()) // the mod's spies window, from level 3
+            buttons.add(button("Hire spies (5 gold ingots)", p, c, h, player -> {
+                String why = c.raids.hireSpies(player);
+                if (why != null) player.sendMessage(Component.text(why, NamedTextColor.RED));
+                hut(player, c, h);
+            }));
         if (h.type == Hut.Type.UNIVERSITY && h.level > 0) buttons.add(button("Research", p, c, h, player -> research.branches(player, c, h)));
         if (job instanceof dev.minecp.job.Composter cp && h.level > 0)
             buttons.add(button("Compost list (" + cp.list.size() + ")", p, c, h, player -> itemList(player, c, h, "compost list",
@@ -180,6 +192,10 @@ public final class Menus {
             buttons.add(button("Fuel list (" + fuel.size() + ")", p, c, h, player -> itemList(player, c, h, "fuel list",
                     "What it burns in its furnaces, and asks couriers for. Other fuel in its chest goes to the warehouse.",
                     fuel, dev.minecp.job.Furnaces::burns, Job::name, "doesn't burn in a furnace.")));
+        if (job instanceof dev.minecp.job.Crafter cr && cr.oreSmelter && h.level > 0) // the mod's itemlist_ore
+            buttons.add(button("Ore list (" + cr.noOre.size() + " left out)", p, c, h, player -> itemList(player, c, h, "ores left out",
+                    "Ores it won't smelt or ask couriers for. It smelts every other ore.", cr.noOre,
+                    i -> dev.minecp.job.CraftRules.isOre(i.getType()), Job::name, "isn't an ore.")));
         if (job instanceof dev.minecp.job.Lumberjack lj && h.level > 0) // the mod's itemlist_sapling
             buttons.add(button("Sapling list (" + lj.noCut.size() + " not cut)", p, c, h, player -> itemList(player, c, h, "trees not cut",
                     "Trees it leaves standing, by their sapling (or fungus, mushroom or propagule). It cuts every other kind, and keeps no saplings of these.",
@@ -283,11 +299,65 @@ public final class Menus {
             int builds = c.decorations.size() + (int) c.builders().stream().filter(x -> x.decoration != null).count();
             if (builds > 0) buttons.add(button("Builds (" + builds + ")", p, c, h, player -> builds(player, c, h)));
         }
+        if (c.permissions.has(p, Action.MANAGE_HUTS)) {
+            List<Colonist> people = recallable(c, h);
+            if (!people.isEmpty()) // the mod's RecallCitizenMessage: its citizens teleported to the hut
+                buttons.add(button("Recall " + (people.size() == 1 ? people.getFirst().name : people.size() + " citizens"), p, c, h, Action.MANAGE_HUTS, player -> {
+                    for (Colonist x : recallable(c, h)) x.teleportNear(h.block);
+                }));
+            if (h.type != Hut.Type.TOWN_HALL) buttons.add(button("Rename hut", p, c, h, player -> renameHut(player, c, h)));
+        }
         if (h.block.getState(false) instanceof Container && c.permissions.has(p, Action.OPEN_CONTAINER))
             buttons.add(button("Open storage", p, c, h, Action.OPEN_CONTAINER, player -> {
                 if (h.block.getState(false) instanceof Container ct) player.openInventory(ct.getInventory());
             }));
-        Dialogs.show(p, h.type.title, body, List.of(), buttons, 1);
+        Dialogs.show(p, h.title(), body, List.of(), buttons, 1);
+    }
+
+    private static final org.bukkit.NamespacedKey GUIDE_READ = new org.bukkit.NamespacedKey(dev.minecp.MineCP.NAMESPACE, "hut_guide");
+
+    /**
+     * The hut guide (the mod's WindowHutGuide): shown on opening a Builder's Hut until the player has read it once;
+     * "Understood" awards "Read the Guide" and opens the hut. Ours: our own words about our menus.
+     */
+    private void guide(Player p, Colony c, Hut h) {
+        List<DialogBody> body = List.of(
+                text(Component.text("How huts work", NamedTextColor.GOLD)),
+                text(Component.text("Each hut's menu shows its level and what its worker is doing, with buttons for what it offers: "
+                        + "building or upgrading it, its settings, lists, recipes and storage. Some huts have more pages behind their buttons.")),
+                text(Component.text("A builder builds and upgrades huts with the materials it is brought: couriers fetch them from the warehouse, "
+                        + "or put them in the Builder's Hut chest yourself.")),
+                text(Component.text("Workers take their tools and materials from their hut's chest and the racks in its building, "
+                        + "and put what they make there. Right-click a citizen to open its own menu.")));
+        Dialogs.show(p, "Hut guide", body, List.of(), List.of(button("Understood", p, c, h, player -> {
+            player.getPersistentDataContainer().set(GUIDE_READ, org.bukkit.persistence.PersistentDataType.BOOLEAN, true);
+            dev.minecp.Advancements.award(player, "minecolonies/check_out_guide");
+            hut(player, c, h);
+        })), 1);
+    }
+
+    /** A hut's citizens: its workers, or a house's residents. */
+    private static List<Colonist> recallable(Colony c, Hut h) {
+        List<Colonist> out = new ArrayList<>(c.residents(h));
+        for (dev.minecp.job.Job j : c.jobs) if (j.hut == h && c.worker(j) != null && !out.contains(c.worker(j))) out.add(c.worker(j));
+        return out;
+    }
+
+    private static final int HUT_NAME_LENGTH = 15; // the mod's WindowHutNameEntry MAX_NAME_LENGTH
+
+    /** The mod's hut name entry (MANAGE_HUTS): a name for the hut, shown as its menu's title; empty gives back its own. */
+    private void renameHut(Player p, Colony c, Hut h) {
+        List<DialogInput> inputs = List.of(DialogInput.text("name", Component.text("Hut name")).initial(h.customName == null ? "" : h.customName)
+                .maxLength(HUT_NAME_LENGTH).width(250).build());
+        List<ActionButton> buttons = List.of(button("Rename", p, c, h, (player, view) -> {
+            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+            String name = view.getText("name");
+            name = name == null ? "" : name.strip();
+            h.customName = name.isEmpty() ? null : name.substring(0, Math.min(name.length(), HUT_NAME_LENGTH));
+            plugin.save(c);
+            hut(player, c, h);
+        }), button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Rename " + h.title(), List.of(text(Component.text("A name for this " + h.type.title + ", or nothing for its own."))), inputs, buttons, 1);
     }
 
     /**
@@ -564,7 +634,7 @@ public final class Menus {
 
     /**
      * The colony's work orders, as builders take them (the mod's builder work order window): hut upgrades and
-     * removals first, then builds. In manual mode this hut's builder takes only those assigned to it here (MANAGE_HUTS);
+     * removals first, then builds, each moved up or down (MANAGE_HUTS). In manual mode this hut's builder takes only those assigned to it here (MANAGE_HUTS);
      * one assigned to another Builder's Hut can be taken over.
      */
     void workOrders(Player p, Colony c, Hut builderHut) {
@@ -584,6 +654,18 @@ public final class Menus {
             boolean mine = to == builderHut;
             String note = mine ? " (assigned here)" : to != null ? " (assigned to the Builder's Hut at " + to.block.getX() + " " + to.block.getY() + " " + to.block.getZ() + ")" : "";
             body.add(text(Component.text(what + note, mine ? NamedTextColor.GREEN : to != null ? NamedTextColor.GRAY : NamedTextColor.WHITE)));
+            @SuppressWarnings("unchecked")
+            List<Object> list = (List<Object>) (List<?>) (o instanceof Hut.WorkOrder ? c.workOrders : c.decorations);
+            for (int step : new int[] {-1, 1}) { // the mod's work order priority (WorkOrderChangeMessage): builders take them in this order
+                int at = list.indexOf(o);
+                if (at + step < 0 || at + step >= list.size()) continue;
+                buttons.add(button((step < 0 ? "Move up " : "Move down ") + what, p, c, builderHut, Action.MANAGE_HUTS, player -> {
+                    int now = list.indexOf(o);
+                    if (now >= 0 && now + step >= 0 && now + step < list.size()) java.util.Collections.swap(list, now, now + step);
+                    plugin.save(c);
+                    workOrders(player, c, builderHut);
+                }));
+            }
             if (manual) buttons.add(button((mine ? "Unassign " : "Assign ") + what, p, c, builderHut, Action.MANAGE_HUTS, player -> {
                 if (c.claimed.get(o) == builderHut) c.claimed.remove(o);
                 else if (c.workOrders.contains(o) || c.decorations.contains(o)) c.claimed.put(o, builderHut);
@@ -667,7 +749,7 @@ public final class Menus {
         List<DialogInput> inputs = new ArrayList<>();
         inputs.add(DialogInput.singleOption("crop", Component.text("Crop"), crops).width(200).build());
         for (int i = 0; i < 4; i++)
-            inputs.add(DialogInput.numberRange(SIDES[i].toLowerCase(), Component.text(SIDES[i]), 0, Farmer.MAX_EXTENT)
+            inputs.add(DialogInput.numberRange(SIDES[i].toLowerCase(), Component.text(SIDES[i]), 1, Farmer.MAX_SIDES - 3)
                     .step(1f).initial((float) h.extent[i]).width(200).build());
 
         List<ActionButton> buttons = List.of(button("Save", p, c, h, (player, view) -> {
@@ -675,10 +757,13 @@ public final class Menus {
             String crop = view.getText("crop");
             Material chosen = crop == null ? null : Material.matchMaterial(crop);
             h.seed = chosen != null && Farmer.CROPS.containsKey(chosen) ? chosen : null; // a modified client can send any name
+            int[] sides = h.extent.clone();
             for (int i = 0; i < 4; i++) {
                 Float v = view.getFloat(SIDES[i].toLowerCase());
-                if (v != null) h.extent[i] = Math.clamp(Math.round(v), 0, Farmer.MAX_EXTENT);
+                if (v != null) sides[i] = Math.clamp(Math.round(v), 1, Farmer.MAX_SIDES - 3);
             }
+            if (java.util.Arrays.stream(sides).sum() <= Farmer.MAX_SIDES) System.arraycopy(sides, 0, h.extent, 0, 4);
+            else player.sendMessage(Component.text("The four sides together can be at most " + Farmer.MAX_SIDES + " blocks: the size wasn't changed.", NamedTextColor.RED));
             plugin.save(c);
             field(player, c, h);
         }));
@@ -1135,17 +1220,29 @@ public final class Menus {
         return null;
     }
 
-    /** A crafter's taught recipes, each with a button to forget it. */
+    /** A crafter's taught recipes, each with buttons to move it up or down and to forget it. */
     void recipes(Player p, Colony c, Hut h, Crafter cr) {
         List<DialogBody> body = new ArrayList<>();
         body.add(text(Component.text(cr.recipes.size() + " of " + cr.maxRecipes() + " recipes. The " + h.type.worker.toLowerCase()
                 + " makes " + cr.makes + ".", NamedTextColor.GOLD)));
         List<ActionButton> buttons = new ArrayList<>();
-        for (var key : List.copyOf(cr.recipes)) {
+        List<org.bukkit.NamespacedKey> keys = List.copyOf(cr.recipes);
+        for (int i = 0; i < keys.size(); i++) {
+            var key = keys.get(i);
             ItemStack result = Crafter.resultOf(key);
             if (result == null) continue;
             body.add(DialogBody.item(result).description(DialogBody.plainMessage(Component.text(result.getAmount() + " × ")
                     .append(result.effectiveName()), 250)).showTooltip(true).build());
+            for (int step : new int[] {-1, 1}) { // the mod's switchOrder: where several recipes make a request, the first is used
+                int to = i + step;
+                if (to < 0 || to >= keys.size()) continue;
+                buttons.add(button((step < 0 ? "Move up " : "Move down ") + PostBox.label(result), p, c, h, Action.MANAGE_HUTS, player -> {
+                    int at = cr.recipes.indexOf(key);
+                    if (at >= 0 && at + step >= 0 && at + step < cr.recipes.size()) java.util.Collections.swap(cr.recipes, at, at + step);
+                    plugin.save(c);
+                    recipes(player, c, h, cr);
+                }));
+            }
             buttons.add(button("Forget " + PostBox.label(result), p, c, h, Action.MANAGE_HUTS, player -> {
                 cr.recipes.remove(key);
                 plugin.save(c);

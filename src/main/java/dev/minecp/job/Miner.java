@@ -49,7 +49,7 @@ public final class Miner extends Job {
     private static final int REACH = 6;            // ours: the first layer under the shaft room is only 1 high: work from the room's hole
     private static final int FAR_REACH = 8;        // ours: if there is nowhere to stand nearer
     private static final int BLOCK_STOCK = 64, LADDER_STOCK = 16; // ours, of cobblestone and the fill block: the mod requests 32 cobblestone and 10 ladders at a time
-    private static final int DELIVER_AT = 256;     // ours: loot carried before a trip up
+    private static final int DUMP_ACTIONS = 64;    // the mod's MAX_BLOCKS_MINED: a trip up after hut level x this many actions
     private static final int SHAFT_BASE_DEPTH = 8;  // the mod's: a shaft this close to the world's bottom counts as reaching it
     public static int luckyChance = 1; // config.yml's miner.lucky-ore-chance, the mod's luckyBlockChance: percent of the stone it mines (0 to 100)
     // The mod's ore chance blocks (forge:stone, base_stone_overworld and base_stone_nether), as vanilla blocks.
@@ -239,7 +239,7 @@ public final class Miner extends Job {
     /** The mod's miner builds its shaft and nodes as structures: LOAD_STRUCTURE, BUILDING_STEP, MINE_BLOCK and INVENTORY_FULL can't be interrupted; its own digging states and NEEDS_ITEM can. */
     @Override
     public boolean interruptible() {
-        return !(order != null && placing) && !unloading(delivering || loot() >= DELIVER_AT || bagFull() && loot() > 0, chest());
+        return !(order != null && placing) && !unloading(delivering || actions >= Math.max(1, hut.level) * DUMP_ACTIONS || bagFull() && loot() > 0, chest());
     }
 
     @Override
@@ -257,11 +257,12 @@ public final class Miner extends Job {
         if (ladder == null || ladder.getType() != Material.LADDER) {
             if (!findLadder()) { idle(w, "No ladder found in the Miner's Hut building.", 100, null); return; }
         }
-        if (delivering || loot() >= DELIVER_AT || bagFull() && loot() > 0) { // the mod's miner also goes up with a full inventory
+        if (delivering || actions >= Math.max(1, hut.level) * DUMP_ACTIONS || bagFull() && loot() > 0) { // the mod's miner also goes up with a full inventory
             delivering = true;
             if (!atHut(w)) { w.setStatus("Miner: working"); goToHut(w); return; }
             if (!deliverLoot()) { idle(w, "The hut chest is full.", 100, null); return; }
             delivering = false;
+            actions = 0;
         }
         w.setStatus("Miner: working");
         if (repairLadder(w)) return;

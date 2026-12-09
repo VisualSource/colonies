@@ -380,6 +380,18 @@ public abstract class Job {
         return 1;
     }
 
+    /**
+     * Its skill's lasting walking bonus, on or off work (the mod's onLevelUp speed modifiers: 0.003 a level added to the
+     * base 0.3): the lumberjack's second skill / 2, the courier's and healer's main skill. 0 for the others.
+     */
+    public double walkBonus() {
+        return switch (hut.type) {
+            case LUMBERJACK -> skill(1) / 2.0 * 0.003 / 0.3;
+            case COURIER, HOSPITAL -> skill(0) * 0.003 / 0.3;
+            default -> 0;
+        };
+    }
+
     /** Workers of a hut at its top level work in the rain (the mod's canWorkDuringTheRain); some jobs always do. */
     public boolean worksInRain() {
         return hut.level >= hut.type.maxLevel();
@@ -654,8 +666,13 @@ public abstract class Job {
 
     /** Whether the worker holds a tool of this kind that can break {@code block} (null: any block). */
     boolean hasTool(Tool kind, Block block) {
-        return toolSlot(kind, block) >= 0;
+        boolean has = toolSlot(kind, block) >= 0;
+        if (has) stuck = false;
+        return has;
     }
+
+    /** It lacks a tool it needs and none is in its chest (the mod's JobStatus.STUCK, its idle-at-job happiness). Not saved. */
+    public boolean stuck;
 
     /**
      * Takes a fitting tool of this kind from the hut chest into its worker's inventory (the worker must be at the hut);
@@ -668,6 +685,7 @@ public abstract class Job {
         int best = -1; // the mod takes the lowest tier that will do, keeping better tools for harder blocks
         for (int i = 0; i < chest.getSize(); i++)
             if (fits(kind, chest.getItem(i), block) && (best < 0 || Tool.tier(chest.getItem(i)) < Tool.tier(chest.getItem(best)))) best = i;
+        stuck = best < 0; // the mod's checkForToolOrWeapon: STUCK without one, WORKING with
         if (best < 0) return false;
         for (int i = 0; i < bag.getSize(); i++) { // the one it replaces
             ItemStack old = bag.getItem(i);
@@ -713,10 +731,12 @@ public abstract class Job {
         return tool == null ? b.getDrops() : b.getDrops(tool);
     }
 
+    int actions; // the mod's actionsDone: work actions since the last trip to the hut (the farmer and miner go after so many); not saved
     static final double XP_PER_BLOCK = 0.05; // AbstractEntityAIInteract.mineBlock: each block a worker breaks
 
     /** One work action: the worker swings, and it counts towards its hunger (the mod's incrementActionsDoneAndDecSaturation). */
     void act(Colonist w) {
+        actions++;
         w.swing();
         w.worked();
     }

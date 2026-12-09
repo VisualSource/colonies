@@ -186,6 +186,7 @@ public final class Colony {
     public final Raids raids = new Raids(this);
     public final Mercenaries mercenaries = new Mercenaries(this);
     public final Leisure leisure = new Leisure(this);
+    private final Play play = new Play(this);
     public final Connections connections = new Connections(this);
     public final Attackers attackers = new Attackers(this);
     public final dev.minecp.research.Studies research = new dev.minecp.research.Studies(this);
@@ -375,6 +376,12 @@ public final class Colony {
             if (box != null && Sickness.within(at, h, box)) return true;
         }
         return false;
+    }
+
+    /** Whether {@code at} is inside this built hut's building. */
+    public boolean inBuilding(Hut h, Location at) {
+        int[] box = footprint(h);
+        return box != null && Sickness.within(at, h, box);
     }
 
     public Hut hutAt(Block block) {
@@ -936,6 +943,21 @@ public final class Colony {
         }
     }
 
+    /**
+     * A built guard building or barracks claims the chunks around this hut (the mod's hasGuardBuildingNear: the hut
+     * inside a box of the guard building's claim radius in chunks, from its chunk's corner, up and down too).
+     */
+    boolean guardNear(Hut h) {
+        if (h == null) return true;
+        Block b = h.block;
+        for (Hut g : huts) {
+            if (g.level < 1 || !g.type.guards() && g.type != Hut.Type.BARRACKS || g.block.getWorld() != b.getWorld()) continue;
+            int r = claimRadius(g) * 16, x = g.block.getX() & ~15, y = g.block.getY() & ~15, z = g.block.getZ() & ~15;
+            if (b.getX() >= x - r && b.getX() <= x + r + 15 && b.getY() >= y - r && b.getY() <= y + r + 15 && b.getZ() >= z - r && b.getZ() <= z + r + 15) return true;
+        }
+        return false;
+    }
+
     /** Chunks claimed around the hut's chunk: a barracks 3 once all its towers are level 4, else 2 (the mod's); others by type. */
     int claimRadius(Hut h) {
         if (h.type != Hut.Type.BARRACKS || h.level == 0) return h.type.claimRadius(h.level);
@@ -1145,7 +1167,7 @@ public final class Colony {
             if (job != null && job.away()) { c.despawn(); continue; }
             if (!c.tick()) continue;
             if (job != null && job.arrived(c)) continue;
-            c.pace = walking; // for its next tick's walk; working sets its job's pace below
+            c.pace = walking + (job == null ? 0 : job.walkBonus()); // for its next tick's walk; working sets its job's pace below
             c.climbsVines = vines;
             c.ridesRails = rails;
             c.waypoints = waypoints;
@@ -1175,11 +1197,14 @@ public final class Colony {
             }
             if (sickness.inHospital(c) && sickness.careFor(c, job)) continue; // in a hospital bed: before a raid or the night, as the mod
             boolean hide = raids.underway() && !(job instanceof dev.minecp.job.Guard); // the mod: citizens shelter at home during a raid
+            if (hide) c.chat.raise("Help! The colony is being raided. I am running for shelter.", dev.minecp.citizen.Chat.Priority.IMPORTANT, raids::underway);
             if (hide || time > Routine.NIGHT - 2000 && (c.bedtime || routine.shouldGoSleep(c, job, time))) { // from late evening to dawn
                 if (!c.bedtime && c.meal != null) { c.meal.abandon(); c.meal = null; }
                 c.bedtime = true;
                 c.leisureTime = 0; // the mod's setAsleep
                 if (job == null || job.leaveWork(c)) routine.goToBed(c);
+                if (c.bed() != null && Bukkit.getCurrentTick() % 30 == 0) // the mod's sleeping particle every 30 ticks; ours: a vanilla cloud puff
+                    c.location().getWorld().spawnParticle(org.bukkit.Particle.CLOUD, c.location().add(0, 1, 0), 1, 0, 0, 0, 0);
                 continue;
             }
             if (c.bedtime) { c.bedtime = false; c.wake(); }
@@ -1199,6 +1224,7 @@ public final class Colony {
             }
             if (c.mourning > 0) { // the mod's EntityAIMournCitizen: no work today; near the grave if the undertaker buried them
                 c.setStatus("Mourning");
+                if (!c.mourns.isEmpty()) c.chat.raise("I'm still processing " + c.mourns.getFirst() + "s death, I can't work today.", dev.minecp.citizen.Chat.Priority.IMPORTANT, () -> c.mourning > 0);
                 if (job == null || job.leaveWork(c)) c.wander(mournPlace(c));
                 continue;
             }
@@ -1208,16 +1234,17 @@ public final class Colony {
             } else if (job != null && c.leisureTime > 0 && job.interruptible() && !(job instanceof dev.minecp.job.Guard)) { // the mod's: free time, unless busy
                 if (job.leaveWork(c)) leisure.idle(c, routine.homeOf(c).getLocation().toCenterLocation(), colonyTick);
             } else if (job != null) {
-                c.pace = walking * job.pace(); // only while working: an undertaker runs to a grave, not to bed or a meal
+                c.pace = (walking + job.walkBonus()) * job.pace(); // only while working: an undertaker runs to a grave, not to bed or a meal
                 job.tick(c);
             }
             else if (c.child && dev.minecp.job.Teacher.schoolOf(this, c) instanceof dev.minecp.job.Teacher school) school.pupilTick(c); // to school
-            else {
+            else if (!(c.child && play.tick(c))) {
                 c.setStatus(c.child ? "Playing" : "Unemployed");
                 leisure.idle(c, (c.home != null ? c.home.block : hall()).getLocation().toCenterLocation(), colonyTick);
             }
         }
         leisure.forget(colonyTick);
+        if (colonyTick % 1200 == 0) play.forget();
     }
 
     /**

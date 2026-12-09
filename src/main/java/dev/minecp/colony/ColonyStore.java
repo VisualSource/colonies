@@ -61,6 +61,7 @@ public final class ColonyStore {
             if (h.rotation != null) hs.set("rotation", h.rotation.name());
             hs.set("mirror", h.mirror);
             if (h.blueprint != null) hs.set("blueprint", h.blueprint);
+            if (h.customName != null) hs.set("name", h.customName);
             if (h.builtStyle != null) hs.set("built_style", h.builtStyle);
             hs.set("style", h.style);
             if (h.deconstructed) hs.set("deconstructed", true);
@@ -131,6 +132,7 @@ public final class ColonyStore {
         if (c.disease != null) cs.set("disease", c.disease.name());
         cs.set("immunity", c.immunity);
         cs.set("sick-days", c.sickDays);
+        if (c.idleDays > 0) cs.set("idle-days", c.idleDays);
         cs.set("skills", c.skills.save());
         List<String> chat = colony == null ? List.of() : c.chat.save(colony.world().getGameTime()); // a grave's copy keeps none
         if (!chat.isEmpty()) cs.set("chat", chat);
@@ -182,6 +184,7 @@ public final class ColonyStore {
         if (disease != null) c.disease = Disease.valueOf(disease);
         c.immunity = cs.getInt("immunity");
         c.sickDays = cs.getInt("sick-days");
+        c.idleDays = cs.getInt("idle-days"); // absent before 1.4.0: 0
         c.skills.load(cs.getStringList("skills"));
         c.chat.load(cs.getStringList("chat")); // absent before 1.4.0
         if (cs.contains("inventory-size")) {
@@ -216,6 +219,7 @@ public final class ColonyStore {
             if (hs.contains("rotation")) h.rotation = StructureRotation.valueOf(hs.getString("rotation"));
             h.mirror = hs.getBoolean("mirror");
             h.blueprint = hs.getString("blueprint");
+            h.customName = hs.getString("name"); // absent before 1.4.0: none
             h.builtStyle = hs.getString("built_style");
             h.style = hs.getString("style");
             h.deconstructed = hs.getBoolean("deconstructed");

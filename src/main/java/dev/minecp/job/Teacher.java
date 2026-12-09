@@ -98,7 +98,13 @@ public final class Teacher extends Job {
         if (p.seat == null) {
             if (rnd.nextInt(RECESS_ODDS) == 0) { p.recess = true; return; }
             Block seat = randomSeat();
-            if (seat == null) { c.setStatus("Pupil: no seat"); note = "No seats or carpets in the school for its pupils."; return; }
+            if (seat == null) {
+                c.setStatus("Pupil: no seat");
+                note = "No seats or carpets in the school for its pupils.";
+                c.chat.raise("I can't study because there is no place to sit in my School. Not that I care much, but my parents say the School has to be repaired so I can learn!",
+                        dev.minecp.citizen.Chat.Priority.BLOCKING, () -> c.child && schoolOf(colony, c) == this && randomSeat() == null); // the mod's PUPIL_NO_CARPET
+                return;
+            }
             if (pupils.values().stream().anyMatch(o -> o != p && seat.equals(o.seat))) return; // taken: another try next time
             p.seat = seat;
         }

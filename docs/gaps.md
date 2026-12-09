@@ -18,36 +18,17 @@ Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, 
 
 | Gap | Mod | Size |
 |---|---|---|
-| The lumberjack never grows the mushrooms and fungi it replants (vanilla needs bone meal for those); it doesn't turn netherrack into nylium to plant a fungus | `BuildingLumberjack.bonemealFungi`, `placeSaplings` | S–M |
-| Wart blocks never drop their fungus (4%) | `EntityAIWorkLumberjack.increaseBlockDrops` | S |
-| Lumberjack: search 50 blocks, +5 a failed search up to 150, 400 ticks' wait; ours 16 + 8 a level, 200 ticks (no note) | `EntityAIWorkLumberjack.walkToTree` | S |
-| Lumberjack gathers saplings in its zone when out of trees (zone restriction on) | `gathering2` | S |
-| Lumberjack walks faster with Focus (and the courier and healer with theirs) | `JobLumberjack.onLevelUp` | S |
 | Miner levels: pick the level to work, move up a level when one is worked out, repair a level | `MinerLevelManagementModule`, `EntityAIStructureMiner.searchANodeToMine` | M |
 | Farmer fields: automatic or manual assignment and a fields list (as the plantation's); a field needs a seed to be assigned | `BuildingFarmer.FarmerFieldsModule` | M |
-| Farm field size: the four sides together up to 20, each at least 1; ours each side up to 5 | `FarmField.MAX_RANGE` | S |
-| Workers don't eat what they work with: farmer (its seeds, wheat), swineherd and rabbit hutch (carrots), beekeeper (honey bottles), cowhand and shepherd (wheat), baker (wheat, its task's ingredients and result) | each building's `canEat` | S |
-| Recipe mode on the farmer, lumberjack and miner too | `FARMER_SETTINGS`, `FORESTER_SETTINGS`, miner settings | S |
-| A pond with flowing water is second-rate: the fisherman complains and looks for another | `Pond.checkPond`, `messagesuboptimalpond` | S |
-| Trips to the hut: the farmer after 64 actions, the miner after level x 64 (ours by items carried); stems planted by skipping beside a planted one | `getActionsDoneUntilDumping`, `prevPos` | S |
 
 ### Crafting
 
 | Gap | Mod | Size |
 |---|---|---|
 | Recipe improvement: a finished request may cut each reducible ingredient by one (chance up to 5%, by crafts and skill), and tells the colony | `AbstractCraftingBuildingModule.improveRecipe` | M |
-| Smeltery ore list: ores it mustn't smelt or ask for | `ITEMLIST_ORE`, `EntityAIWorkSmelter` | S |
-| The Bakery learns recipes only from level 3 | `BuildingBaker.CraftingModule.getSupportedCraftingTypes` | S |
-| The Fletcher works in the rain | `FLETCHER_WORK` | S |
-| Recipe order: move recipes up and down (priority mode takes the first) | `switchOrder` | S |
 | Idle crafters sit or stand at the blueprint's spots, or wander inside | `AbstractEntityAICrafting.idle` | S–M |
-| A request goes to the nearest crafter that can make it; smelting doesn't fill a plain food request | `AbstractCraftingRequestResolver.getSuitabilityMetric` | S |
 | Minimum stock on huts (up to 5 items a level; research adds more), not just the postbox | `MinimumStockModule` | M |
 | Restaurant menu: up to 5 foods a level, served and kept; an empty menu blocks | `RestaurantMenuModule` | M |
-| Customers sit at the restaurant's seats while they wait; guards fetch food at night; they stop waiting at saturation 10 | `EntityAIEatTask`, `BuildingCook.getNextSittingPosition` | S |
-| The cook feeds managers in the building who are hungry | `EntityAIWorkCook.serveFoodToPlayer` | S |
-| "Poor restaurant" line, and the cook keeps level squared x 9 stacks of food (ours 32) | `EntityAIWorkCook`, `reachedMaxToKeep` | S |
-| The smeltery keeps up to 10 tools, weapons or armour | `STUFF_TO_KEEP` | S |
 
 ### Military and raids
 
@@ -56,29 +37,16 @@ Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, 
 | Hurt citizens call up to 3 guards within 300 blocks (guards within 30), who wake and attack | `EntityCitizen.callForHelp`, `AbstractEntityAIGuard.startHelpCitizen` | S–M |
 | Pass-through raid: raiders crossing another colony's land make its citizens hide for 20 s | `AbstractEntityMinecoloniesRaider.onEnterChunk` | S–M |
 | Raiders' own combat: archer range and rate, piercing, burning arrows at flyers, melee reach and rate, chase speed and give-up distance, swim speed | `RaiderRangedAI`, `RaiderMeleeAI`, `RaiderConstants` | M |
-| Raiders also go for villagers, iron golems and mercenaries | `raider_targets` tag | S |
 | Raiders roam a hut they reach for 30 s, and walk about their camp | `RaiderWalkAI.walk` | S–M |
 | Every hostile mob attacks citizens and mercenaries (`mobattackcitizens`), not just those that hunt villagers | `EventHandler.onEntityAdded` | M |
-| Knights use Fire Aspect and the enchantment damage bonus | `MeleeCombatAI.doAttack` | S |
-| Guards move faster in combat with their skill and level | `getCombatMovementSpeed` | S |
-| Guards and couriers get hungry 1.2 times as fast | `getSaturationFactor` | S |
-| Barracks: hire spies by paying 5 gold from the player; list the last raid's spawn points from level 3 | `WindowsBarracksSpies`, `WindowBarracksBuilding` | S |
-| Raiders and mercenaries can't use portals | `changeDimension` | S |
-| A planned raid that is too small is dropped, not kept for the night the colony is big enough | `RaidManager.onNightFall` | S |
 
 ### Citizens
 
 | Gap | Mod | Size |
 |---|---|---|
 | Food by house level (level 3 up: nutrition at least the level + 1), food variety (the least recently eaten first), the better-food and raw-food lines; the cook serves only what a customer may eat | `FoodUtils.canEatLevel`, `getBestFoodForCitizen` | M |
-| Idle-at-job happiness (a worker stuck without a tool), with its lines | `CitizenHappinessHandler` | S |
-| The social factor counts sick citizens too | `getSocialModifier` | S |
-| Lines: raid ("hide"), mourning, no guard building near work or home, a pupil with no carpet | `CitizenAI`, `CitizenData.onGoSleep` | S |
 | Citizens pick up items lying within 2 blocks | `CitizenItemUtils.pickupItems` | S–M |
-| Citizens look at players and each other | `LookAtEntityGoal` | S |
-| Children follow someone or visit a hut now and then | `EntityAICitizenChild` | S |
 | The citizen window: fulfil a request from the player's inventory; creative skill buttons | `RequestWindowCitizen`, `AdjustSkillCitizenMessage` | S–M |
-| Sleeping particles (a vanilla stand-in) | `EntityAISleep.sleep` | S |
 | Diseases from data packs (ours: three fixed) | `DiseasesListener` | S–M |
 
 ### Colony and player systems
@@ -90,23 +58,10 @@ Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, 
 | Requests: fulfil from the player's inventory and cancel, from the request screen | `UpdateRequestStateMessage`, `TransferItemsRequestMessage` | M |
 | Warehouse: sort (level 3 up), storage upgrades (up to 3), courier assignment by hand | `SortBuildingMessage`, `UpgradeWarehouseMessage`, `CourierAssignmentModule` | M |
 | Couriers: pickup priority per hut and "pick up now"; several deliveries a trip; tasks by priority and age | `getPickUpPriority`, `ForcePickupMessage`, `JobDeliveryman.getCurrentTask` | M |
-| Work order priority (move up and down) | `WorkOrderChangeMessage` | S |
-| Builders at level 4 clear monsters from what they build, once a day | `EntityAIStructureBuilder.killMobs` | S |
 | Blueprint entities (item frames, armour stands, paintings) are built | `AbstractEntityAIStructure` SPAWN stage | M |
-| The builder's frame stage before solids | `BUILD_FRAME` | S |
-| Recall a citizen to its hut; rename a hut | `RecallCitizenMessage`, `HutRenameMessage` | S |
+| The builder's frame stage before solids: only 102 of the mod's 9515 blueprints have frame tags; needs the converter to carry the `hframe`/`vframe` tags, rebuilt packs, and a frame iterator | `BUILD_FRAME`, `BlueprintFrameIterator` | M |
 | Colony team colour on name tags; a name style per colony | `TeamColonyColorChangeMessage`, `ColonyNameStyleMessage` | S, M |
-| The hut guide | `WindowHutGuide` | S |
 | Config: `maxtreesize` (400; ours 200), `foodmodifier`, `workersalwaysworkinrain`, `guardDamageMultiplier`, `guardhealthmult`, `mobattackcitizens`, `creativeresolve`, `allowinfinitesupplychests`, `nosupplyplacementrestrictions`, `allowotherdimcolonies`, `allowinfinitecolonies`, `canplayeruseallytownhallteleport`, `alwaysrendernametag`; fixed at the mod's defaults: `initialcitizenamount`, `maxcitizenpercolony`, the world-spawn distances, `diseasemodifier` | `ServerConfiguration` | M |
-
-### `parity.md` text to fix
-
-- Crafting: the Chef's Kitchen has a recipe-mode setting the mod's doesn't. The smeltery filling ingot requests is ours: the mod's only smelts the ore it is given. Both need an "Ours:" note.
-- Farmer: the code calls its field size "as in the mod"; it isn't (see above). Fisherman: "flowing water counts" is ours.
-- "The mod has no sleeping particles" is wrong.
-- Research: "happiness drives nothing yet" is stale (it sets starting skills and caps skills). `Happiness.java`'s class comment lists sickness, the mystical site and raids as missing; only idle-at-job is.
-- "No calling guards for help" (sick citizens) reads as the mod's; it is a gap.
-- Builder: "No move work order" isn't a gap (this mod version has none). "Only built huts have recipes/blocks so far" is stale: all huts are in.
 
 ## Shortcuts in the code
 

@@ -1,0 +1,23 @@
+{
+  "parent": "minecp:minecolonies/place_townhall",
+  "display": {
+    "icon": {
+      "id": "minecraft:writable_book"
+    },
+    "title": {
+      "text": "Read the Guide"
+    },
+    "description": {
+      "text": "Open a Builder's Hut and read how huts work"
+    },
+    "frame": "task",
+    "hidden": false,
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

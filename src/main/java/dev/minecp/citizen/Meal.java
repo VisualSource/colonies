@@ -34,6 +34,8 @@ public final class Meal {
     private Cook restaurant;     // cook it waits for
     private final List<ItemStack> food = new ArrayList<>();
     private int timer;
+    private Block seat;          // its seat at the restaurant while it waits and eats there, or null
+    private static final int SIT_REACH = 3, AVERAGE_SATURATION = 10; // the mod's walkToPos range and AVERAGE_SATURATION
     public String why;                  // set when it found no food
 
     public Meal(Colonist colonist) {
@@ -179,14 +181,26 @@ public final class Meal {
                 restaurant.waiting.add(this);
                 state = State.WAITING;
                 timer = 0;
+                seat = freeSeat(colony);
             }
             case WAITING -> {
                 if (!colony.jobs.contains(restaurant)) {
                     restaurant.waiting.remove(this);
                     why = "The restaurant it was waiting at is gone.";
-                    return true;
+                    return finish();
                 }
-                if (++timer > WAIT_TICKS) { // not served in time: it takes food from the restaurant itself (the mod's getFoodYourself)
+                if (c.saturation >= AVERAGE_SATURATION) { // fed by other means meanwhile: done, as the mod's
+                    restaurant.waiting.remove(this);
+                    c.justAte = true;
+                    return finish();
+                }
+                if (seat != null && c.seat() == null && !c.isMoving()) { // the mod's customers sit while they wait
+                    if (seat.getType().isOccluding()) seat = null;
+                    else if (c.location().distance(seat.getLocation().toCenterLocation()) <= SIT_REACH) c.sitOn(seat);
+                    else if (c.walkBeside(seat) == null) seat = null;
+                }
+                boolean guardAtNight = job instanceof dev.minecp.job.Guard && !c.location().getWorld().isDayTime(); // guards don't wait at night
+                if (++timer > WAIT_TICKS || guardAtNight) { // not served in time: it takes food from the restaurant itself (the mod's getFoodYourself)
                     restaurant.waiting.remove(this);
                     food.addAll(Food.take(colony.storage(restaurant.hut), hunger(colony), may(job)));
                     if (food.isEmpty()) {
@@ -226,6 +240,8 @@ public final class Meal {
     /** Done eating: leftovers go back where the food came from (or the restaurant). */
     private boolean finish() {
         colonist.hold(null);
+        if (seat != null && colonist.seat() == seat) colonist.standUp();
+        seat = null;
         Block back = source != null ? source : restaurant != null ? restaurant.hut.block : null;
         Inventory inv = fromOwn ? colonist.inventory() : back == null ? null : inventory(back);
         if (back == null) back = colonist.location().getBlock(); // where what doesn't fit is dropped
@@ -239,6 +255,14 @@ public final class Meal {
     public void abandon() {
         if (restaurant != null) restaurant.waiting.remove(this);
         finish();
+    }
+
+    /** A seat of the restaurant nobody sits on or is heading for, at random; null with none. */
+    private Block freeSeat(Colony colony) {
+        List<Block> free = new ArrayList<>(restaurant.seats());
+        for (Colonist o : colony.colonists) free.remove(o.seat());
+        for (Meal m : restaurant.waiting) free.remove(m.seat);
+        return free.isEmpty() ? null : free.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(free.size()));
     }
 
     /** A hut's storage (its chest and racks, as the mod's eat task reads the whole building); any other chest as it is. */

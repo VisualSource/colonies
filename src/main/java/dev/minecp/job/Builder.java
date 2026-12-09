@@ -69,6 +69,20 @@ public final class Builder extends Job {
         needed = null;
     }
 
+    private int purgedDay = -1; // the mod's purgedMobsToday; not saved
+
+    /**
+     * Once a day, from Builder's Hut level 4, monsters inside the hut it is building or upgrading vanish (the mod's
+     * killMobs: build orders only, not repairs or removals, and not decorations, which have no building).
+     */
+    private void purgeMobs() {
+        if (purgedDay == colony.day || hut.level < 4 || work == null || work.remove() || work.repair()) return;
+        purgedDay = colony.day;
+        int[] f = order.footprint();
+        var box = new org.bukkit.util.BoundingBox(f[0], f[4], f[2], f[1], f[5], f[3]);
+        for (var e : order.origin.getWorld().getNearbyEntities(box, e -> e instanceof org.bukkit.entity.Monster)) e.remove();
+    }
+
     public void cancel() {
         waiting = false;
         full = false;
@@ -187,6 +201,12 @@ public final class Builder extends Job {
         if (o != null && h == null && s.isConfigurationSection("order.decoration")) decoration = ColonyStore.getDecoration(s.getConfigurationSection("order.decoration"));
     }
 
+    /** Not what the build still needs (the mod's requiresResourceForBuilding). */
+    @Override
+    public boolean canEat(org.bukkit.inventory.ItemStack item) {
+        return !needed().containsKey(item.asOne());
+    }
+
     @Override
     public List<Want> wants() {
         List<Want> wants = new ArrayList<>();
@@ -229,6 +249,7 @@ public final class Builder extends Job {
             return;
         }
         if (w.isMoving() || --cooldown > 0) return;
+        purgeMobs();
         Inventory chest = chest();
         if (chest == null) return; // hut chest gone; the plugin removes the hut on break
         if (full) { emptyInventory(w); return; } // on its way to hand in: there before building on

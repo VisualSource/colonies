@@ -1,5 +1,6 @@
 package dev.minecp.job;
 
+import dev.minecp.citizen.Chat;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.colony.Colony;
 import dev.minecp.colony.ColonyStore;
@@ -34,6 +35,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Fisherman extends Job {
     private static final int MAX_RANGE = 100, POND_RADIUS = 2, POND_DEPTH = 2, MAX_PONDS = 20;
+    private static final int COMPLAINT_RANGE = 12; // the mod's SUBOPTIMAL_POND_COMPLAINT_DISTANCE
     private static final int NEAR_POND = 7;       // a new pond must be farther than this (manhattan) from a known one
     private static final int STAND_RANGE = 10, TO_WATER = 3; // the shore spot: within 10 of the pond, within 3 of water
     private static final int MAX_CATCHES = 10;    // the mod's MAX_FISHES_IN_INV
@@ -121,6 +123,16 @@ public final class Fisherman extends Job {
             case TO_POND -> {
                 if (!isPond(pond.water) || !pond.stand.isPassable()) { forget(); return; }
                 if (!w.isBeside(pond.stand)) { w.goBeside(pond.stand); return; }
+                if (fresh && flowing(pond.water)) { // the mod: a newly found pond with currents is kept but complained about, and it looks again
+                    fresh = false;
+                    Block at = pond.water;
+                    w.chat.raise("This pond at position X:" + at.getX() + " Y:" + at.getY() + " Z:" + at.getZ() + " isn't great - the currents under the surface are too strong. If you want me to fish there, replace the flowing water with water source blocks.",
+                            Chat.Priority.IMPORTANT, () -> w.location().distance(at.getLocation()) <= COMPLAINT_RANGE && flowing(at));
+                    pond = null;
+                    state = State.FIND;
+                    return;
+                }
+                fresh = false;
                 state = State.CAST;
             }
             case CAST -> {
@@ -182,9 +194,10 @@ public final class Fisherman extends Job {
 
     /** A new pond while it knows fewer than 20 and the last search found one, else one it knows, at random. */
     private Pond choosePond() {
+        fresh = false;
         if (ponds.size() < MAX_PONDS && !searchFailed) {
             Pond p = search(ring);
-            if (p != null) { ring = 0; ponds.add(p); return p; }
+            if (p != null) { ring = 0; ponds.add(p); fresh = true; return p; }
             ring += SEARCH_STEP;
             if (ring <= MAX_RANGE) return null; // on with the next ring next tick
             ring = 0;
@@ -193,6 +206,7 @@ public final class Fisherman extends Job {
         return ponds.isEmpty() ? null : ponds.get(ThreadLocalRandom.current().nextInt(ponds.size()));
     }
 
+    private boolean fresh; // the pond was just found by a search (the mod complains only then); not saved
     private int ring; // the ring the search under way reaches next (0: none under way); not saved
 
     /** A pond in ring {@code r} around the hut (rings out to 100 blocks, nearest first, a tick each), through loaded chunks only. */
@@ -218,7 +232,15 @@ public final class Fisherman extends Job {
         return false;
     }
 
-    /** The mod's Pond.checkPond: 5 by 5 of water, each column 2 deep (flowing water counts). */
+    /** The mod's SUBOPTIMAL pond: some of its water isn't a source. */
+    private static boolean flowing(Block middle) {
+        for (int dx = -POND_RADIUS; dx <= POND_RADIUS; dx++) for (int dz = -POND_RADIUS; dz <= POND_RADIUS; dz++)
+            for (int dy = 0; dy < POND_DEPTH; dy++)
+                if (middle.getRelative(dx, -dy, dz).getBlockData() instanceof org.bukkit.block.data.Levelled l && l.getLevel() != 0) return true;
+        return false;
+    }
+
+    /** The mod's Pond.checkPond: 5 by 5 of water, each column 2 deep (flowing water counts, see {@link #flowing}). */
     private static boolean isPond(Block middle) {
         for (int dx = -POND_RADIUS; dx <= POND_RADIUS; dx++) for (int dz = -POND_RADIUS; dz <= POND_RADIUS; dz++)
             for (int dy = 0; dy < POND_DEPTH; dy++)

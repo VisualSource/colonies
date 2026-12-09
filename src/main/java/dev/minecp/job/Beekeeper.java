@@ -225,6 +225,12 @@ public final class Beekeeper extends Job {
         return Tag.ITEMS_FLOWERS.isTagged(m);
     }
 
+    /** Not honey bottles (the mod's). */
+    @Override
+    public boolean canEat(org.bukkit.inventory.ItemStack item) {
+        return item.getType() != Material.HONEY_BOTTLE;
+    }
+
     @Override
     public List<Want> wants() {
         List<Want> wants = new ArrayList<>();

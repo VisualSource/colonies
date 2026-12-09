@@ -183,6 +183,7 @@ public final class Colonist {
     public Disease disease;        // null when well
     public int immunity;           // ticks it can't fall sick again
     public int sickDays;           // nightfalls it has been sick, for happiness
+    public int idleDays;           // nightfalls it has been stuck at its job without a tool it needs, for happiness
     public int cureTicks;          // applying its cure (not saved)
     public int interactCooldown;   // after a player's golden apple, poison or food (not saved)
     // the mod's justAte: it had a meal and its saturation hasn't dropped since, so it doesn't go for another. Saved.
@@ -324,6 +325,8 @@ public final class Colonist {
             if (++deepTicks >= ASHORE_TICKS) { deepTicks = 0; ashore(to.getBlock()); }
         } else if (legs.isOnGround()) deepTicks = 0; // not while bobbing at the surface
         Location from = body.getLocation();
+        if (route == null && climb == null && talkTicks <= 0) lookAround(to); // its head only: the legs keep their way
+        else lookAt = null;
         body.teleport(to);
         last = to;
         if (from.getWorld() == to.getWorld()) { // a teleport isn't walking (ours: more than 2 blocks in a tick)
@@ -753,6 +756,42 @@ public final class Colonist {
         Location look = legs.getLocation();
         look.setDirection(to.toVector().subtract(look.toVector()));
         legs.setRotation(look.getYaw(), 0);
+    }
+
+    private org.bukkit.entity.Entity lookAt; // what it watches while standing about, or null
+    private int lookTicks;
+
+    /**
+     * Standing about it watches what is near (the mod's look goals): each tick 1 in 5 the nearest player within 3 blocks,
+     * else 1 in 50 the nearest citizen within 5, else 1 in 50 the nearest creature within 6 (3 up or down), for 40 to 80 ticks.
+     */
+    private void lookAround(Location at) {
+        if (lookAt != null && (--lookTicks <= 0 || !lookAt.isValid() || lookAt.getWorld() != at.getWorld())) lookAt = null;
+        if (lookAt == null) {
+            var rnd = java.util.concurrent.ThreadLocalRandom.current();
+            if (rnd.nextFloat() < 0.2f) // players from the world's list: cheaper than an entity search, 1 tick in 5 for each idle citizen
+                for (var p : at.getWorld().getPlayers())
+                    if (p.getGameMode() != org.bukkit.GameMode.SPECTATOR && p.getLocation().distanceSquared(at) <= 9
+                            && (lookAt == null || p.getLocation().distanceSquared(at) < lookAt.getLocation().distanceSquared(at))) lookAt = p;
+            if (lookAt == null && rnd.nextFloat() < 0.02f) lookAt = nearest(at, 5, e -> e instanceof org.bukkit.entity.Mannequin);
+            if (lookAt == null && rnd.nextFloat() < 0.02f) lookAt = nearest(at, 6, e -> true);
+            if (lookAt == null) return;
+            lookTicks = rnd.nextInt(40, 80);
+        }
+        Location eye = at.clone().add(0, body.getEyeHeight(), 0);
+        Location target = lookAt instanceof org.bukkit.entity.LivingEntity l ? l.getEyeLocation() : lookAt.getLocation();
+        at.setDirection(target.toVector().subtract(eye.toVector()));
+    }
+
+    private org.bukkit.entity.Entity nearest(Location at, double range, java.util.function.Predicate<org.bukkit.entity.Entity> kind) {
+        org.bukkit.entity.Entity best = null;
+        double bestD = range * range;
+        for (var e : at.getWorld().getNearbyEntities(at, range, 3, range)) {
+            if (e == body || e == legs || e == chair || !(e instanceof org.bukkit.entity.LivingEntity l) || l.isInvisible() || !kind.test(e)) continue;
+            double d = e.getLocation().distanceSquared(at);
+            if (d <= bestD) { bestD = d; best = e; }
+        }
+        return best;
     }
 
     public boolean isMoving() {

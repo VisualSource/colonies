@@ -530,7 +530,7 @@ public final class Hut {
     String builtBoxOf;        // the builtStyle and level builtBox was read for
     // Fields only, set in the field's menu: the seed to plant (null: none chosen) and how far the soil reaches.
     public Material seed;
-    public final int[] extent = {4, 4, 4, 4}; // north, east, south, west; 0..Farmer.MAX_EXTENT
+    public final int[] extent = {5, 5, 5, 5}; // north, east, south, west: the mod's 5 each; each at least 1, together at most Farmer.MAX_SIDES (older fields keep theirs)
     public int stage;            // what the farmer does here next: till, plant, harvest (Farmer.Kind order)
     public int workedDay = -1;   // colony day the farmer last worked it (one action a day, as in the mod)
     public Hut barracks;         // a barracks tower's barracks; saved
@@ -548,6 +548,14 @@ public final class Hut {
      * "fundamentals/altbuilder"; null: the usual one. Saved.
      */
     public String blueprint;
+
+    /** A name players gave it (the mod's custom building name, HutRenameMessage), or null. Saved. */
+    public String customName;
+
+    /** Its name in menus: the custom one, else its type's. */
+    public String title() {
+        return customName != null ? customName : type.title;
+    }
 
     /**
      * The style its building stands in: the style of the build or upgrade that last finished (a colony's style change

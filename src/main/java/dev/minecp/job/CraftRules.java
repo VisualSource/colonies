@@ -286,7 +286,7 @@ public final class CraftRules {
     }
 
     /** Ores and raw metals (forge:ores and forge:raw_materials). */
-    static boolean isOre(Material m) {
+    public static boolean isOre(Material m) {
         String n = m.name();
         return n.endsWith("_ORE") || m == Material.ANCIENT_DEBRIS || m == Material.RAW_IRON || m == Material.RAW_GOLD || m == Material.RAW_COPPER;
     }

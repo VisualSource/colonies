@@ -655,6 +655,12 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         }
     }
 
+    /** Raiders and mercenaries stay in their world (the mod's changeDimension returns null for them). */
+    @EventHandler(ignoreCancelled = true)
+    public void onRaiderPortal(org.bukkit.event.entity.EntityPortalEvent e) {
+        if (e.getEntity().getScoreboardTags().contains(dev.minecp.colony.Raids.TAG) || dev.minecp.colony.Mercenaries.is(e.getEntity())) e.setCancelled(true);
+    }
+
     /** Raiders: the mod's drops; a hurt one ends its horde's camp; they never hurt each other, and zombies among them don't turn into drowned. */
     @EventHandler(ignoreCancelled = true)
     public void onRaiderDeath(org.bukkit.event.entity.EntityDeathEvent e) {

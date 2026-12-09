@@ -356,7 +356,16 @@ public final class Guard extends Job {
     @Override
     public double pace() {
         double speed = colony.research.effect(Effects.FLEEING_SPEED);
-        return fleeing && speed > 0 ? 1 + SPEED_PER_LEVEL * ((int) speed + 1) : rallying ? 1 + SPEED_PER_LEVEL * running : 1;
+        return fleeing && speed > 0 ? 1 + SPEED_PER_LEVEL * ((int) speed + 1) : rallying ? 1 + SPEED_PER_LEVEL * running : target != null ? combatPace() : 1;
+    }
+
+    /**
+     * Faster in a fight, as the mod's getCombatMovementSpeed: 0.01 a level of its main skill and of its tower's level
+     * less 1 (twice the tower's level less 1 for rangers and marksmen), at most 0.3 more.
+     */
+    private double combatPace() {
+        boolean ranged = type() == Type.RANGER || type() == Type.MARKSMAN;
+        return 1 + Math.min(0.3, 0.01 * (skill(0) + (ranged ? hut.level * 2 : hut.level) - 1));
     }
 
     /** Something hurt it: it fights back (a mob, or whom the colony's guards fight; other players are left to permissions) instead of running; a ranger or marksman needs its bow. */
@@ -584,6 +593,11 @@ public final class Guard extends Job {
     // ---- work ---------------------------------------------------------------------------------------------------
 
     @Override
+    public double hungerFactor() {
+        return 1.2; // the mod's getSaturationFactor
+    }
+
+    @Override
     public void tick(Colonist w) {
         dress(w);
         if (hut.level < 1) {
@@ -802,6 +816,9 @@ public final class Guard extends Job {
             hit *= CRIT;
             there.getWorld().spawnParticle(Particle.CRIT, there.clone().add(0, target.getHeight() / 2, 0), 12, 0.3, 0.3, 0.3, 0.2);
         }
+        ItemStack weaponHeld = tool(weapon());
+        int fire = weaponHeld == null ? 0 : weaponHeld.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.FIRE_ASPECT);
+        if (fire > 0) target.setFireTicks(Math.max(target.getFireTicks(), fire * 4 * 20)); // the mod's: Fire Aspect sets it alight, 4 s a level
         whirlwind(w, hit); // before the blow, as the mod
         if (huscarl()) {
             double through = hit * piercing();
@@ -821,13 +838,15 @@ public final class Guard extends Job {
     }
 
     /**
-     * The sword's attack damage (as the mod's SwordItem.getDamage) plus the mod's base 3, and research's; with no sword,
-     * the base alone. Doubled at 20% health or less, as the mod's getAttackDamage. Ours: a huscarl's axe counts the same
+     * The sword's attack damage (as the mod's SwordItem.getDamage) plus the mod's base 3, its enchantments' damage
+     * against the target / 2.5, and research's; with no sword, the base alone. Doubled at 20% health or less, as the mod's getAttackDamage. Ours: a huscarl's axe counts the same
      * way (the mod's adds how worn the axe is, nothing for a new one).
      */
     private double damage(Colonist w) {
         ItemStack held = tool(weapon());
         double d = BASE_DAMAGE + (held == null ? 0 : stat(held, Attribute.ATTACK_DAMAGE)) + colony.research.effect(Effects.MELEE_DAMAGE);
+        if (held != null && target != null) // the mod's: the weapon's enchantment damage against this mob (Sharpness, Smite...) / 2.5
+            d += dev.minecp.citizen.Nms.enchantDamage(held, w.living(), target) / 2.5;
         return w.health <= colony.health.max(w) * LOW_HEALTH ? d * 2 : d;
     }
 

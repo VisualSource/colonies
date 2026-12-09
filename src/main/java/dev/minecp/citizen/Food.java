@@ -38,6 +38,9 @@ public final class Food {
         return cooked;
     }
 
+    /** The test of a request for any food (the mod's Food request), one instance so crafters can tell it apart. */
+    public static final java.util.function.Predicate<ItemStack> ANY_MEAL = Food::isMeal;
+
     /** Food a citizen eats as it is: good food that isn't waiting to be cooked (raw meat, potatoes). */
     public static boolean isMeal(ItemStack item) {
         if (item == null || item.isEmpty()) return false;

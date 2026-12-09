@@ -36,6 +36,36 @@ public final class Cook extends Job {
     }
 
     private static final int STOCK = 32; // ours: food and raw food it keeps on hand
+    private static final int LEVEL_TO_FEED_PLAYER = 10, SATURATION_TO_SERVE = 16; // the mod's: a player under food level 10 gets level x 16 nutrition
+
+    private List<Block> seats = List.of(), outdoor = List.of();
+    private int seatsLevel = -1;
+
+    /** Where customers sit (its blueprint's sit, sit_in and sit_out tags, the mod's getNextSittingPosition); not those outside in the rain. */
+    public List<Block> seats() {
+        if (seatsLevel != hut.level) {
+            var o = hut.built();
+            seats = o == null ? List.of() : List.copyOf(o.seats);
+            outdoor = o == null ? List.of() : List.copyOf(o.spots.getOrDefault("sit_out", List.of()));
+            seatsLevel = hut.level;
+        }
+        if (outdoor.isEmpty() || !hut.block.getWorld().hasStorm()) return seats;
+        return seats.stream().filter(b -> !outdoor.contains(b)).toList();
+    }
+
+    /**
+     * A player in the restaurant who may manage huts, under food level 10, with room and no food on them, while the
+     * chest has food (the mod's checkForImportantJobs).
+     */
+    private org.bukkit.entity.Player hungryPlayer() {
+        if (inChest(Food::isMeal) == 0) return null;
+        for (var p : hut.block.getWorld().getPlayers())
+            if (p.getFoodLevel() < LEVEL_TO_FEED_PLAYER && colony.permissions.has(p, dev.minecp.colony.Action.MANAGE_HUTS)
+                    && colony.inBuilding(hut, p.getLocation()) && p.getInventory().firstEmpty() >= 0
+                    && java.util.Arrays.stream(p.getInventory().getStorageContents()).noneMatch(Food::isMeal))
+                return p;
+        return null;
+    }
 
 
     @Override
@@ -49,8 +79,9 @@ public final class Cook extends Job {
         if (hut.level < 1) return wants;
         // Ask once below half, for a full stock, so couriers come with a load rather than a few at a time.
         int meals = inChest(Food::isMeal), raw = inChest(i -> Food.cooked().containsKey(i.getType()));
-        if (meals < STOCK / 2) wants.add(new Want("food", Food::isMeal, STOCK - meals, 1)); // the mod's Food request: minimum 1
-        if (raw < STOCK / 2) wants.add(new Want("raw food to cook", i -> Food.cooked().containsKey(i.getType()), STOCK - raw, 1)); // ours
+        if (meals < STOCK / 2) wants.add(new Want("food", Food.ANY_MEAL, STOCK - meals, 1)); // the mod's Food request: minimum 1
+        // the mod's reachedMaxToKeep: no more raw food once it holds over (level squared) x 9 food
+        if (raw < STOCK / 2 && meals <= hut.level * hut.level * 9) wants.add(new Want("raw food to cook", i -> Food.cooked().containsKey(i.getType()), STOCK - raw, 1));
         if (!furnaces.isEmpty() && !fuel.isEmpty() && inChest(this::isFuel) + has(this::isFuel) == 0) // the mod's: out of fuel (chest and worker), a stack a furnace, minimum 1
             wants.add(new Want("fuel", this::isFuel, Furnaces.FUEL_PER_FURNACE * furnaces.size(), 1));
         return wants;
@@ -85,6 +116,19 @@ public final class Cook extends Job {
         if (chest == null) return;
         waiting.removeIf(m -> !m.isWaiting());
 
+        org.bukkit.entity.Player player = hungryPlayer(); // the mod's cook serves players first
+        if (player != null) {
+            w.setStatus("Cook: working");
+            if (w.location().distance(player.getLocation()) > 3) { w.goBeside(player.getLocation().getBlock()); return; }
+            List<ItemStack> food = Food.take(chest, hut.level * SATURATION_TO_SERVE, i -> true);
+            player.getInventory().addItem(food.toArray(ItemStack[]::new)).values()
+                    .forEach(i -> player.getWorld().dropItemNaturally(player.getLocation(), i));
+            player.sendMessage(Component.text(w.name + ": Here Governor, take this food!", NamedTextColor.GREEN));
+            act(w);
+            cooldown = 10;
+            return;
+        }
+
         if (!waiting.isEmpty()) { // serving comes first
             Meal next = waiting.peek();
             if (serving.isEmpty()) {
@@ -97,6 +141,9 @@ public final class Cook extends Job {
                 Block at = next.colonist.location().getBlock();
                 if (w.location().distance(next.colonist.location()) > 3) { w.goBeside(at); return; }
                 waiting.poll();
+                Hut home = next.colonist.home;
+                if (home != null && home.level > hut.level + 1) // the mod's POOR_RESTAURANT_INTERACTION
+                    w.chat.notice("My dining hall needs an upgrade to meet the expectations of my guests. It currently falls short of their standards!", dev.minecp.citizen.Chat.Priority.IMPORTANT);
                 next.serve(new ArrayList<>(serving));
                 serving.clear();
                 act(w);

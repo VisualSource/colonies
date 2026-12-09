@@ -33,6 +33,12 @@ public final class Courier extends Job {
 
     private static final int COURIERS_PER_LEVEL = 2; // the mod's CourierAssignmentModule: a warehouse takes 2 couriers per level
 
+    /** Not what it is delivering (the mod's courier and its current delivery). */
+    @Override
+    public boolean canEat(org.bukkit.inventory.ItemStack item) {
+        return want == null || !want.test().test(item);
+    }
+
     /** Past the warehouse's couriers (the oldest Courier's Huts with a courier come first): it waits for an upgrade. */
     private boolean overLimit(Warehouse wh) {
         if (wh == null) return false;
@@ -74,6 +80,11 @@ public final class Courier extends Job {
     @Override
     public boolean interruptible() {
         return !loaded() || waitingForRoom;
+    }
+
+    @Override
+    public double hungerFactor() {
+        return 1.2; // the mod's getSaturationFactor
     }
 
     @Override

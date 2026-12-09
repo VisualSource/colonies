@@ -84,6 +84,21 @@ final class Routine {
         return true;
     }
 
+    /**
+     * Going to sleep, 1 time in 10 (the mod's onGoSleep, NO_GUARD_COMPLAIN_CHANCE): no guard building near its work or
+     * home, outside peaceful worlds, it says so.
+     */
+    private void unguarded(Colonist c) {
+        if (java.util.concurrent.ThreadLocalRandom.current().nextInt(10) != 0 || colony.world().getDifficulty() == org.bukkit.Difficulty.PEACEFUL) return;
+        dev.minecp.job.Job job = colony.jobOf(c);
+        if (job != null && !colony.guardNear(job.hut))
+            c.chat.raise("There are no Guard or Barrack Towers near my workplace, so I don't feel safe there!", dev.minecp.citizen.Chat.Priority.CHITCHAT,
+                    () -> colony.jobOf(c) != null && !colony.guardNear(colony.jobOf(c).hut));
+        if (c.home != null && !colony.guardNear(c.home))
+            c.chat.raise("There are no Guard or Barrack Towers near my home, so I don't feel safe there!", dev.minecp.citizen.Chat.Priority.CHITCHAT,
+                    () -> c.home != null && !colony.guardNear(c.home));
+    }
+
     /** Walks home and lies down in its bed; the homeless just wait at the town hall. */
     void goToBed(Colonist c) {
         c.setStatus("Sleeping");
@@ -94,7 +109,7 @@ final class Routine {
             if (c.location().distance(hall.getLocation()) > 16) c.goBeside(hall); // the mod's "home" range
             return;
         }
-        if (c.isBeside(bed)) { c.sleepIn(bed); asleep(); }
+        if (c.isBeside(bed)) { c.sleepIn(bed); asleep(); unguarded(c); }
         else c.goBeside(bed);
     }
 

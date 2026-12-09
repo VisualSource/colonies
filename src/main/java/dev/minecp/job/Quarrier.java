@@ -168,6 +168,11 @@ public final class Quarrier extends Job {
     }
 
     @Override
+    public double hungerFactor() {
+        return 1.2; // the mod's getSaturationFactor
+    }
+
+    @Override
     public void tick(Colonist w) {
         if (hut.level < 1) {
             w.setStatus("Quarrier: idle");

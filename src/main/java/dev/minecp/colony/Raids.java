@@ -300,7 +300,7 @@ public final class Raids {
         this.colony = colony;
     }
 
-    boolean underway() {
+    public boolean underway() {
         return !hordes.isEmpty();
     }
 
@@ -326,6 +326,22 @@ public final class Raids {
         }
     }
 
+    /** Whether a player may hire spies now (the mod's WindowsBarracksSpies: during a raid, not yet hired). */
+    public boolean spiesForHire() {
+        return underway() && !spies;
+    }
+
+    /** A player pays 5 gold ingots from their inventory for spies (the mod's HireSpiesMessage). @return why not, or null. */
+    public String hireSpies(Player p) {
+        if (!spiesForHire()) return "Spies can be hired only during a raid, once.";
+        ItemStack gold = new ItemStack(Material.GOLD_INGOT);
+        if (!p.getInventory().containsAtLeast(gold, SPIES_GOLD)) return "Hiring spies takes " + SPIES_GOLD + " gold ingots.";
+        p.getInventory().removeItem(gold.asQuantity(SPIES_GOLD));
+        spies = true;
+        colony.tell("Spies hired by " + p.getName() + " mark every raider.");
+        return null;
+    }
+
     // ---- when -----------------------------------------------------------------------------------------------------
 
     /**
@@ -342,8 +358,8 @@ public final class Raids {
         }
         sailOff();
         nightsSince++;
-        if (raidTonight) { // kept until a raid starts, as in the mod
-            if (canRaid() && start(false, tonightAmount, tonightType) == null) { raidTonight = false; tonightType = null; tonightAmount = 0; }
+        if (raidTonight) { // kept until a raid starts or the colony is found too small for it, as in the mod (RaidSpawnResult.TOO_SMALL)
+            if (canRaid() && (level() < MIN_LEVEL || start(false, tonightAmount, tonightType) == null)) { raidTonight = false; tonightType = null; tonightAmount = 0; }
             return;
         }
         var rnd = ThreadLocalRandom.current();
@@ -1364,6 +1380,8 @@ public final class Raids {
             LivingEntity l = null;
             if (e instanceof Player p && p.getGameMode() != GameMode.CREATIVE && p.getGameMode() != GameMode.SPECTATOR) l = p;
             else if (e instanceof org.bukkit.entity.Mannequin && colony.colonistOf(e) != null) l = (LivingEntity) e;
+            // the mod's raider_targets tag: villagers, iron golems, mercenaries and citizens
+            else if ((e instanceof org.bukkit.entity.Villager || e instanceof org.bukkit.entity.IronGolem || Mercenaries.is(e)) && !((LivingEntity) e).isInvisible()) l = (LivingEntity) e;
             if (l == null || !m.hasLineOfSight(l)) continue;
             double d = l.getLocation().distanceSquared(m.getLocation());
             if (d < bestD) { bestD = d; best = l; }
@@ -1607,6 +1625,26 @@ public final class Raids {
     /** The last raid as "N hours ago: ...", or null if there was none. */
     public String lastRaid() {
         return history.isEmpty() ? null : describe(history.getLast());
+    }
+
+    /**
+     * Where the last raid's raiders spawned, seen from {@code from} (the mod's barracks list): quite close (under 50
+     * blocks, counted across and along), quite far (under 100) or really far, and which way.
+     */
+    public List<String> lastSpawns(Location from) {
+        List<String> out = new ArrayList<>();
+        if (history.isEmpty()) return out;
+        for (String s : history.getLast().spawns.split(" ")) {
+            String[] kind = s.split("@");
+            String[] xyz = kind.length > 1 ? kind[1].split(",") : new String[0];
+            if (xyz.length < 3) continue;
+            try {
+                Location at = new Location(from.getWorld(), Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
+                long d = Math.abs(at.getBlockX() - from.getBlockX()) + Math.abs(at.getBlockZ() - from.getBlockZ());
+                out.add((d < 50 ? "Quite close in the " : d < 100 ? "Quite far in the " : "Really far in the ") + direction(from, at));
+            } catch (NumberFormatException e) { /* a damaged entry: skipped */ }
+        }
+        return out;
     }
 
     /** Every past raid, newest first. */

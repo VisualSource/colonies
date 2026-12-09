@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Citizens' happiness, 0 to 10 (the mod's CitizenHappinessHandler and its modifiers, with the mod's weights and
  * thresholds). Each factor is 1 when neutral, below 1 when it makes the citizen unhappy and above 1 when happy;
  * happiness is 10 × the weighted mean of the factors that aren't neutral. The counted days move on at nightfall.
- * Not here: sickness, idle-at-job, mystical site, raids and quests (no such features yet).
+ * Not here: quests (not planned).
  */
 public final class Happiness {
     private static final double MAX = 10;
@@ -45,6 +45,7 @@ public final class Happiness {
         f.add(new Factor("Work", 2, timed(work(c, job), c.joblessDays, 0.75, 0.5)));
         f.add(new Factor("Sleep", 1.5, sleep(c, job)));
         f.add(new Factor("Health", 2, c.disease == null ? 1 : timed(0.5, c.sickDays, 0.5, 0.1))); // the mod's health: sick 0.5
+        f.add(new Factor("Idle at job", 1, job != null && job.stuck ? timed(0.5, c.idleDays, 0.5, 0.1) : 1)); // the mod's idleatjob
         f.add(new Factor("Got hurt", 2, c.hurtDays > 0 ? 0 : 1)); // neutral once it wears off, so colony averages count everyone
         f.add(new Factor("A citizen died", 3, c.griefDays > 0 ? 0 : 1));
         f.add(new Factor("Beat a raid", 1, c.defendedDays > 0 ? 2 : 1));
@@ -80,6 +81,7 @@ public final class Happiness {
             c.joblessDays = work(c, job) < 1 ? c.joblessDays + 1 : 0;
             c.sleeplessDays++; // back to 0 when it lies down in bed
             c.sickDays = c.disease != null ? c.sickDays + 1 : 0;
+            c.idleDays = job != null && job.stuck ? c.idleDays + 1 : 0;
             c.hurtDays = Math.max(0, c.hurtDays - 1);
             c.griefDays = Math.max(0, c.griefDays - 1);
             c.defendedDays = Math.max(0, c.defendedDays - 1);
@@ -103,6 +105,10 @@ public final class Happiness {
                 () -> !c.child && colony.jobOf(c) == null && c.joblessDays > COMPLAIN_DAYS && c.joblessDays <= DEMAND_DAYS);
         c.chat.raise("I've been waiting for over two weeks to get a job! I'm getting very upset!", Chat.Priority.CHITCHAT,
                 () -> !c.child && colony.jobOf(c) == null && c.joblessDays > DEMAND_DAYS);
+        c.chat.raise("I'm idle at my job because of missing items, please take care of that!", Chat.Priority.CHITCHAT,
+                () -> colony.jobOf(c) != null && c.idleDays > COMPLAIN_DAYS && c.idleDays <= DEMAND_DAYS);
+        c.chat.raise("I've been unable to work for more than two weeks already! Do something!", Chat.Priority.CHITCHAT,
+                () -> colony.jobOf(c) != null && c.idleDays > DEMAND_DAYS);
         // the mod's food stats: diversity is the kinds of food among the last 10, quality how many were good food
         c.chat.raise("I wish the dining hall menu would contain a bit more variety", Chat.Priority.CHITCHAT,
                 () -> fullDiet(c) && c.home.level > 1 && kinds(c) < c.home.level && kinds(c) >= c.home.level / 2.0);
@@ -157,12 +163,13 @@ public final class Happiness {
         return Math.min(guards / (others * 2.0 / 3), 2);
     }
 
-    /** (citizens − problems) / citizens: each jobless adult, homeless and hungry one is a problem (so it can go below 0, as the mod). */
+    /** (citizens − problems) / citizens: each jobless adult, homeless, sick and hungry one is a problem (so it can go below 0, as the mod). */
     private double social() {
         int total = colony.colonists.size(), troubled = 0;
         for (Colonist c : colony.colonists) {
             if (!c.child && colony.jobOf(c) == null) troubled++;
             if (c.home == null) troubled++;
+            if (c.disease != null) troubled++;
             if (c.saturation <= 1) troubled++;
         }
         return total == 0 ? 1 : (double) (total - troubled) / total;

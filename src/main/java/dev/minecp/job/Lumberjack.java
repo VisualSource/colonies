@@ -49,7 +49,7 @@ public final class Lumberjack extends Crafter {
     private State state = State.FIND;
     /** Saplings of the trees it leaves standing (the mod's itemlist_sapling); saved. */
     public final java.util.Set<Material> noCut = java.util.EnumSet.noneOf(Material.class);
-    private int actions;          // the mod's actionsDone: a block cut, a tree down, a sapling planted; home after 32
+    private int tripActions;          // the mod's actionsDone: a block cut, a tree down, a sapling planted; home after 32
     private static final int DUMP_AFTER = 32; // the mod's lumberjack MAX_BLOCKS_MINED
     private Block base;           // lowest log of the tree being cut
     private Material logType;     // its wood, for the sapling
@@ -172,15 +172,20 @@ public final class Lumberjack extends Crafter {
         return useShears() ? Tool.SHEARS : Tool.HOE;
     }
 
+    /** Its search's reach from the hut: the mod's 50, 5 more after each search that finds nothing, up to 155 (never back down, as the mod's; not saved). */
     int radius() {
-        return 16 + 8 * Math.max(0, hut.level - 1);
+        return SEARCH_RANGE + searchIncrement;
     }
+
+    private static final int SEARCH_RANGE = 50, SEARCH_INCREMENT = 5, SEARCH_LIMIT = 150, WAIT_BEFORE_SEARCH = 400;
+    private int searchIncrement;
+    private boolean gatherZone; // out of trees in its zone: after the wait, it picks up saplings lying there (the mod's gathering2)
 
     // ---- its zone (the mod's restricted area, set with the Forest Tool) -------------------------------------------
 
     /** The largest zone: 2 × 50³ (the mod's 2 × SEARCH_RANGE³, its corners' plain differences multiplied). */
     public static final int MAX_ZONE = 2 * 50 * 50 * 50;
-    /** Ours: the most columns a zone covers, about its level-5 range (97 × 97): its tree search reads each one. */
+    /** Ours: the most columns a zone covers (100 × 100): its tree search reads each one. */
     public static final int MAX_COLUMNS = 100 * 100;
     private Block zoneA, zoneB; // its corners (saved)
 
@@ -252,19 +257,29 @@ public final class Lumberjack extends Crafter {
     private void work(Colonist w) {
         switch (state) {
             case FIND -> {
-                if (loaded() && (actions >= DUMP_AFTER || bagFull())) { state = State.TO_HUT; return; }
+                if (loaded() && (tripActions >= DUMP_AFTER || bagFull())) { state = State.TO_HUT; return; }
+                if (gatherZone && restricted()) { // the mod's gathering2: saplings, mushrooms and fungi in its zone, 5 across and 2 up or down more
+                    gatherZone = false;
+                    var box = org.bukkit.util.BoundingBox.of(zoneA, zoneB).expand(PICKUP_ACROSS, PICKUP_UP, PICKUP_ACROSS);
+                    pickups = new ArrayList<>(hut.block.getWorld().getNearbyEntities(box, e -> e instanceof org.bukkit.entity.Item i && isSapling(i.getItemStack().getType()))
+                            .stream().map(e -> (org.bukkit.entity.Item) e).toList());
+                    if (!pickups.isEmpty()) { state = State.GATHER; return; }
+                    pickups = null;
+                }
                 if (!w.onGround()) return; // vanilla can't plan a walk mid-air; that is not an unreachable tree
                 if (!getTools(w)) return;
                 Boolean found = findTree();
                 if (found == null) return; // still searching: the search is spread over ticks
                 if (!found) {
+                    if (!restricted() && SEARCH_RANGE + searchIncrement <= SEARCH_LIMIT) { searchIncrement += SEARCH_INCREMENT; cooldown = 20; return; } // the mod's: a wider search
                     long now = hut.block.getWorld().getGameTime();
                     unreachable.values().removeIf(t -> t <= now); // skipped trees get another go once their time is up
                     note = !unreachable.isEmpty() ? "No tree it can walk to right now (" + unreachable.size() + " out of reach)."
                             : restricted() ? "No natural trees in its zone." : "No natural trees within " + radius() + " blocks.";
                     w.setStatus("Lumberjack: idle");
                     w.wander(hut.block.getLocation().toCenterLocation());
-                    cooldown = 200;
+                    cooldown = WAIT_BEFORE_SEARCH;
+                    gatherZone = restricted();
                     return;
                 }
                 if (w.walkBeside(base) == null) {
@@ -321,7 +336,7 @@ public final class Lumberjack extends Crafter {
                 }
                 w.setStatus("Lumberjack: working");
                 experience(w, 1); // the mod's XP_PER_TREE, once a tree is down
-                actions++;
+                tripActions++;
                 // none dropped: from the hut chest (the mod's checkAndTransferFromHut); not at all with replanting off
                 state = !hut.on(Settings.REPLANT) || replant() ? State.GATHER : State.SAPLINGS;
                 pickups = null;
@@ -341,7 +356,7 @@ public final class Lumberjack extends Crafter {
             case REPLANT -> {
                 if (w.location().distance(base.getLocation().toCenterLocation()) > 4) { w.goBeside(base); return; }
                 replant();
-                actions++;
+                tripActions++;
                 act(w);
                 state = State.GATHER; // what it didn't plant goes back after
                 pickups = null;
@@ -350,7 +365,7 @@ public final class Lumberjack extends Crafter {
                 if (pickups == null) pickups = new ArrayList<>(base.getWorld().getNearbyEntitiesByType(org.bukkit.entity.Item.class,
                         base.getLocation().toCenterLocation(), PICKUP_ACROSS, PICKUP_UP, PICKUP_ACROSS));
                 pickups.removeIf(i -> !i.isValid());
-                if (pickups.isEmpty() || bagFull()) { pickups = null; state = actions >= DUMP_AFTER || bagFull() ? State.TO_HUT : State.FIND; return; }
+                if (pickups.isEmpty() || bagFull()) { pickups = null; state = tripActions >= DUMP_AFTER || bagFull() ? State.TO_HUT : State.FIND; return; }
                 org.bukkit.entity.Item item = pickups.stream().min(Comparator.comparingDouble(i -> i.getLocation().distanceSquared(w.location()))).get();
                 if (!w.isBeside(item.getLocation().getBlock())) { w.goBeside(item.getLocation().getBlock()); return; } // the walk's own arrival test
                 gather(List.of(item.getItemStack()), w);
@@ -394,14 +409,17 @@ public final class Lumberjack extends Crafter {
     /** Hands in what it carries; all of it in starts the count to the next trip home again. */
     private boolean dropOff() {
         if (!deliver()) return false;
-        actions = 0;
+        tripActions = 0;
         return true;
     }
 
     /** Breaks a log or leaf block with the tool, keeping its drops (leaves roll their usual saplings, sticks, apples). */
     private void chop(Block block, Tool tool, Colonist w) {
-        actions++;
-        gather(breakWith(tool, block, w), w);
+        tripActions++;
+        java.util.Collection<org.bukkit.inventory.ItemStack> drops = breakWith(tool, block, w);
+        if (Tag.WART_BLOCKS.isTagged(block.getType()) && java.util.concurrent.ThreadLocalRandom.current().nextInt(100) > 95) // the mod's increaseBlockDrops: 4%, its fungus in place of the block
+            drops = List.of(new org.bukkit.inventory.ItemStack(block.getType() == Material.WARPED_WART_BLOCK ? Material.WARPED_FUNGUS : Material.CRIMSON_FUNGUS));
+        gather(drops, w);
         var data = block.getBlockData();
         var sounds = data.getSoundGroup();
         block.getWorld().playSound(block.getLocation(), sounds.getBreakSound(), SoundCategory.BLOCKS, sounds.getVolume(), sounds.getPitch());
@@ -416,12 +434,45 @@ public final class Lumberjack extends Crafter {
     private boolean replant() {
         Material sapling = sapling();
         if (sapling == null) return true;
+        boolean fungus = sapling == Material.CRIMSON_FUNGUS || sapling == Material.WARPED_FUNGUS;
+        if (fungus) for (Block b : logs) // the mod's placeSaplings: netherrack under a fungus becomes its nylium, and it tends that fungus
+            if (b.getY() == base.getY() && b.isEmpty() && b.getRelative(0, -1, 0).getType() == Material.NETHERRACK) {
+                b.getRelative(0, -1, 0).setType(sapling == Material.WARPED_FUNGUS ? Material.WARPED_NYLIUM : Material.CRIMSON_NYLIUM);
+                tended.add(b);
+            }
         boolean all = true;
         for (Block log : bareSpotBlocks()) {
             if (use(sapling, 1) == 0) { all = false; break; }
             log.setType(sapling);
+            if (sapling == Material.RED_MUSHROOM || sapling == Material.BROWN_MUSHROOM) tended.add(log);
         }
         return all;
+    }
+
+    // the mod's netherTrees: the mushrooms and fungi it planted, which vanilla grows only with bone meal; saved
+    private final Set<Block> tended = new java.util.LinkedHashSet<>();
+    private int tendIn = TEND_TICKS;
+    private static final int TEND_TICKS = 500, FUNGI_MODIFIER = 10; // the mod's colony tick and FUNGI_MODIFIER
+
+    /**
+     * The mod's bonemealFungi, each colony tick while it has a worker: down its planted mushrooms and fungi, each tried
+     * with chance (10 + ceil(strength × 0.9))%; the first that grows ends it. One that is gone is forgotten.
+     */
+    @Override
+    public void everySecond() {
+        super.everySecond();
+        if ((tendIn -= 20) > 0) return;
+        tendIn = TEND_TICKS;
+        if (worker == null) return;
+        int threshold = FUNGI_MODIFIER + (int) Math.ceil(skill(0) * (1 - FUNGI_MODIFIER / 100.0));
+        var rnd = java.util.concurrent.ThreadLocalRandom.current();
+        for (var it = tended.iterator(); it.hasNext(); ) {
+            Block b = it.next();
+            if (!b.getWorld().isChunkLoaded(b.getX() >> 4, b.getZ() >> 4)) continue;
+            Material m = b.getType();
+            if (m != Material.RED_MUSHROOM && m != Material.BROWN_MUSHROOM && m != Material.CRIMSON_FUNGUS && m != Material.WARPED_FUNGUS) { it.remove(); continue; }
+            if (rnd.nextInt(100) < threshold && b.applyBoneMeal(org.bukkit.block.BlockFace.UP) && b.getType() != m) return;
+        }
     }
 
     /** Where the trunk stood (the mod's stumps: its lowest wood), now empty, on ground its sapling grows on. */
@@ -617,6 +668,7 @@ public final class Lumberjack extends Crafter {
         Block tree = resume != null ? resume : state == State.TO_TREE || state == State.CHOP || state == State.REFETCH ? base : null;
         if (tree != null) dev.minecp.colony.ColonyStore.putLocation(s, "tree", tree.getLocation()); // the mod's job saves its tree too
         s.set("no-cut", noCut.stream().map(Enum::name).toList());
+        s.set("tended", tended.stream().map(b -> b.getX() + " " + b.getY() + " " + b.getZ()).toList());
     }
 
     @Override
@@ -628,5 +680,9 @@ public final class Lumberjack extends Crafter {
         var tree = dev.minecp.colony.ColonyStore.getLocation(s, "tree"); // older saves have none
         if (tree != null) resume = tree.getBlock();
         for (String m : s.getStringList("no-cut")) { Material mat = Material.matchMaterial(m); if (mat != null) noCut.add(mat); } // older saves: none
+        for (String p : s.getStringList("tended")) { // older saves: none
+            String[] xyz = p.split(" ");
+            tended.add(hut.block.getWorld().getBlockAt(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2])));
+        }
     }
 }

@@ -99,6 +99,12 @@ public final class Herder extends Job {
         this.kind = kind;
     }
 
+    /** Not its breeding item (the mod's swineherd and rabbit hutch: carrots; the cowhand and shepherd: wheat). */
+    @Override
+    public boolean canEat(org.bukkit.inventory.ItemStack item) {
+        return item.getType() != kind.food;
+    }
+
     @Override
     public List<Want> wants() {
         List<Want> wants = new ArrayList<>();
