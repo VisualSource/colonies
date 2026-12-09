@@ -172,6 +172,7 @@ public final class Health {
         for (Colonist o : colony.colonists) o.family.forget(c.id); // ours: a guard too (the mod forgets only those it mourns)
         at.getWorld().playSound(at, Sound.ENTITY_PLAYER_DEATH, SoundCategory.NEUTRAL, 1, 1);
         at.getWorld().spawnParticle(Particle.POOF, at.clone().add(0, 1, 0), 20, 0.3, 0.6, 0.3, 0.02);
+        colony.event("Citizen " + how, c.name, at.getBlock()); // the mod's death event: its cause, said of "Citizen"
         Block spot = Grave.spot(at.getBlock());
         String where = " at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ();
         Colony.log.info(colony.where() + ": " + c.name + (job != null ? " (" + job.hut.type.worker + ")" : "") + " " + how + where + ".");

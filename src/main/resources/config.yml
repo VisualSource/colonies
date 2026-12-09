@@ -80,8 +80,44 @@ research:
     item: ancient_tome
     amount: 1
 
+# Founding colonies. MineColonies' defaults.
+colonies:
+  # Colonies may be founded in the Nether, the End and other worlds that aren't overworlds.
+  other-dimensions: true
+  # A player who leads a colony may abandon it (it keeps going without them) to found another. Off: only deleting it does.
+  infinite: false
+  # How near (0 to 1000) and how far (1000 or more) from the world's spawn a town hall may be, in blocks.
+  min-distance-from-spawn: 0
+  max-distance-from-spawn: 30000
+
+# MineColonies' gameplay settings, its defaults.
+gameplay:
+  # The most connected logs (1 to 1000) a lumberjack takes for a tree; more is a building.
+  max-tree-size: 400
+  # 0.1 to 100: how fast citizens get hungry.
+  food-modifier: 1.0
+  # Everyone works in the rain, without the research.
+  workers-always-work-in-rain: false
+  # Guards' damage (0.1 to 15 times) and health (0.1 to 5 times).
+  guard-damage-multiplier: 1.0
+  guard-health-multiplier: 1.0
+  # Hostile mobs go after citizens.
+  mobs-attack-citizens: true
+  # A player may use any number of supply camps and ships, not just one.
+  infinite-supplies: false
+  # Supply camps and ships go anywhere: no checks for ground or water (you still need to be allowed to build there).
+  no-supply-placement-restrictions: false
+
 # New citizens and visitors (those already living keep their names and looks).
 citizens:
+  # How many citizens (1 to 10) move into a new colony; nobody falls sick until it has more.
+  initial-amount: 4
+  # The most citizens (25 to 500) a colony may have, whatever its research.
+  max-per-colony: 250
+  # 1 to 100: the higher, the more rarely citizens fall sick.
+  disease-modifier: 5
+  # Citizens' names always show over their heads (off: only when looked at).
+  always-show-names: true
   # Names added to MineCP's own.
   names:
     female: []

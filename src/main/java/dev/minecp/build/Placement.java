@@ -48,6 +48,7 @@ import java.util.function.Consumer;
  * up/down, rotate, mirror, confirm, cancel. A hut is placed at once; a build without a hut is queued for the builder.
  */
 public final class Placement implements Listener {
+    public static boolean infiniteSupplies, noRestrictions; // the mod's allowInfiniteSupplyChests and noSupplyPlacementRestrictions (config)
     private static final StructureRotation[] TURNS = {StructureRotation.NONE, StructureRotation.CLOCKWISE_90,
             StructureRotation.CLOCKWISE_180, StructureRotation.COUNTERCLOCKWISE_90};
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
@@ -181,13 +182,17 @@ public final class Placement implements Listener {
 
     /** A supply item: which style's camp or ship (the mod uses the pack the player picked), then its placement. */
     private void supplies(Player p, String kind, ItemStack item, Block clicked) {
+        if (!dev.minecp.colony.ClaimMap.otherDimensions && p.getWorld().getEnvironment() != org.bukkit.World.Environment.NORMAL) {
+            p.sendMessage(Component.text("Colonies can only be founded in the overworld.", NamedTextColor.RED));
+            return;
+        }
         if (p.getWorld().getEnvironment() == org.bukkit.World.Environment.THE_END) { // ours: the mod's would come there too
             p.sendMessage(Component.text("Supplies don't arrive in the End.", NamedTextColor.RED));
             return;
         }
         boolean free = plugin.items.freeSupply(item);
         if (!plugin.items.sawStory(item)) { story(p, kind, free, clicked); return; }
-        if (!free && usedSupplies(p)) {
+        if (!free && !infiniteSupplies && usedSupplies(p)) {
             p.sendMessage(Component.text("You have had your supplies already: each player gets one camp or ship.", NamedTextColor.RED));
             return;
         }
@@ -302,6 +307,7 @@ public final class Placement implements Listener {
             planned.add(st.block());
             height = Math.max(height, st.block().getY() - s.anchor.getY() + 1);
         }
+        if (noRestrictions) return null; // the mod's noSupplyPlacementRestrictions; ours still checks permissions and containers above
         boolean ship = "ship".equals(s.supply);
         int y0 = s.anchor.getY(), inTheWay = 0, unsupported = 0, dry = 0;
         for (int x = fp[0]; x < fp[1]; x++) for (int z = fp[2]; z < fp[3]; z++) {
@@ -358,7 +364,7 @@ public final class Placement implements Listener {
      */
     private void placeSupplies(Player p, Session s) {
         BuildOrder o = order(s);
-        String problem = o == null ? "No structure for the " + s.entry.name() + "." : !s.free && usedSupplies(p) ? "You have had your supplies already." : supplyProblem(p, s, o);
+        String problem = o == null ? "No structure for the " + s.entry.name() + "." : !s.free && !infiniteSupplies && usedSupplies(p) ? "You have had your supplies already." : supplyProblem(p, s, o);
         int slot = -1;
         var inv = p.getInventory();
         for (int i = 0; i < inv.getSize() && slot < 0; i++) if (s.supply.equals(plugin.items.supplyKind(inv.getItem(i))) && s.free == plugin.items.freeSupply(inv.getItem(i))) slot = i;

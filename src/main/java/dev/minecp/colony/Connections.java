@@ -60,6 +60,8 @@ public final class Connections {
     private static final int RANGE = 50;             // the mod's, between signs
     private static final int MAX_STACK = 5;  // the mod's MAX_SIGN_RANGE: fences and signs under a sign
     private static final int MAX_NODES = 20_000; // the mod's, for its way's search
+    private Pending searching; // the link whose way is being looked for; a restart starts its search again
+    private java.util.concurrent.CompletableFuture<Boolean> search;
 
     private final Colony colony;
     final Map<Block, Node> nodes = new LinkedHashMap<>();
@@ -143,9 +145,14 @@ public final class Connections {
 
     /** Every second: checks a link that waits for it, and the signs. */
     void tick() {
-        for (Pending p : pending) if (loaded(p.at, p.to)) { // one search a second
-            // shortcut: on the main thread, 70 ms when there is no way; search a few thousand nodes a tick if that is ever felt
-            settle(p, Route.connects(lowest(p.at), lowest(p.to), MAX_NODES));
+        for (Pending p : pending) if (searching == p || loaded(p.at, p.to)) { // one search at a time, on another thread
+            if (searching != p) { searching = p; search = Route.connects(lowest(p.at), lowest(p.to), MAX_NODES); }
+            if (search.isDone()) {
+                var done = search;
+                searching = null;
+                search = null;
+                if (!done.isCompletedExceptionally()) settle(p, done.join()); // else it couldn't finish (lag): searched again next second
+            }
             break;
         }
         for (Node n : List.copyOf(nodes.values())) {

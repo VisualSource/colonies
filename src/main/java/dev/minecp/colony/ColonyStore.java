@@ -37,6 +37,8 @@ public final class ColonyStore {
         s.set("maps", List.of(colony.mapIds[0], colony.mapIds[1]));
         colony.flag.save(s.createSection("flag"));
         s.set("day", colony.day);
+        if (colony.colour != net.kyori.adventure.text.format.NamedTextColor.WHITE) s.set("colour", colony.colour.toString());
+        s.set("events", colony.events.stream().map(e -> java.util.Map.of("day", e.day(), "what", e.what(), "who", e.who(), "at", spot(e.at()))).toList());
         s.set("warehouse-couriers", colony.warehouseCouriers.stream().map(colony.huts::indexOf).toList());
         s.set("founded", colony.founded);
         if (!colony.raidable) s.set("raidable", false);
@@ -262,6 +264,10 @@ public final class ColonyStore {
         for (int i = 0; i < Math.min(maps.size(), colony.mapIds.length); i++) colony.mapIds[i] = maps.get(i);
         if (s.isConfigurationSection("flag")) colony.flag.load(s.getConfigurationSection("flag"));
         colony.day = s.getInt("day");
+        var colour = net.kyori.adventure.text.format.NamedTextColor.NAMES.value(s.getString("colour", "white")); // none before 1.4.0: white, the mod's
+        for (var e : s.getMapList("events")) // none before 1.4.0
+            if (spotAt(String.valueOf(e.get("at"))) instanceof org.bukkit.block.Block b)
+                colony.events.add(new Colony.Event(((Number) e.get("day")).intValue(), String.valueOf(e.get("what")), String.valueOf(e.get("who")), b));
         for (int i : s.getIntegerList("warehouse-couriers")) { Hut h = colony.hutByIndex(i); if (h != null) colony.warehouseCouriers.add(h); }
         colony.founded = s.getLong("founded");
         colony.raidable = s.getBoolean("raidable", true);
@@ -333,6 +339,7 @@ public final class ColonyStore {
         colony.claimsRemoved.addAll(s.getLongList("claims-removed"));
         colony.heldOnLoad.addAll(s.getLongList("claims-held")); // absent before 1.4.0: contested chunks go by founding date once
         if (s.isConfigurationSection("connections")) colony.connections.load(s.getConfigurationSection("connections"));
+        colony.colour(colour != null ? colour : net.kyori.adventure.text.format.NamedTextColor.WHITE);
         colony.assignHomes();
         colony.assignJobs();
         colony.reindexWorkers(); // the jobs' workers are read after the citizens

@@ -34,7 +34,7 @@ import java.util.Set;
 public final class Lumberjack extends Crafter {
     // Ours, not the mod's (its tree detection works differently):
     private static final int MIN_LEAVES = 4;
-    private static final int MAX_TREE_LOGS = 200; // more connected logs than this is a build, not a tree
+    public static int maxTreeLogs = 400; // the mod's maxTreeSize (config): more connected logs than this is a build, not a tree
     private static final int MAX_LEAVES = 600;
     private static final int LEAF_REACH = 4;      // how far past the trunk a leaf still counts as this tree's
     private static final int LEAVES_PER_SWING = 4;
@@ -645,7 +645,7 @@ public final class Lumberjack extends Crafter {
         while (!todo.isEmpty()) {
             Block b = todo.poll();
             if (!seen.add(b)) continue;
-            if (seen.size() > MAX_TREE_LOGS) return null;
+            if (seen.size() > maxTreeLogs) return null;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 Block n = b.getRelative(dx, dy, dz);
                 if (isWood(n.getType())) { if (!seen.contains(n)) todo.add(n); }

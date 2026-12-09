@@ -28,6 +28,8 @@ public final class HuntCitizens implements Goal<Mob> {
     private final Mob mob;
     private LivingEntity target;
 
+    public static boolean enabled = true; // the mod's mobAttackCitizens (config)
+
     private HuntCitizens(Mob mob) {
         this.mob = mob;
     }
@@ -37,7 +39,7 @@ public final class HuntCitizens implements Goal<Mob> {
      * their own targets.
      */
     public static void add(Entity e) {
-        if (!(e instanceof Mob m) || !(e instanceof Enemy) || e instanceof Enderman
+        if (!enabled || !(e instanceof Mob m) || !(e instanceof Enemy) || e instanceof Enderman
                 || e.getScoreboardTags().contains(dev.minecp.colony.Raids.TAG) || dev.minecp.colony.Mercenaries.is(e)) return;
         if (Bukkit.getMobGoals().hasGoal(m, KEY)) return;
         Bukkit.getMobGoals().addGoal(m, PRIORITY, new HuntCitizens(m));

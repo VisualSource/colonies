@@ -19,6 +19,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.List;
 import java.util.UUID;
 
 import static dev.minecp.Ctx.check;
@@ -95,6 +96,48 @@ public final class ColonyTests {
         var e = new PlayerInteractEvent(p, Action.RIGHT_CLICK_BLOCK, null, b, BlockFace.UP, EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(e);
         return e.useInteractedBlock() != Event.Result.DENY;
+    }
+
+    /** The colony's colour: its citizens' name tags take it (their scoreboard team's colour), and it is saved; white to start. */
+    static void colour(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("a citizen to stand in the world", 2 * MINUTE, () -> !c.colonists.isEmpty() && c.colonists.getFirst().living() != null);
+        t.sync(() -> {
+            var board = org.bukkit.Bukkit.getScoreboardManager().getMainScoreboard();
+            var body = c.colonists.getFirst().living();
+            equal(net.kyori.adventure.text.format.NamedTextColor.WHITE, board.getEntityTeam(body).color(), "white to start, as the mod's");
+            c.colour(net.kyori.adventure.text.format.NamedTextColor.DARK_AQUA);
+            equal(net.kyori.adventure.text.format.NamedTextColor.DARK_AQUA, board.getEntityTeam(body).color(), "the name tag takes the colony's colour");
+            check(board.getEntityTeam(body).getOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE) == org.bukkit.scoreboard.Team.OptionStatus.NEVER, "still no pushing");
+            YamlConfiguration yaml = new YamlConfiguration();
+            ColonyStore.save(c, yaml);
+            equal(net.kyori.adventure.text.format.NamedTextColor.DARK_AQUA, ColonyStore.load(c.id, yaml).colour, "saved");
+            c.colour(net.kyori.adventure.text.format.NamedTextColor.WHITE); // the loaded copy's citizens took the colour too: back for the other tests
+            return null;
+        });
+    }
+
+    /** The event log: a citizen moving in and one dying (with its cause) are logged with the day; the last 100 kept; saved. */
+    static void events(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("a citizen to move in", 2 * MINUTE, () -> !c.colonists.isEmpty());
+        t.sync(() -> {
+            var first = c.events.peekFirst();
+            check(first != null && first.what().equals("Citizen Spawned") && first.who().equals(c.colonists.getFirst().name), "moving in is logged: " + c.events);
+            var x = c.colonists.getFirst();
+            c.health.kill(x);
+            var last = c.events.peekLast();
+            equal("Citizen was killed by a command", last.what(), "a death, with its cause");
+            equal(x.name, last.who(), "whose");
+            equal(c.day, last.day(), "the colony day");
+            for (int i = 0; i < Colony.MAX_EVENTS + 5; i++) c.event("Building Built", "Test " + i, c.hall());
+            equal(Colony.MAX_EVENTS, c.events.size(), "the last 100 kept");
+            equal("Test 5", c.events.peekFirst().who(), "the oldest gone first");
+            YamlConfiguration yaml = new YamlConfiguration();
+            ColonyStore.save(c, yaml);
+            equal(List.copyOf(c.events), List.copyOf(ColonyStore.load(c.id, yaml).events), "saved");
+            return null;
+        });
     }
 
     static void builderBuildsHut(Ctx t) {

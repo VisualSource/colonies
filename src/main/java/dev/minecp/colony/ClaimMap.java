@@ -70,17 +70,19 @@ public final class ClaimMap {
     }
 
     // The mod's minDistanceFromWorldSpawn and maxDistanceFromWorldSpawn defaults, across (x and z).
-    static final int MIN_FROM_SPAWN = 0, MAX_FROM_SPAWN = 30_000;
+    public static int minFromSpawn = 0, maxFromSpawn = 30_000;
+    public static boolean otherDimensions = true; // the mod's allowOtherDimColonies (config)
 
     /**
      * Why a new colony can't be founded at {@code at} (the mod's rules): too near or far from the world's spawn, too
      * near another colony's center, or its first chunks are claimed.
      */
     public String foundingProblem(Block at, Collection<Colony> colonies) {
+        if (!otherDimensions && at.getWorld().getEnvironment() != org.bukkit.World.Environment.NORMAL) return "Colonies can only be founded in the overworld.";
         var spawn = at.getWorld().getSpawnLocation();
         double fromSpawn = Math.hypot(at.getX() - spawn.getBlockX(), at.getZ() - spawn.getBlockZ());
-        if (fromSpawn < MIN_FROM_SPAWN) return "Too close to the world's spawn: go " + (int) Math.ceil(MIN_FROM_SPAWN - fromSpawn) + " blocks farther.";
-        if (fromSpawn > MAX_FROM_SPAWN) return "Too far from the world's spawn: come " + (int) Math.ceil(fromSpawn - MAX_FROM_SPAWN) + " blocks closer.";
+        if (fromSpawn < minFromSpawn) return "Too close to the world's spawn: go " + (int) Math.ceil(minFromSpawn - fromSpawn) + " blocks farther.";
+        if (fromSpawn > maxFromSpawn) return "Too far from the world's spawn: come " + (int) Math.ceil(fromSpawn - maxFromSpawn) + " blocks closer.";
         int range = Math.max(Claims.minDistance, Claims.initialSize) * 16; // the mod's isFarEnoughFromColonies
         for (Colony c : colonies) {
             Block centre = c.center;

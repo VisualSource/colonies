@@ -43,6 +43,9 @@ public final class Ctx {
 
     void prepare() {
         sync(() -> {
+            world.setStorm(false); // rain idles citizens: a long run would time out waiting for them
+            world.setClearWeatherDuration(Integer.MAX_VALUE);
+            world.setTime(1000); // morning: citizens go home at night, and a long run reaches it
             int cx = origin.getBlockX() >> 4, cz = origin.getBlockZ() >> 4;
             for (int x = cx - RADIUS; x <= cx + RADIUS; x++)
                 for (int z = cz - RADIUS; z <= cz + RADIUS; z++) {

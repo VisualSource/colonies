@@ -28,6 +28,7 @@ public final class ServerTests extends MineCP {
             new Test("nms: drive", dev.minecp.citizen.NmsTests::drive),
             new Test("nms: sleep and wake", dev.minecp.citizen.NmsTests::sleep),
             new Test("rails: a citizen rides a minecart", dev.minecp.citizen.RailTests::ride),
+            new Test("route: a sign link's way search, off the main thread", dev.minecp.citizen.RouteTests::connects),
             new Test("riding: a cavalry horse takes the gate, not the door", dev.minecp.citizen.RidingTests::gate),
             new Test("raid path: out from the colony through a gap", dev.minecp.citizen.RaidPathTests::outward),
             new Test("farmer harvests ripe potatoes", FarmerTests::potatoes),
@@ -56,6 +57,8 @@ public final class ServerTests extends MineCP {
             new Test("found a colony: citizens move in", ColonyTests::found),
             new Test("save and load give the same colony", ColonyTests::saveRoundTrip),
             new Test("protection: who may open a chest on colony land", ColonyTests::protection),
+            new Test("colony colour on name tags, saved", ColonyTests::colour),
+            new Test("colony event log", ColonyTests::events),
             new Test("builder builds its hut", ColonyTests::builderBuildsHut),
             new Test("blueprint entities: pasted, and placed by the builder", dev.minecp.build.PieceTests::pieces),
             new Test("assistant hammer places a builder's block", dev.minecp.build.HammerTests::placesForBuilder));

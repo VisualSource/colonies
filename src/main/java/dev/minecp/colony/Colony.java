@@ -36,13 +36,15 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * A player's colony: its huts (the town hall first), citizens, and the builder's queue of hut upgrades.
  * Rules: a builder builds only up to its own hut's level, as in the mod (no Town Hall cap); housing room is the beds of houses and taverns.
- * A new colony has nobody: the first {@link #STARTING_CITIZENS} move in one by one at the town hall, as in the mod;
+ * A new colony has nobody: the first {@link #startingCitizens} move in one by one at the town hall, as in the mod;
  * after them the colony grows only by children born in houses with room, and by recruiting the taverns' visitors.
  */
 public final class Colony {
-    private static final int STARTING_CITIZENS = 4; // the mod's initialcitizenamount default
+    public static int startingCitizens = 4; // the mod's initialCitizenAmount (config)
     private static final int CITIZEN_CAP = 25; // the mod's CITIZEN_LIMIT_DEFAULT: the most citizens before research
-    private static final int CITIZEN_MAX = 250; // the mod's maxCitizenPerColony default: research can't go past it
+    public static int citizenMax = 250; // the mod's maxCitizenPerColony (config): research can't go past it
+    public static double foodModifier = 1; // the mod's foodModifier (config): how fast citizens get hungry
+    public static boolean alwaysWorkInRain; // the mod's workersAlwaysWorkInRain (config)
     // The mod's starting citizens (CitizenManager.onColonyTick): every colony tick (500 ticks) the countdown drops by
     // 500 plus 60 per town hall level; one moves in when it runs out, and it starts again at 60 s (first time: 30 s).
     private static final int COLONY_TICK = 500;
@@ -173,6 +175,25 @@ public final class Colony {
     public int day; // colony days passed (saved)
     /** The Courier's Huts whose couriers work from the warehouse, in the order they joined (the mod's CourierAssignmentModule); saved. */
     public final List<Hut> warehouseCouriers = new ArrayList<>();
+    /** Its colour (the mod's team colour, set in the Town Hall): its citizens' name tags and glow, its border for members. White to start; saved. */
+    public net.kyori.adventure.text.format.NamedTextColor colour = net.kyori.adventure.text.format.NamedTextColor.WHITE;
+
+    public void colour(net.kyori.adventure.text.format.NamedTextColor c) {
+        colour = c;
+        for (Colonist x : colonists) x.colour(c);
+    }
+
+    /** One line of its event log (the mod's colony event descriptions): its colony day, what happened, to whom or what, where. */
+    public record Event(int day, String what, String who, Block at) {}
+
+    public static final int MAX_EVENTS = 100; // the mod's MAX_COLONY_EVENTS
+    /** The last 100 builds, births, deaths, citizens grown up and new citizens, oldest first; saved (none before 1.4.0). */
+    public final java.util.ArrayDeque<Event> events = new java.util.ArrayDeque<>();
+
+    public void event(String what, String who, Block at) {
+        if (events.size() >= MAX_EVENTS) events.poll();
+        events.add(new Event(day, what, who, at));
+    }
     public final Health health = new Health(this);
     public final Sickness sickness = new Sickness(this);
 
@@ -431,10 +452,10 @@ public final class Colony {
 
     /**
      * How many citizens the colony has beds for: houses, taverns and the guards and trainees who live at work, at least 1, at most {@link #CITIZEN_CAP} or what
-     * research allows, never over {@link #CITIZEN_MAX} (the mod's getMaxCitizens and maxCitizensFromResearch).
+     * research allows, never over {@link #citizenMax} (the mod's getMaxCitizens and maxCitizensFromResearch).
      */
     public int capacity() {
-        int cap = (int) Math.min(CITIZEN_MAX, Math.max(CITIZEN_CAP, research.effect(Effects.CITIZEN_CAP)));
+        int cap = (int) Math.min(citizenMax, Math.max(CITIZEN_CAP, research.effect(Effects.CITIZEN_CAP)));
         // a Locked home counts only who lives there now, as does a hut that houses its workers (the mod's calculateMaxCitizens)
         return Math.max(1, Math.min(cap, huts.stream().mapToInt(h -> h.type.housesWorkers() ? residents(h).size() : h.hiring == Settings.Hiring.LOCKED
                 ? Math.min(residents(h).size(), h.type.rooms(h.level)) : h.type.rooms(h.level)).sum()));
@@ -459,7 +480,7 @@ public final class Colony {
         boolean female = colonists.isEmpty() ? ThreadLocalRandom.current().nextBoolean() : females < colonists.size() / 2.0;
         Colonist c = Colonist.random(a == null && b == null ? uniqueName(female) : childName(female, a, b), female, at);
         int cap = (int) happiness.overall() * 2;
-        c.skills.roll(colonists.size() < STARTING_CITIZENS ? Math.max(5, cap) : cap);
+        c.skills.roll(colonists.size() < startingCitizens ? Math.max(5, cap) : cap);
         return c;
     }
 
@@ -472,6 +493,7 @@ public final class Colony {
     public Colonist spawnNew() {
         Colonist c = newCitizen(hall().getLocation().toCenterLocation());
         join(c);
+        event("Citizen Spawned", c.name, hall());
         return c;
     }
 
@@ -486,6 +508,7 @@ public final class Colony {
     /** {@code c} becomes a citizen (a starting citizen, a newborn, or a recruited visitor). */
     void join(Colonist c) {
         if (c.number == 0) c.number = freeNumber();
+        c.colour(colour);
         colonists.add(c);
         reindexWorkers();
         c.setStatus("Unemployed");
@@ -576,6 +599,7 @@ public final class Colony {
         child.setChild(true);
         child.home = house;
         join(child);
+        event("Citizen Born", child.name, house.block);
         child.setStatus("Playing");
         if (colonists.stream().filter(c -> c.child).count() == 1) tell(child.name + " was born in " + name + "!"); // as the mod: only the first child
     }
@@ -599,6 +623,7 @@ public final class Colony {
             if (c.childTime >= CHILD_MIN && (rnd.nextInt((int) (GROW_CHANCE / growth) + 1) == 0 || c.childTime > CHILD_MAX / growth)) {
                 c.setChild(false);
                 c.childTime = 0;
+                event("Citizen Grew Up", c.name, c.location().getBlock());
                 if (colonists.size() <= GROW_UP_NOTIFY_LIMIT) tell(c.name + " has grown up."); // the mod tells only small colonies
                 assignJobs();
             }
@@ -925,6 +950,7 @@ public final class Colony {
                     tell("A field came with the building: right-click its hay bale to choose a crop.");
                 }
             if (done == null) {
+                event("Building Built", built != null ? built.name() : order.structure.substring(order.structure.lastIndexOf('/') + 1), order.origin.getBlock());
                 log.info(where() + ": the builder finished " + (built != null ? built.name() : order.structure) + ".");
                 DecorationController.place(order);
                 tell("Your builder finished " + (built != null ? "the " + built.name().toLowerCase() : "the build") + "." + nothingAssigned(b));
@@ -932,6 +958,7 @@ public final class Colony {
             }
             if (done.remove()) { // the hut stays, at its level (the mod's setDeconstructed)
                 done.hut().deconstructed = true;
+                event("Building Deconstructed", done.hut().title() + " " + done.hut().level, done.hut().block);
                 log.info(where() + ": the builder took down the " + done.hut().type.title + ".");
                 tell("Your builder took down the " + done.hut().type.title + ". Build it again from its menu, or pick it up there to place it elsewhere." + nothingAssigned(b));
                 return;
@@ -947,6 +974,7 @@ public final class Colony {
             assignJobs(); // a hut finished at level 1 hires now
             claimsChanged(); // a higher level claims more
             String what = rebuilt ? " is built again." : repaired ? " is repaired." : " is now level " + done.level() + ".";
+            event(repaired && !rebuilt ? "Building Repaired" : done.level() == 1 || rebuilt ? "Building Built" : "Building Upgraded", done.hut().title() + " " + done.level(), done.hut().block); // the mod's work order kinds
             log.info(where() + ": " + done.hut().type.title + what);
             tell("Your " + done.hut().type.title + what + nothingAssigned(b));
             milestones.built(done.hut().type, done.level());
@@ -1159,7 +1187,7 @@ public final class Colony {
             }
             boolean moving = setting(Settings.MOVE_IN); // off: no new citizens, children or visitors (the mod's MOVE_IN)
             // the mod's: nobody moves in without a town hall
-            if (moving && townHall() != null && colonists.size() < STARTING_CITIZENS && (moveIn -= COLONY_TICK + 60 * townHall().level) <= 0) { // also refills them if they die, as in the mod
+            if (moving && townHall() != null && colonists.size() < startingCitizens && (moveIn -= COLONY_TICK + 60 * townHall().level) <= 0) { // also refills them if they die, as in the mod
                 moveIn = 60 * 20;
                 moveIn();
             }
@@ -1174,7 +1202,7 @@ public final class Colony {
         }
         long time = world().getTime(); // 0..23999
         routine.clock(time);
-        boolean raining = world().hasStorm() && research.effect(Effects.WORK_IN_RAIN) == 0; // research: everyone works in it
+        boolean raining = !alwaysWorkInRain && world().hasStorm() && research.effect(Effects.WORK_IN_RAIN) == 0; // research: everyone works in it
         if (colonyTick % 20 == 0) graves.removeIf(g -> g.isLoaded() && !g.decay(20)); // the mod's grave ticks only while loaded
         if (colonyTick % 20 == 0) requests.refresh(); // who fills what each hut is waiting for
         if (colonyTick % 20 == 0) for (Job j : jobs) j.everySecond();

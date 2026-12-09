@@ -46,6 +46,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Colonist {
     // Ours, not the mod's:
+    public static boolean nameAlwaysShown = true; // the mod's alwaysRenderNameTag (config)
     private static final double WALK_SPEED = 0.45; // multiplier on the legs mob's movement speed
     private static final double TRADER_HEIGHT = 1.95; // vanilla's, which the legs are scaled down from
     private static final double STEP_DISTANCE = 1.6; // blocks walked per footstep sound
@@ -763,15 +764,28 @@ public final class Colonist {
         return body;
     }
 
-    /** The scoreboard team citizens' bodies are on: no pushing, made on first use. */
-    private static org.bukkit.scoreboard.Team noPush() {
+    private net.kyori.adventure.text.format.NamedTextColor colour = net.kyori.adventure.text.format.NamedTextColor.WHITE; // its colony's (Colony.colour)
+
+    /**
+     * The scoreboard team bodies of a colony colour are on: no pushing, and the colour on their name tags and glow
+     * (the mod's getTeamColor and getDisplayName). Made on first use; white keeps the team from before colours.
+     */
+    private static org.bukkit.scoreboard.Team team(net.kyori.adventure.text.format.NamedTextColor colour) {
         var board = Bukkit.getScoreboardManager().getMainScoreboard();
-        var team = board.getTeam("minecp_citizens");
+        String name = colour == net.kyori.adventure.text.format.NamedTextColor.WHITE ? "minecp_citizens" : "minecp_citizens_" + colour;
+        var team = board.getTeam(name);
         if (team == null) {
-            team = board.registerNewTeam("minecp_citizens");
+            team = board.registerNewTeam(name);
             team.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE, org.bukkit.scoreboard.Team.OptionStatus.NEVER);
+            team.color(colour);
         }
         return team;
+    }
+
+    /** Its colony's colour, on its name tag (a team holds an entity once: it leaves the old one). */
+    public void colour(net.kyori.adventure.text.format.NamedTextColor c) {
+        colour = c;
+        if (body != null) team(c).addEntity(body);
     }
 
     /**
@@ -1443,7 +1457,7 @@ public final class Colonist {
         boolean slim = skin >= SKINS.length;
         body = world.spawn(last, Mannequin.class, m -> {
             m.customName(Component.text(name));
-            m.setCustomNameVisible(true);
+            m.setCustomNameVisible(nameAlwaysShown);
             m.setDescription(statusLine());
             if (texture != null) // unsigned, as heads use them: the client loads it from Mojang's texture server
                 m.setProfile(ResolvableProfile.resolvableProfile().addProperty(new com.destroystokyo.paper.profile.ProfileProperty("textures",
@@ -1461,7 +1475,7 @@ public final class Colonist {
             m.setPersistent(false);
             scale(m);
         });
-        noPush().addEntity(body);
+        team(colour).addEntity(body);
         target = null;
         wait = 20;
     }
@@ -1477,7 +1491,7 @@ public final class Colonist {
         chair = null;
         if (icon != null) icon.remove();
         icon = null;
-        if (body != null) { noPush().removeEntity(body); body.remove(); }
+        if (body != null) { team(colour).removeEntity(body); body.remove(); }
         if (legs != null) { BY_LEGS.remove(legs.getUniqueId()); legs.remove(); }
         body = null;
         legs = null;

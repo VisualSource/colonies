@@ -35,6 +35,7 @@ import java.util.List;
 final class Founding implements Listener {
     /** On a Town Hall bell not founded yet: "style;rotation;mirror;blueprint;level" from its placing (empty: none). */
     private static final NamespacedKey PENDING = new NamespacedKey(MineCP.NAMESPACE, "town_hall");
+    static boolean infiniteColonies; // the mod's allowInfiniteColonies (config): without it, only deleting makes way for a new colony
     static final int RANGE = 15;           // the mod's DEFAULT_RANGE: the player must be this close to found it
     static final int NAME_LENGTH = 32;     // the covenant's name field (the mod's maxlength)
     static final int CLOSE = 1000;         // the mod's: the covenant names a neighbouring colony closer than this, in blocks
@@ -157,14 +158,15 @@ final class Founding implements Listener {
     /** The mod's delete/abandon window, for a player who owns a colony already. */
     private void deleteOrAbandon(Player p, Block at, Colony own) {
         Block c = own.center;
-        List<ActionButton> buttons = List.of(
-                Dialogs.button(plugin, "Delete " + own.name, 150, p, () -> stillThere(p, at) && plugin.colonyOf(p) == own, (player, view) -> confirm(player, at, own, true)),
-                Dialogs.button(plugin, "Abandon " + own.name, 150, p, () -> stillThere(p, at) && plugin.colonyOf(p) == own, (player, view) -> confirm(player, at, own, false)),
-                pickUpButton(p, at));
-        Dialogs.show(p, "You already lead a colony", List.of(Dialogs.text(Component.text("You lead " + own.name + " at " + c.getX() + " " + c.getY() + " " + c.getZ()
-                + ". To found another here, either:")),
-                Dialogs.text(Component.text("Delete it: its citizens and hut blocks are gone for good, and its buildings stand empty.")),
-                Dialogs.text(Component.text("Abandon it: it goes on without an owner, and you stay on as one of its officers."))), List.of(), buttons, 1);
+        List<ActionButton> buttons = new java.util.ArrayList<>();
+        buttons.add(Dialogs.button(plugin, "Delete " + own.name, 150, p, () -> stillThere(p, at) && plugin.colonyOf(p) == own, (player, view) -> confirm(player, at, own, true)));
+        if (infiniteColonies) buttons.add(Dialogs.button(plugin, "Abandon " + own.name, 150, p, () -> stillThere(p, at) && plugin.colonyOf(p) == own, (player, view) -> confirm(player, at, own, false)));
+        buttons.add(pickUpButton(p, at));
+        var lines = new java.util.ArrayList<>(List.of(Dialogs.text(Component.text("You lead " + own.name + " at " + c.getX() + " " + c.getY() + " " + c.getZ()
+                + (infiniteColonies ? ". To found another here, either:" : ". To found another here:"))),
+                Dialogs.text(Component.text("Delete it: its citizens and hut blocks are gone for good, and its buildings stand empty."))));
+        if (infiniteColonies) lines.add(Dialogs.text(Component.text("Abandon it: it goes on without an owner, and you stay on as one of its officers.")));
+        Dialogs.show(p, "You already lead a colony", lines, List.of(), buttons, 1);
     }
 
     private void confirm(Player p, Block at, Colony own, boolean delete) {

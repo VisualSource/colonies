@@ -22,6 +22,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | Scenario | Checks |
 |---|---|
 | nms: drops, reshape, brewsFrom, drive, sleep and wake | Every call in `citizen/Nms.java` |
+| route: a sign link's way search, off the main thread | Route.connects, on another thread over chunk copies: a way over open ground, none into a closed stone box, and one through a gap in it |
 | rails: a citizen rides a minecart | With the Rails research, a citizen walking 30 blocks of rails rides a cart, faster than walking, and leaves no cart behind |
 | riding: a cavalry horse takes the gate, not the door | A citizen on a horse rides past a wall through its double fence gate, not the door straight ahead, stays mounted and never teleports |
 | guard: a cavalry shield stops arrows and blasts | With Shield Usage and a shield, an arrow and a blast do a cavalry guard no harm and cost it hunger; a blow still hurts |
@@ -49,6 +50,8 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |
 | protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |
+| colony colour on name tags, saved | A citizen's body is on the white team to start; the colony's colour moves it to that colour's team, which still doesn't push; the colour survives a save and load |
+| colony event log | A starting citizen moving in is logged; a death is logged with its cause, the citizen's name and the colony day; only the last 100 are kept, the oldest dropped first; the log survives a save and load |
 | builder builds its hut | A builder is hired and builds the Builder's Hut to level 1; the test fills its requests as a player would |
 | blueprint entities: pasted, and placed by the builder | An original-style house pasted turned, then mirrored and turned the other way: its armour stands, paintings and item frame where they go, frames facing the turned way with their item, stands with their gear, all still up 10 s later; a painting costs a painting; a builder puts them back from its requests, the frame holding the plain item it was paid |
 

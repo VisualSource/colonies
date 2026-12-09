@@ -8,26 +8,14 @@ An inventory of what is still different from MineColonies, built on 2026-12-04 f
 
 Size: **S** is under an hour or so, **M** is a day or less, **L** is more. Where: the entry in `docs/parity.md` (by name; line numbers moved as it grew).
 
-Not listed: what is decided as not planned (quests, the scan tool, the mod's crops and foods, plate and pirate armour, the Santa hat, the adventure token, the Ancient Tome glinting only on raid nights, huts' statistics pages, the mod's own sounds such as the off-to-bed voice and the alchemist's, "great food", which needs the mod's foods, re-reading recipes on `/minecraft:reload` (restart after changing data-pack recipes), crafter recipes from data packs (ours are written into the plugin, all the mod's with vanilla results), the decoration controller's level going up with its blocks (ours is a marker the builder doesn't place, so it goes up when the build is done), saving florist compost on the ground (the mod doesn't either), the waypoint block's item (placed by a player it does nothing in the mod), a key to hide the build ghosts (a vanilla client has no custom key binds), the mod's patron flag patterns, the Chef's own recipes (all the mod's foods), and the Architect's Cutter crafting type (Domum Ornamentum's blocks, another mod's)), and differences that only exist because a vanilla client can't show something (custom blocks, screens, models).
+Not listed: what is decided as not planned (quests, the scan tool, the mod's crops and foods, plate and pirate armour, the Santa hat, the adventure token, the Ancient Tome glinting only on raid nights, huts' statistics pages and the colony's (`WindowStatsPage`), custom ranks (unless players ask for them), the builder's frame stage (`BUILD_FRAME`: only 102 of the mod's 9515 blueprints have frame tags), a name style per colony (`ColonyNameStyleMessage`: its fonts would need a resource pack), the mod's own sounds such as the off-to-bed voice and the alchemist's, "great food", which needs the mod's foods, re-reading recipes on `/minecraft:reload` (restart after changing data-pack recipes), crafter recipes from data packs (ours are written into the plugin, all the mod's with vanilla results), the decoration controller's level going up with its blocks (ours is a marker the builder doesn't place, so it goes up when the build is done), saving florist compost on the ground (the mod doesn't either), the waypoint block's item (placed by a player it does nothing in the mod), a key to hide the build ghosts (a vanilla client has no custom key binds), the mod's patron flag patterns, the Chef's own recipes (all the mod's foods), and the Architect's Cutter crafting type (Domum Ornamentum's blocks, another mod's)), and differences that only exist because a vanilla client can't show something (custom blocks, screens, models).
 
 ## Missing features
 
 Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, citizens, colony and player systems), each reading the mod's buildings, jobs, AIs, modules and config against `parity.md` and our code. The 2026-12-04 "none left" was wrong: `parity.md` still listed several of these as "No ...".
 
-### Colony and player systems
-
-| Gap | Mod | Size |
-|---|---|---|
-| Colony event log (the last 100 builds, births, deaths...) and the statistics page | `eventhooks`, `WindowInfoPage`, `WindowStatsPage` | M |
-| Custom ranks | `PermissionsMessage.AddRank` | M |
-| The builder's frame stage before solids: only 102 of the mod's 9515 blueprints have frame tags; needs the converter to carry the `hframe`/`vframe` tags, rebuilt packs, and a frame iterator | `BUILD_FRAME`, `BlueprintFrameIterator` | M |
-| Colony team colour on name tags; a name style per colony | `TeamColonyColorChangeMessage`, `ColonyNameStyleMessage` | S, M |
-| Config: `maxtreesize` (400; ours 200), `foodmodifier`, `workersalwaysworkinrain`, `guardDamageMultiplier`, `guardhealthmult`, `mobattackcitizens`, `creativeresolve`, `allowinfinitesupplychests`, `nosupplyplacementrestrictions`, `allowotherdimcolonies`, `allowinfinitecolonies`, `canplayeruseallytownhallteleport`, `alwaysrendernametag`; fixed at the mod's defaults: `initialcitizenamount`, `maxcitizenpercolony`, the world-spawn distances, `diseasemodifier` | `ServerConfiguration` | M |
+None left: the last ones (server config, colony colour, the event log) were done on 2026-12-09. The mod's `creativeresolve` and `canplayeruseallytownhallteleport` settings aren't ported, as what they switch isn't (see Server config in `parity.md`).
 
 ## Shortcuts in the code
 
-The remaining `shortcut:` comments: state a restart loses, and performance limits.
-
-| What | File | Size |
-|---|---|---|
-| Connection pathfinding runs on the main thread | `colony/Connections.java` | M |
+The connection search's main-thread shortcut was closed on 2026-12-09: it now runs on another thread over chunk copies. The remaining `shortcut:` comments are state a restart loses and small performance limits, none worth a row.

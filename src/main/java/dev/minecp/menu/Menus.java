@@ -329,10 +329,12 @@ public final class Menus {
         if (h.type == Hut.Type.TOWN_HALL) {
             buttons.add(button("Alliances", p, c, h, player -> connections.alliances(player, c, h)));
             buttons.add(button("Citizens", p, c, h, player -> citizens(player, c, h)));
+            buttons.add(button("Events", p, c, h, player -> events(player, c, h, -1)));
             buttons.add(button("Requests (" + c.requests.all().size() + ")", p, c, h, player -> requests(player, c, h, null)));
             if (c.permissions.has(p, Action.EDIT_PERMISSIONS)) buttons.add(button("Permissions", p, c, h, player -> permissions(player, c, h)));
             if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Style: " + c.style, p, c, h, player -> styles(player, c, h)));
             if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Rename colony", p, c, h, player -> rename(player, c, h)));
+            if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Colour: " + choiceLabel(c.colour.toString()), p, c, h, player -> colours(player, c, h)));
             if (h.level >= 1 && c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Flag", p, c, h, Action.MANAGE_HUTS, player -> plugin.flags.design(player, c, h)));
             if (h.level >= 1 && c.permissions.has(p, Action.MANAGE_HUTS)) // the mod's Town Hall mercenary window
                 buttons.add(button("Hire mercenaries", p, c, h, Action.MANAGE_HUTS, player -> {
@@ -597,6 +599,48 @@ public final class Menus {
     /** Manual housing: citizens living elsewhere or nowhere, the homeless first. */
     private static List<Visitors.Visitor> guests(Colony c, Hut tavern) {
         return c.visitors.list.stream().filter(v -> v.tavern == tavern).toList();
+    }
+
+    private static final java.util.LinkedHashMap<String, Integer> INTERVALS = new java.util.LinkedHashMap<>(); // the mod's: days back, -1 all
+    static {
+        INTERVALS.put("All time", -1);
+        INTERVALS.put("Since yesterday", 1);
+        INTERVALS.put("Last week", 7);
+        INTERVALS.put("Last 100 days", 100);
+    }
+
+    /**
+     * The colony's event log (the Town Hall's Info page in the mod): its last 100 builds, births, deaths, citizens grown
+     * up and new citizens, with the colony day and where, newest first (ours: the mod lists them oldest first); since
+     * {@code days} days ago, or all.
+     */
+    private void events(Player p, Colony c, Hut h, int days) {
+        List<DialogBody> body = new ArrayList<>();
+        List<Colony.Event> shown = new ArrayList<>(c.events);
+        java.util.Collections.reverse(shown);
+        shown.removeIf(e -> days >= 0 && e.day() < c.day - days);
+        if (shown.isEmpty()) body.add(text(Component.text("Nothing yet.", NamedTextColor.GRAY)));
+        for (Colony.Event e : shown)
+            body.add(text(Component.text("Day " + e.day() + ": ", NamedTextColor.GRAY).append(Component.text(e.what() + ", " + e.who()))
+                    .append(Component.text(" (" + e.at().getX() + " " + e.at().getY() + " " + e.at().getZ() + ")", NamedTextColor.GRAY))));
+        List<ActionButton> buttons = new ArrayList<>();
+        INTERVALS.forEach((label, d) -> buttons.add(button((d == days ? "> " : "") + label, p, c, h, player -> events(player, c, h, d))));
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Colony events", body, List.of(), buttons, 2);
+    }
+
+    /** The colony's colour (the mod's team colour in the Town Hall, MANAGE_HUTS): its citizens' name tags and glow, its border for members. */
+    private void colours(Player p, Colony c, Hut h) {
+        List<ActionButton> buttons = new ArrayList<>();
+        for (NamedTextColor colour : NamedTextColor.NAMES.values())
+            buttons.add(button(choiceLabel(colour.toString()), p, c, h, Action.MANAGE_HUTS, player -> {
+                c.colour(colour);
+                plugin.save(c);
+                hut(player, c, h);
+            }));
+        buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
+        Dialogs.show(p, "Colony colour", List.of(text(Component.text("Citizens' name tags take it, and members see the colony's border in it.", NamedTextColor.GRAY))),
+                List.of(), buttons, 2);
     }
 
     /**

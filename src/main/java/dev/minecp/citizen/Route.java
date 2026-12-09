@@ -1,5 +1,7 @@
 package dev.minecp.citizen;
 
+import org.bukkit.Bukkit;
+import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.World;
@@ -19,11 +21,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Our own route search for citizens (new movement), written from the mod's pathfinding rules
  * (docs/research/citizen-movement-system.md): A* over block positions with ladders, drops, doors and wading,
- * on the main thread with live block reads, like vanilla's search.
+ * on the main thread with live block reads, like vanilla's search; a sign link's search runs on another thread over
+ * copies of its chunks, as the mod's path jobs do.
  */
 public final class Route {
     /** A place to stand on the route: block position of the feet, the height the feet are at, and how it is used. */
@@ -46,13 +52,9 @@ public final class Route {
     private static final double STEP_UP = 0.6;        // what the legs step up without jumping
     private static final int MAX_NODES = 8000;        // the mod's MAX_NODES
     private static final double HEURISTIC = 2;
-    private static boolean swims; // whether this search may swim: citizens don't
-    private static boolean vines; // whether this search may climb vines: with the colony's research (the mod's canClimbVines)
-    private static boolean rails; // whether this search rides rails: with the colony's research (the mod's canPathOnRails)
     private static final double ON_RAIL = 0.1; // the mod's onRailCost
     // A cavalry horse's route (the mod's CavalryHorseEntity pathing options and configureMountedPathing): no doors,
     // fence gates yes, jumps cost 1, and turns cost 0.3 (CAVALRY_CORNER_PENALTY): half that for a slight one, double to turn back.
-    private static boolean mounted;
     private static final double TURN = 0.3, HORSE_JUMP = 1;
     private static final Set<Material> VINE = EnumSet.of(Material.VINE, Material.WEEPING_VINES, Material.WEEPING_VINES_PLANT,
             Material.TWISTING_VINES, Material.TWISTING_VINES_PLANT, Material.CAVE_VINES, Material.CAVE_VINES_PLANT);
@@ -89,30 +91,75 @@ public final class Route {
         }
     }
 
-    private static final Map<BlockData, Info> INFO = new HashMap<>(); // main thread only
+    private static final Map<BlockData, Info> INFO = new ConcurrentHashMap<>(); // filled on the main thread, read on any
     private static final Info UNLOADED = new Info(false, 0, false, false, true, false, false, false, false);
-    /** Per search: each position is read from the world once (a search asks about most blocks several times). */
-    private static Map<Long, Info> SEEN = new HashMap<>();
 
-    /** Forgets what was read. A big search leaves the map's table big, which clear() keeps and walks each time: start a new one. */
-    private static void forget() {
-        if (SEEN.size() > 512) SEEN = new HashMap<>();
-        else SEEN.clear();
+    /**
+     * What one search reads the world through, and its rules: the live world (main thread), or copies of some of its
+     * chunks (any thread; outside them is unloaded). Each position is read once (a search asks about most blocks several times).
+     */
+    private static final class View {
+        final World world;
+        final Map<Long, ChunkSnapshot> chunks; // null: the live world
+        final int minY, maxY;
+        final Map<Long, Info> seen = new HashMap<>();
+        boolean swims;   // whether this search may swim: citizens don't
+        boolean vines;   // whether it may climb vines: with the colony's research (the mod's canClimbVines)
+        boolean rails;   // whether it rides rails: with the colony's research (the mod's canPathOnRails)
+        boolean mounted; // a cavalry horse's route
+
+        View(World world, Map<Long, ChunkSnapshot> chunks) {
+            this.world = world;
+            this.chunks = chunks;
+            this.minY = world.getMinHeight();
+            this.maxY = world.getMaxHeight();
+        }
+
+        /** The block there, or null where it can't be read: outside the world's height, an unloaded chunk, outside the copies. */
+        BlockData data(int x, int y, int z) {
+            if (y < minY || y >= maxY) return null;
+            if (chunks == null) return world.isChunkLoaded(x >> 4, z >> 4) ? world.getBlockData(x, y, z) : null;
+            ChunkSnapshot c = chunks.get(chunkKey(x >> 4, z >> 4));
+            return c == null ? null : c.getBlockData(x & 15, y, z & 15);
+        }
+
+        Material type(int x, int y, int z) {
+            BlockData d = data(x, y, z);
+            return d == null ? Material.AIR : d.getMaterial();
+        }
     }
 
-    private static Info info(World w, int x, int y, int z) {
+    private static long chunkKey(int cx, int cz) {
+        return (long) cx << 32 | (cz & 0xFFFFFFFFL);
+    }
+
+    private static Info info(View w, int x, int y, int z) {
         long k = key(x, y, z);
-        Info i = SEEN.get(k);
+        Info i = w.seen.get(k);
         if (i != null) return i;
-        if (y < w.getMinHeight() || y >= w.getMaxHeight() || !w.isChunkLoaded(x >> 4, z >> 4)) i = UNLOADED; // nothing to stand on
+        BlockData d = w.data(x, y, z);
+        if (d == null) i = UNLOADED; // nothing to stand on
         else {
-            BlockData d = w.getBlockData(x, y, z);
             i = INFO.get(d);
-            if (i == null) INFO.put(d, i = classify(d, w, x, y, z));
-            if (i.climb && !vines && VINE.contains(d.getMaterial())) i = OPEN;
+            if (i == null) i = classified(d, w.world, x, y, z);
+            if (i.climb && !w.vines && VINE.contains(d.getMaterial())) i = OPEN;
         }
-        SEEN.put(k, i);
+        w.seen.put(k, i);
         return i;
+    }
+
+    /** A block state met for the first time: its collision shape is read on the main thread (another thread waits a tick for it). */
+    private static Info classified(BlockData d, World world, int x, int y, int z) {
+        if (Bukkit.isPrimaryThread()) return INFO.computeIfAbsent(d, k -> classify(k, world, x, y, z));
+        try {
+            return Bukkit.getScheduler().callSyncMethod(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Route.class),
+                    () -> INFO.computeIfAbsent(d, k -> classify(k, world, x, y, z))).get(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted", e);
+        } catch (Exception e) { // lagging or stopping: no answer is not "nothing to stand on"
+            throw new IllegalStateException("the main thread didn't classify " + d.getAsString(), e);
+        }
     }
 
     private static Info classify(BlockData d, World w, int x, int y, int z) {
@@ -163,14 +210,14 @@ public final class Route {
      * the blocks it leaves (feet {@code fy} up to {@code fTop}), or on the entering side of the blocks it enters (feet
      * {@code ty} and head).
      */
-    private static boolean crossesPanel(World w, int fx, int fy, int fTop, int fz, int ty, int dx, int dz) {
+    private static boolean crossesPanel(View w, int fx, int fy, int fTop, int fz, int ty, int dx, int dz) {
         for (int y = fy; y <= fTop; y++) if (facing(info(w, fx, y, fz).panel, dx, dz)) return true;
         for (int y = ty; y <= ty + 1; y++) if (facing(info(w, fx + dx, y, fz + dz).panel, -dx, -dz)) return true;
         return false;
     }
 
     /** No door or trapdoor panel at the feet or head of a body standing at (x,y,z). */
-    private static boolean noPanel(World w, int x, int y, int z) {
+    private static boolean noPanel(View w, int x, int y, int z) {
         return info(w, x, y, z).panel == null && info(w, x, y + 1, z).panel == null;
     }
 
@@ -179,13 +226,13 @@ public final class Route {
     }
 
     /** Height the feet are at when standing at (x,y,z), or NaN if one can't stand there. */
-    private static double stand(World w, int x, int y, int z) {
+    private static double stand(View w, int x, int y, int z) {
         Info feet = info(w, x, y, z), head = info(w, x, y + 1, z);
         if (feet.danger || head.danger || head.water) return Double.NaN;
         if (feet.climb) return head.body || head.climb ? y : Double.NaN;  // on a ladder
         if (!head.body) return Double.NaN;
         if (feet.body) {
-            if (swims && feet.water) return y;
+            if (w.swims && feet.water) return y;
             Info below = info(w, x, y - 1, z);
             return below.floor && !below.danger ? y - 1 + below.top : Double.NaN;
         }
@@ -219,30 +266,37 @@ public final class Route {
         int d = Math.abs(gx - sx) + Math.abs(gy - sy) + Math.abs(gz - sz);
         double r = Math.min(20, 3 + d / 20.0);
         int maxNodes = (int) Math.min(MAX_NODES, 300 + 16.0 * d + 2.0 * d * r * r); // the mod's node limit for a distance
-        vines = climbsVines;
-        rails = ridesRails;
-        mounted = onHorse;
-        try {
-            return search(w, sx, sy, sz, gx, gy, gz, goal, maxNodes);
-        } finally {
-            vines = false;
-            rails = false;
-            mounted = false;
-            forget(); // blocks change between searches
-        }
+        View v = new View(w, null);
+        v.vines = climbsVines;
+        v.rails = ridesRails;
+        v.mounted = onHorse;
+        return search(v, sx, sy, sz, gx, gy, gz, goal, maxNodes);
     }
 
-    /** Whether one can walk or swim from {@code from} to within 2 blocks of {@code to}, its height aside (the mod's PathJobSignConnection). */
-    public static boolean connects(Block from, Block to, int maxNodes) {
-        swims = true;
-        try {
-            Result r = search(from.getWorld(), from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(),
-                    (x, y, z) -> (x - to.getX()) * (x - to.getX()) + (z - to.getZ()) * (z - to.getZ()) <= 4, maxNodes);
-            return r != null && r.reached;
-        } finally {
-            swims = false;
-            forget();
-        }
+    /**
+     * Whether one can walk or swim from {@code from} to within 2 blocks of {@code to}, its height aside (the mod's
+     * PathJobSignConnection). Call it on the main thread: it copies the loaded chunks around both (the box between them
+     * and 2 chunks plus half their distance more, as the mod's path jobs read), then searches those copies on another thread.
+     * It fails with an exception, not false, when it couldn't finish (the main thread didn't answer in time).
+     * shortcut: the copies don't see blocks changed while it searches; fine for a search of a second or two.
+     */
+    public static CompletableFuture<Boolean> connects(Block from, Block to, int maxNodes) {
+        World world = from.getWorld();
+        Map<Long, ChunkSnapshot> chunks = new HashMap<>();
+        int margin = 2 * 16 + (Math.abs(from.getX() - to.getX()) + Math.abs(from.getY() - to.getY()) + Math.abs(from.getZ() - to.getZ())) / 2;
+        for (int cx = (Math.min(from.getX(), to.getX()) - margin) >> 4; cx <= (Math.max(from.getX(), to.getX()) + margin) >> 4; cx++)
+            for (int cz = (Math.min(from.getZ(), to.getZ()) - margin) >> 4; cz <= (Math.max(from.getZ(), to.getZ()) + margin) >> 4; cz++)
+                if (world.isChunkLoaded(cx, cz)) chunks.put(chunkKey(cx, cz), world.getChunkAt(cx, cz).getChunkSnapshot(false, false, false));
+        View v = new View(world, chunks);
+        v.swims = true;
+        int sx = from.getX(), sy = from.getY(), sz = from.getZ(), gx = to.getX(), gy = to.getY(), gz = to.getZ();
+        var plugin = org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Route.class);
+        return CompletableFuture.supplyAsync(() -> {
+            Search s = start(v, sx, sy, sz, gx, gy, gz, (x, y, z) -> (x - gx) * (x - gx) + (z - gz) * (z - gz) <= 4);
+            if (s == null) return false;
+            s.run(maxNodes);
+            return s.found != null;
+        }, r -> Bukkit.getScheduler().runTaskAsynchronously(plugin, r));
     }
 
     /**
@@ -254,20 +308,23 @@ public final class Route {
      */
     public static Outward outward(Block from, Block toward, java.util.function.Predicate<Block> end) {
         World w = from.getWorld();
-        swims = true;
-        try {
-            Result r = search(w, from.getX(), from.getY(), from.getZ(), toward.getX(), toward.getY(), toward.getZ(),
-                    (x, y, z) -> end.test(w.getBlockAt(x, y, z)), 20000);
-            return r == null ? new Outward(List.of(), false) : new Outward(r.steps.stream().map(st -> w.getBlockAt(st.x(), st.y(), st.z())).toList(), r.reached);
-        } finally {
-            swims = false;
-            forget();
-        }
+        View v = new View(w, null);
+        v.swims = true;
+        Result r = search(v, from.getX(), from.getY(), from.getZ(), toward.getX(), toward.getY(), toward.getZ(),
+                (x, y, z) -> end.test(w.getBlockAt(x, y, z)), 20000);
+        return r == null ? new Outward(List.of(), false) : new Outward(r.steps.stream().map(st -> w.getBlockAt(st.x(), st.y(), st.z())).toList(), r.reached);
     }
 
     public record Outward(List<Block> blocks, boolean reached) {}
 
-    private static Result search(World w, int sx, int sy, int sz, int gx, int gy, int gz, Goal goal, int maxNodes) {
+    private static Result search(View w, int sx, int sy, int sz, int gx, int gy, int gz, Goal goal, int maxNodes) {
+        Search s = start(w, sx, sy, sz, gx, gy, gz, goal);
+        if (s == null) return null;
+        s.run(maxNodes);
+        return s.result();
+    }
+
+    private static Search start(View w, int sx, int sy, int sz, int gx, int gy, int gz, Goal goal) {
         // Where it stands, or (inside a block: a new citizen at its hut block, a chest it was pushed into) the next spot.
         Node start = null;
         for (int[] d : START_OFFSETS) {
@@ -276,37 +333,59 @@ public final class Route {
             if (!Double.isNaN(h)) { start = new Node(x, y, z, h, info(w, x, y, z).climb); break; }
         }
         if (start == null) return null;
-        Map<Long, Node> seen = new HashMap<>();
-        PriorityQueue<Node> open = new PriorityQueue<>();
-        start.f = heuristic(start, gx, gy, gz);
-        seen.put(key(start.x, start.y, start.z), start);
-        open.add(start);
-        Node best = start, found = null;
-        double bestH = start.f;
-        int visited = 0;
-        while (!open.isEmpty() && visited++ < maxNodes) {
-            Node n = open.poll();
-            if (seen.get(key(n.x, n.y, n.z)) != n) { visited--; continue; } // superseded by a cheaper way here
-            if (goal.accepts(n.x, n.y, n.z) && !n.ladder) { found = n; break; } // never end hanging on a ladder
-            double hn = heuristic(n, gx, gy, gz);
-            if (hn < bestH && !n.ladder) { bestH = hn; best = n; }
-            for (Node next : neighbours(w, n)) {
-                long k = key(next.x, next.y, next.z);
-                Node old = seen.get(k);
-                if (old != null && old.g <= next.g) continue;
-                next.parent = n;
-                next.f = next.g + heuristic(next, gx, gy, gz);
-                seen.put(k, next);
-                open.add(next);
+        return new Search(w, start, gx, gy, gz, goal);
+    }
+
+    /** An A* search: its state, kept apart from other searches (one may run on another thread). */
+    private static final class Search {
+        final View w;
+        final Node start;
+        final int gx, gy, gz;
+        final Goal goal;
+        final Map<Long, Node> seen = new HashMap<>();
+        final PriorityQueue<Node> open = new PriorityQueue<>();
+        Node best, found;
+        double bestH;
+
+        Search(View w, Node start, int gx, int gy, int gz, Goal goal) {
+            this.w = w; this.start = start; this.gx = gx; this.gy = gy; this.gz = gz; this.goal = goal;
+            start.f = heuristic(start, gx, gy, gz);
+            seen.put(key(start.x, start.y, start.z), start);
+            open.add(start);
+            best = start;
+            bestH = start.f;
+        }
+
+        /** Visits up to {@code maxNodes} nodes, until it finds the goal or has nowhere left to go. */
+        void run(int maxNodes) {
+            int visited = 0;
+            while (!open.isEmpty() && visited++ < maxNodes) {
+                Node n = open.poll();
+                if (seen.get(key(n.x, n.y, n.z)) != n) { visited--; continue; } // superseded by a cheaper way here
+                if (goal.accepts(n.x, n.y, n.z) && !n.ladder) { found = n; break; } // never end hanging on a ladder
+                double hn = heuristic(n, gx, gy, gz);
+                if (hn < bestH && !n.ladder) { bestH = hn; best = n; }
+                for (Node next : neighbours(w, n)) {
+                    long k = key(next.x, next.y, next.z);
+                    Node old = seen.get(k);
+                    if (old != null && old.g <= next.g) continue;
+                    next.parent = n;
+                    next.f = next.g + heuristic(next, gx, gy, gz);
+                    seen.put(k, next);
+                    open.add(next);
+                }
             }
         }
-        Node end = found != null ? found : best;
-        List<Step> steps = new ArrayList<>();
-        for (Node n = end; n != null && n != start; n = n.parent) {
-            Info feet = info(w, n.x, n.y, n.z), head = info(w, n.x, n.y + 1, n.z);
-            steps.addFirst(new Step(n.x, n.y, n.z, n.h, n.ladder, feet.door || head.door, rails && rail(w, n.x, n.y, n.z)));
+
+        Result result() {
+            Node end = found != null ? found : best;
+            List<Step> steps = new ArrayList<>();
+            for (Node n = end; n != null && n != start; n = n.parent) {
+                Info feet = info(w, n.x, n.y, n.z), head = info(w, n.x, n.y + 1, n.z);
+                steps.addFirst(new Step(n.x, n.y, n.z, n.h, n.ladder, feet.door || head.door, w.rails && onRail(w, n.x, n.y, n.z)));
+            }
+            return new Result(steps, found != null);
         }
-        return new Result(steps, found != null);
     }
 
     /** Distance left, weighted like the mod's starting heuristicMod of 2: far fewer nodes, routes a little less short. */
@@ -315,9 +394,9 @@ public final class Route {
         return HEURISTIC * (Math.max(dx, dz) + (DIAGONAL - 1) * Math.min(dx, dz) + Math.abs(n.y - gy));
     }
 
-    private static List<Node> neighbours(World w, Node n) {
+    private static List<Node> neighbours(View w, Node n) {
         List<Node> out = new ArrayList<>(8);
-        double walk = moveCost(w, n), here = rails && rail(w, n.x, n.y, n.z) ? walk * ON_RAIL : walk; // diagonals walk: carts don't
+        double walk = moveCost(w, n), here = w.rails && onRail(w, n.x, n.y, n.z) ? walk * ON_RAIL : walk; // diagonals walk: carts don't
         if (n.ladder) { // up and down the ladder
             for (int dy : new int[]{1, -1}) {
                 int y = n.y + dy;
@@ -336,12 +415,12 @@ public final class Route {
             boolean jump = h - n.h > STEP_UP;
             int headTop = n.y + (jump ? 2 : 1); // the highest block its head passes through on the way out
             if (!Double.isNaN(h) && h - n.h <= MAX_JUMP && (!jump || roomToJump(w, n)) && !crossesPanel(w, n.x, n.y, headTop, n.z, n.y, dx, dz)) {
-                add(w, out, n, x, n.y, z, h, info(w, x, n.y, z).climb, here + (h - n.h > STEP_UP ? jump() : 0) + toggle(w, x, n.y, z));
+                add(w, out, n, x, n.y, z, h, info(w, x, n.y, z).climb, here + (h - n.h > STEP_UP ? jump(w) : 0) + toggle(w, x, n.y, z));
                 continue;
             }
             h = stand(w, x, n.y + 1, z); // up a block
             if (!Double.isNaN(h) && h - n.h <= MAX_JUMP && roomToJump(w, n) && !crossesPanel(w, n.x, n.y, n.y + 2, n.z, n.y + 1, dx, dz)) {
-                add(w, out, n, x, n.y + 1, z, h, info(w, x, n.y + 1, z).climb, here + (h - n.h > STEP_UP ? jump() : 0) + toggle(w, x, n.y + 1, z));
+                add(w, out, n, x, n.y + 1, z, h, info(w, x, n.y + 1, z).climb, here + (h - n.h > STEP_UP ? jump(w) : 0) + toggle(w, x, n.y + 1, z));
                 continue;
             }
             if (!clear[i] || n.ladder || crossesPanel(w, n.x, n.y, n.y + 1, n.z, n.y, dx, dz)) continue; // the mod doesn't drop from ladders
@@ -362,10 +441,10 @@ public final class Route {
         return out;
     }
 
-    private static void add(World w, List<Node> out, Node from, int x, int y, int z, double h, boolean ladder, double cost) {
-        if (mounted && (Tag.DOORS.isTagged(w.getType(x, y, z)) || Tag.DOORS.isTagged(w.getType(x, y + 1, z)))) return;
-        if (mounted && narrow(w, from, x, y, z)) return;
-        if (mounted) cost += turn(from, x, z);
+    private static void add(View w, List<Node> out, Node from, int x, int y, int z, double h, boolean ladder, double cost) {
+        if (w.mounted && (Tag.DOORS.isTagged(w.type(x, y, z)) || Tag.DOORS.isTagged(w.type(x, y + 1, z)))) return;
+        if (w.mounted && narrow(w, from, x, y, z)) return;
+        if (w.mounted) cost += turn(from, x, z);
         Node n = new Node(x, y, z, h, ladder);
         if (wet(w, x, y, z)) cost += wet(w, from.x, from.y, from.z) ? SWIM : SWIM_ENTER; // the mod's: water at the feet or head is swimming
         n.g = from.g + cost;
@@ -377,32 +456,32 @@ public final class Route {
      * where it would stick. The mod's mounted pathing sizes its nodes to the horse instead. Fence gates at the side
      * count as open: a rider opens those beside its way too.
      */
-    private static boolean narrow(World w, Node from, int x, int y, int z) {
+    private static boolean narrow(View w, Node from, int x, int y, int z) {
         int dx = x - from.x, dz = z - from.z;
         if (Math.abs(dx) + Math.abs(dz) != 1) return false; // up or down a ladder, or a diagonal (its corners are already open)
         return shut(w, x - dz, y, z + dx) && shut(w, x + dz, y, z - dx);
     }
 
-    private static boolean shut(World w, int x, int y, int z) {
+    private static boolean shut(View w, int x, int y, int z) {
         for (int i = 0; i < 2; i++) {
             Info b = info(w, x, y + i, z);
-            if (!b.body || b.door && !Tag.FENCE_GATES.isTagged(w.getType(x, y + i, z))) return true;
+            if (!b.body || b.door && !Tag.FENCE_GATES.isTagged(w.type(x, y + i, z))) return true;
         }
         return false;
     }
 
-    private static boolean wet(World w, int x, int y, int z) {
+    private static boolean wet(View w, int x, int y, int z) {
         return info(w, x, y, z).water || info(w, x, y + 1, z).water;
     }
 
     /** Base cost of a step from here: cheaper on path blocks. */
-    private static double moveCost(World w, Node n) {
+    private static double moveCost(View w, Node n) {
         Info floor = info(w, n.x, n.h > n.y ? n.y : n.y - 1, n.z);
         return floor.onPath ? ON_PATH : 1;
     }
 
-    private static double jump() {
-        return mounted ? HORSE_JUMP : JUMP;
+    private static double jump(View w) {
+        return w.mounted ? HORSE_JUMP : JUMP;
     }
 
     /** The mod's computeTurnPenalty: by how far the way turns from the step before. */
@@ -421,22 +500,22 @@ public final class Route {
         return w.isChunkLoaded(x >> 4, z >> 4) && Tag.RAILS.isTagged(w.getType(x, y, z));
     }
 
-    private static double toggle(World w, int x, int y, int z) {
+    private static boolean onRail(View w, int x, int y, int z) {
+        return Tag.RAILS.isTagged(w.type(x, y, z));
+    }
+
+    private static double toggle(View w, int x, int y, int z) {
         return info(w, x, y, z).door || info(w, x, y + 1, z).door ? TOGGLE : 0;
     }
 
     /** Head room to jump: the block above the head must be open (a panel there is checked by {@link #crossesPanel}). */
-    private static boolean roomToJump(World w, Node n) {
+    private static boolean roomToJump(View w, Node n) {
         Info above = info(w, n.x, n.y + 2, n.z);
         return above.body || above.climb;
     }
 
     /** Whether one can still stand at a step (blocks may have changed since the search). */
     static boolean standable(World w, Step s) {
-        try {
-            return !Double.isNaN(stand(w, s.x(), s.y(), s.z()));
-        } finally {
-            forget(); // read now, not from an earlier check
-        }
+        return !Double.isNaN(stand(new View(w, null), s.x(), s.y(), s.z())); // read now, not from an earlier check
     }
 }

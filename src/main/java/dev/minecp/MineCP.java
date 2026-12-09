@@ -122,6 +122,23 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
             getLogger().warning("protection.explosions must be everything, entities, players or nothing; using everything.");
         }
         citizenLooks(cfg);
+        // MineColonies' server config, its defaults and ranges.
+        dev.minecp.job.Lumberjack.maxTreeLogs = Math.clamp(cfg.getInt("gameplay.max-tree-size", 400), 1, 1000);
+        dev.minecp.colony.Colony.foodModifier = Math.clamp(cfg.getDouble("gameplay.food-modifier", 1), 0.1, 100);
+        dev.minecp.colony.Colony.alwaysWorkInRain = cfg.getBoolean("gameplay.workers-always-work-in-rain", false);
+        dev.minecp.job.Guard.damageMultiplier = Math.clamp(cfg.getDouble("gameplay.guard-damage-multiplier", 1), 0.1, 15);
+        dev.minecp.job.Guard.healthMultiplier = Math.clamp(cfg.getDouble("gameplay.guard-health-multiplier", 1), 0.1, 5);
+        dev.minecp.citizen.HuntCitizens.enabled = cfg.getBoolean("gameplay.mobs-attack-citizens", true);
+        dev.minecp.build.Placement.infiniteSupplies = cfg.getBoolean("gameplay.infinite-supplies", false);
+        dev.minecp.build.Placement.noRestrictions = cfg.getBoolean("gameplay.no-supply-placement-restrictions", false);
+        dev.minecp.colony.ClaimMap.otherDimensions = cfg.getBoolean("colonies.other-dimensions", true);
+        Founding.infiniteColonies = cfg.getBoolean("colonies.infinite", false);
+        dev.minecp.colony.ClaimMap.minFromSpawn = Math.clamp(cfg.getInt("colonies.min-distance-from-spawn", 0), 0, 1000);
+        dev.minecp.colony.ClaimMap.maxFromSpawn = Math.max(1000, cfg.getInt("colonies.max-distance-from-spawn", 30_000));
+        dev.minecp.colony.Colony.startingCitizens = Math.clamp(cfg.getInt("citizens.initial-amount", 4), 1, 10);
+        dev.minecp.colony.Colony.citizenMax = Math.clamp(cfg.getInt("citizens.max-per-colony", 250), 25, 500);
+        dev.minecp.colony.Sickness.diseaseModifier = Math.clamp(cfg.getInt("citizens.disease-modifier", 5), 1, 100);
+        dev.minecp.citizen.Colonist.nameAlwaysShown = cfg.getBoolean("citizens.always-show-names", true);
         dev.minecp.research.Studies.creativeCompletion = cfg.getBoolean("research.creative-completion", true);
         dev.minecp.research.Studies.resetCount = Math.max(0, cfg.getInt("research.reset-cost.amount", 1));
         String resetName = cfg.getString("research.reset-cost.item", "ancient_tome");
