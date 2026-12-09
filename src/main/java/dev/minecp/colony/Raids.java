@@ -12,6 +12,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import com.destroystokyo.paper.entity.ai.VanillaGoal;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
@@ -877,11 +878,15 @@ public final class Raids {
             // shortcut: the mod's navigator multiplies its speed in water; ours maps that factor onto vanilla's water efficiency (2 -> 0.5, 3 -> 1), tune if raiders swim too fast or slow
             set(m, Attribute.WATER_MOVEMENT_EFFICIENCY, Math.min(1, (c.swim() - 1) / 2));
         });
-        // its fight is ours (fight): vanilla's attack goals and its own search go; being hit still turns it on the attacker
-        for (var goal : Bukkit.getMobGoals().getAllGoals(raider)) {
-            String k = goal.getKey().getNamespacedKey().getKey();
-            if (k.contains("attack") && !k.contains("hurt_by")) Bukkit.getMobGoals().removeGoal(raider, goal);
-        }
+        // its fight is ours (fight): vanilla's attack goals and its own search go; being hit still turns it on the attacker.
+        // Named by Paper's constants, so a renamed goal breaks the build; a new one fails the raid fight server test.
+        var goals = Bukkit.getMobGoals();
+        org.bukkit.entity.Monster r = (org.bukkit.entity.Monster) raider; // every raider kind is a Monster
+        goals.removeGoal(r, VanillaGoal.MELEE_ATTACK);
+        goals.removeGoal(r, VanillaGoal.RANGED_BOW_ATTACK);
+        goals.removeGoal(r, VanillaGoal.NEAREST_ATTACKABLE);
+        if (r instanceof Zombie z) { goals.removeGoal(z, VanillaGoal.ZOMBIE_ATTACK); goals.removeGoal(z, VanillaGoal.ZOMBIE_ATTACK_TURTLE_EGG); }
+        if (r instanceof Drowned dr) { goals.removeGoal(dr, VanillaGoal.DROWNED_ATTACK); goals.removeGoal(dr, VanillaGoal.DROWNED_TRIDENT_ATTACK); }
         return raider;
     }
 
