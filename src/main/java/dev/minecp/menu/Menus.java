@@ -953,7 +953,23 @@ public final class Menus {
             if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
             player.openInventory(x.inventory(c.inventorySlots()));
         }));
+        if (p.getGameMode() == org.bukkit.GameMode.CREATIVE) buttons.add(citizenButton(p, c, x, "Adjust skills", player -> adjustSkills(player, c, x)));
         Dialogs.show(p, x.name, body, List.of(), buttons, 1);
+    }
+
+    /** The mod's creative skill buttons (AdjustSkillCitizenMessage: creative mode and MANAGE_HUTS): a level up or down, 1 to 99. */
+    private void adjustSkills(Player p, Colony c, Colonist x) {
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Skill s : Skill.values()) for (int by : new int[]{1, -1})
+            buttons.add(citizenButton(p, c, x, (by > 0 ? "+ " : "− ") + s.label() + " (" + x.skills.level(s) + ")", player -> {
+                if (player.getGameMode() != org.bukkit.GameMode.CREATIVE) return;
+                if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+                x.skills.shift(s, by);
+                plugin.save(c);
+                adjustSkills(player, c, x);
+            }));
+        buttons.add(citizenButton(p, c, x, "Back", player -> citizen(player, c, x)));
+        Dialogs.show(p, x.name + ": skills", List.of(text(Component.text("Creative mode only.", NamedTextColor.GRAY))), List.of(), buttons, 2);
     }
 
     /** A citizen's happiness and each factor of it (the mod's citizen window happiness tab). */
@@ -986,8 +1002,13 @@ public final class Menus {
         Job job = c.jobOf(x);
         List<Requests.Request> open = job == null ? List.of() : c.requests.of(job);
         if (open.isEmpty()) body.add(text(Component.text("Nothing requested.")));
-        for (Requests.Request r : open) body.add(text(request(r, false)));
-        Dialogs.show(p, x.name + ": requests", body, List.of(), List.of(citizenButton(p, c, x, "Back", player -> citizen(player, c, x))), 1);
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Requests.Request r : open) {
+            body.add(text(request(r, false)));
+            requestButtons(buttons, p, c, r, true, player -> requests(player, c, x));
+        }
+        buttons.add(citizenButton(p, c, x, "Back", player -> citizen(player, c, x)));
+        Dialogs.show(p, x.name + ": requests", body, List.of(), buttons, 1);
     }
 
     /** A button on a citizen's menus, valid while it is still a citizen. */
@@ -1034,8 +1055,8 @@ public final class Menus {
 
     /**
      * The clipboard: requests no citizen can fill, waiting for a player, nearest hut first (the mod's clipboard window).
-     * Minimum stock is left out unless shown with its button, which the clipboard remembers. Postbox orders can be
-     * cancelled here too; any other hut would ask for the same again.
+     * Minimum stock is left out unless shown with its button, which the clipboard remembers. Each can be cancelled, as the
+     * mod's: a hut asks again for what it still needs, a postbox order is gone.
      */
     public void clipboard(Player p, Colony c) {
         boolean all = plugin.items.showsAll(p.getInventory().getItemInMainHand());
@@ -1053,16 +1074,7 @@ public final class Menus {
             if (plugin.items.isClipboard(held)) plugin.items.showAll(held, !all);
             clipboard(player, c);
         }));
-        for (Requests.Request r : waiting) {
-            if (!(r.job instanceof PostBox pb)) continue;
-            PostBox.Order o = pb.orders.stream().filter(x -> PostBox.label(x.item).equals(r.label())).findFirst().orElse(null);
-            if (o != null) buttons.add(button("Cancel " + o.amount + " × " + r.label(), p, c, pb.hut, Action.MANAGE_HUTS, player -> {
-                pb.cancel(o);
-                c.requests.refresh();
-                plugin.save(c);
-                clipboard(player, c);
-            }));
-        }
+        for (Requests.Request r : waiting) requestButtons(buttons, p, c, r, false, player -> clipboard(player, c)); // the mod's clipboard cancels, but doesn't fill
         Dialogs.show(p, "Clipboard: " + c.name, body, List.of(), buttons, 1);
     }
 
@@ -1132,10 +1144,35 @@ public final class Menus {
         List<DialogBody> body = new ArrayList<>();
         var list = job == null ? c.requests.all() : c.requests.of(job);
         if (list.isEmpty()) body.add(text(Component.text(job == null ? "No hut is waiting for anything." : "Nothing is needed now.", NamedTextColor.GREEN)));
-        for (Requests.Request r : list) body.add(text(request(r, job == null)));
-        body.add(text(Component.text("Fill a request by putting the items in " + (job == null ? "that hut's" : "the hut's") + " chest.", NamedTextColor.GRAY)));
-        Dialogs.show(p, job == null ? "Requests" : from.type.title + ": requests", body, List.of(),
-                List.of(button("Back", p, c, from, player -> hut(player, c, from))), 1);
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Requests.Request r : list) {
+            body.add(text(request(r, job == null)));
+            requestButtons(buttons, p, c, r, true, player -> requests(player, c, from, job));
+        }
+        body.add(text(Component.text("Fill a request with Give, from what you carry, or by putting the items in " + (job == null ? "that hut's" : "the hut's") + " chest.", NamedTextColor.GRAY)));
+        buttons.add(button("Back", p, c, from, player -> hut(player, c, from)));
+        Dialogs.show(p, job == null ? "Requests" : from.type.title + ": requests", body, List.of(), buttons, 1);
+    }
+
+    /**
+     * A request's buttons (MANAGE_HUTS, as the mod's messages): Give, the mod's fulfil, from what the player carries into
+     * the hut's chest, shown while the player has something that fills it; and Cancel, after which its hut asks again
+     * if it still needs it (a postbox order is gone).
+     */
+    private void requestButtons(List<ActionButton> buttons, Player p, Colony c, Requests.Request r, boolean give, Consumer<Player> reopen) {
+        String what = r.label() + (c.requests.all().stream().filter(o -> o.label().equals(r.label())).count() > 1 ? " (" + r.job.hut.type.title + ")" : "");
+        if (give && Requests.canGive(p, r)) buttons.add(button("Give " + what, p, c, r.job.hut, Action.MANAGE_HUTS, player -> {
+            String why = c.requests.give(r, player);
+            if (why != null) player.sendMessage(Component.text(why, NamedTextColor.YELLOW));
+            dev.minecp.Advancements.award(player, "minecolonies/fulfill_request"); // the mod's click_gui_button trigger: on pressing fulfil
+            plugin.save(c);
+            reopen.accept(player);
+        }));
+        buttons.add(button("Cancel " + what, p, c, r.job.hut, Action.MANAGE_HUTS, player -> {
+            if (c.requests.all().contains(r)) c.requests.cancel(r);
+            plugin.save(c);
+            reopen.accept(player);
+        }));
     }
 
     /**

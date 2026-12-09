@@ -39,7 +39,6 @@ Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, 
 |---|---|---|
 | Food by house level (level 3 up: nutrition at least the level + 1), food variety (the least recently eaten first), the better-food and raw-food lines; the cook serves only what a customer may eat | `FoodUtils.canEatLevel`, `getBestFoodForCitizen` | M |
 | Citizens pick up items lying within 2 blocks | `CitizenItemUtils.pickupItems` | S–M |
-| The citizen window: fulfil a request from the player's inventory; creative skill buttons | `RequestWindowCitizen`, `AdjustSkillCitizenMessage` | S–M |
 | Diseases from data packs (ours: three fixed) | `DiseasesListener` | S–M |
 
 ### Colony and player systems
@@ -48,7 +47,6 @@ Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, 
 |---|---|---|
 | Colony event log (the last 100 builds, births, deaths...) and the statistics page | `eventhooks`, `WindowInfoPage`, `WindowStatsPage` | M |
 | Custom ranks | `PermissionsMessage.AddRank` | M |
-| Requests: fulfil from the player's inventory and cancel, from the request screen | `UpdateRequestStateMessage`, `TransferItemsRequestMessage` | M |
 | Warehouse: sort (level 3 up), storage upgrades (up to 3), courier assignment by hand | `SortBuildingMessage`, `UpgradeWarehouseMessage`, `CourierAssignmentModule` | M |
 | Couriers: pickup priority per hut and "pick up now"; several deliveries a trip; tasks by priority and age | `getPickUpPriority`, `ForcePickupMessage`, `JobDeliveryman.getCurrentTask` | M |
 | Blueprint entities (item frames, armour stands, paintings) are built | `AbstractEntityAIStructure` SPAWN stage | M |

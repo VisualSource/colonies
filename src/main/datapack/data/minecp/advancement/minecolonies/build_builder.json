@@ -1,5 +1,5 @@
 {
-  "parent": "minecp:minecolonies/start_builder",
+  "parent": "minecp:minecolonies/fulfill_request",
   "display": {
     "icon": {
       "id": "minecraft:crafting_table"

@@ -33,6 +33,7 @@ public final class ServerTests extends MineCP {
             new Test("farmer harvests ripe potatoes", FarmerTests::potatoes),
             new Test("farmer: who works which field", FarmerTests::fieldClaims),
             new Test("miner: the level it works, and its repairs", dev.minecp.job.MinerTests::levels),
+            new Test("requests: give from the inventory, and cancel", RequestTests::giveAndCancel),
             new Test("requests leave an unloaded hut's chunk unloaded", ChunkLoadTests::requestsLeaveChunksUnloaded),
             new Test("raids: a land raid lands at its path's end, waypoints saved", RaidTests::land),
             new Test("raids: sky raiders bring a pirate ship over the void", RaidTests::sky),

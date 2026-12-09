@@ -4,8 +4,13 @@ import dev.minecp.colony.Colony;
 import dev.minecp.job.Courier;
 import dev.minecp.job.Crafter;
 import dev.minecp.job.Job;
+import dev.minecp.job.PostBox;
 
+import org.bukkit.GameMode;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 
@@ -151,6 +156,76 @@ public final class Requests {
             if (wh != null) wh.release();
         }
         all = List.copyOf(now);
+    }
+
+    /** Whether {@code p} can fill some of {@code r}: in creative mode, or carrying a matching item (not worn or in the off hand). */
+    public static boolean canGive(Player p, Request r) {
+        if (p.getGameMode() == GameMode.CREATIVE) return true;
+        for (ItemStack i : p.getInventory().getStorageContents()) if (i != null && !i.isEmpty() && r.test().test(i)) return true;
+        return false;
+    }
+
+    /**
+     * The mod's fulfil button (RequestWindowCitizen, TransferItemsToCitizenRequestMessage): up to the amount asked for and not on its way, from
+     * the player's inventory but not what it wears or holds in its off hand, or in creative mode made from nothing. Ours:
+     * into the hut's chest, where our requests are filled (the mod's: into the citizen's inventory). What doesn't fit goes
+     * back. Then, as the mod's overruled request, whoever was filling it stops (its hut asks again for any rest).
+     * @return why nothing was given, or null.
+     */
+    public String give(Request r, Player p) {
+        if (!all.contains(r)) return "That request is already filled.";
+        Inventory chest = colony.storage(r.job.hut);
+        if (chest == null) return "The hut has no chest.";
+        int want = r.amount() - r.inTransit; // ours: couriers already carrying some still bring it (the mod's cancels them)
+        if (want <= 0) return "A courier is already bringing all of it.";
+        List<ItemStack> taken = new ArrayList<>();
+        int left = want;
+        if (p.getGameMode() == GameMode.CREATIVE) {
+            Material example = null;
+            for (Material m : Material.values()) if (!m.isLegacy() && m.isItem() && !m.isAir() && r.test().test(new ItemStack(m))) { example = m; break; }
+            if (example == null) return "No plain item fills that: put one in the hut's chest.";
+            for (; left > 0; left -= Math.min(left, example.getMaxStackSize())) taken.add(new ItemStack(example, Math.min(left, example.getMaxStackSize())));
+        } else {
+            ItemStack[] slots = p.getInventory().getStorageContents();
+            for (int i = 0; i < slots.length && left > 0; i++) {
+                ItemStack it = slots[i];
+                if (it == null || it.isEmpty() || !r.test().test(it)) continue;
+                int n = Math.min(left, it.getAmount());
+                ItemStack part = it.clone();
+                part.setAmount(n);
+                taken.add(part);
+                it.setAmount(it.getAmount() - n);
+                left -= n;
+            }
+            p.getInventory().setStorageContents(slots);
+            if (taken.isEmpty()) return "You don't carry any " + r.label() + ".";
+        }
+        int offered = want - left;
+        var back = chest.addItem(taken.toArray(ItemStack[]::new)).values();
+        int given = offered - back.stream().mapToInt(ItemStack::getAmount).sum();
+        if (p.getGameMode() != GameMode.CREATIVE) // what didn't fit goes back, or to the ground beside a full inventory
+            for (ItemStack i : p.getInventory().addItem(back.toArray(ItemStack[]::new)).values()) p.getWorld().dropItem(p.getLocation(), i);
+        if (given == 0) return "The hut's chest is full.";
+        reset(r);
+        if (given == offered) return null;
+        return "The hut's chest is full: it took " + given + (p.getGameMode() == GameMode.CREATIVE ? "." : ", the rest is back with you.");
+    }
+
+    /**
+     * The mod's cancel button (UpdateRequestStateMessage, CANCELLED): whoever was filling it stops, and its hut asks again
+     * if it still needs it, as the mod's workers do. A postbox order is gone for good.
+     */
+    public void cancel(Request r) {
+        if (r.job instanceof PostBox pb)
+            pb.orders.stream().filter(o -> PostBox.label(o.item).equals(r.label())).findFirst().ifPresent(pb::cancel);
+        reset(r);
+    }
+
+    /** Whoever was filling it stops; it is worked out again now. */
+    private void reset(Request r) {
+        r.crafter = null;
+        r.crafterShare = 0;
+        refresh();
     }
 
     /** What a courier should fetch from the warehouse for {@code r}: the part a crafter isn't making and that isn't on its way. */
