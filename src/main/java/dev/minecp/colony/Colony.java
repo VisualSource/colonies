@@ -1215,8 +1215,8 @@ public final class Colony {
                 continue;
             }
             if (sickness.inHospital(c) && sickness.careFor(c, job)) continue; // in a hospital bed: before a raid or the night, as the mod
-            boolean hide = raids.underway() && !(job instanceof dev.minecp.job.Guard); // the mod: citizens shelter at home during a raid
-            if (hide) c.chat.raise("Help! The colony is being raided. I am running for shelter.", dev.minecp.citizen.Chat.Priority.IMPORTANT, raids::underway);
+            boolean hide = raids.raided() && !(job instanceof dev.minecp.job.Guard); // the mod: citizens shelter at home during a raid
+            if (hide) c.chat.raise("Help! The colony is being raided. I am running for shelter.", dev.minecp.citizen.Chat.Priority.IMPORTANT, raids::raided);
             if (hide || time > Routine.NIGHT - 2000 && (c.bedtime || routine.shouldGoSleep(c, job, time))) { // from late evening to dawn
                 if (!c.bedtime && c.meal != null) { c.meal.abandon(); c.meal = null; }
                 c.bedtime = true;

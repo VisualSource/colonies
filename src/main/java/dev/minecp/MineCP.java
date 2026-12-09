@@ -138,6 +138,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         colonies.values().forEach(this::hook);
         reindex();
         getServer().getPluginManager().registerEvents(this, this);
+        for (org.bukkit.World w : getServer().getWorlds()) w.getEntities().forEach(dev.minecp.citizen.HuntCitizens::add); // loaded before us: no add-to-world event
         getServer().getPluginManager().registerEvents(protection, this);
         getServer().getPluginManager().registerEvents(items, this);
         getServer().getPluginManager().registerEvents(new ChestNames(this), this);
@@ -699,6 +700,12 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         if (dev.minecp.colony.Mercenaries.is(e.getEntity()) && !own) e.setCancelled(true);
         else if (e.getEntity() instanceof org.bukkit.entity.IronGolem && dev.minecp.colony.Mercenaries.is(e.getTarget())
                 && reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY) e.setCancelled(true);
+    }
+
+    /** Hostile mobs go after citizens and mercenaries (the mod's mobattackcitizens); goals aren't saved, so each time one enters a world. */
+    @EventHandler
+    public void onEntityAdded(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent e) {
+        dev.minecp.citizen.HuntCitizens.add(e.getEntity());
     }
 
     @EventHandler(ignoreCancelled = true)

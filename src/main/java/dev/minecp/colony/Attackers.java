@@ -67,7 +67,7 @@ public final class Attackers {
         if (e instanceof Enemy) return true;
         if (e instanceof Player p)
             return (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE)
-                    && (colony.permissions.rank(p.getUniqueId()) == Rank.HOSTILE || attacking(p) && !colony.raids.underway());
+                    && (colony.permissions.rank(p.getUniqueId()) == Rank.HOSTILE || attacking(p) && !colony.raids.raided());
         if (!pvp || !(e instanceof Mannequin) && !e.getScoreboardTags().contains(Colonist.LEGS_TAG) || colony.colonistOf(e) != null) return false;
         Colony other = colonyOf.apply(e);
         return other != null && other != colony && enemy(other) && other.attackers.away < AWAY; // ours: nor one whose own guards couldn't fight back

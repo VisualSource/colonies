@@ -159,6 +159,17 @@ public final class Raids {
             this.chief = chief;
             this.ships = id.equals("norsemen_raid") || id.contains("pirate");
         }
+
+        /** The mod's swim speed factors (each culture's SWIM_BONUS). */
+        double swim() {
+            return switch (this) {
+                case BARBARIANS -> 2.0;
+                case AMAZONS -> 1.9;
+                case MUMMIES -> 1.7;
+                case DROWNED -> 3.0;
+                case NORSEMEN, PIRATES -> 2.3;
+            };
+        }
     }
 
     /** The mod's raid ships (ShipSize, its ship raid events): which blueprint, whose crew, how deep the water must be. */
@@ -267,6 +278,8 @@ public final class Raids {
     private Hut target; // the hut the raiders' picks give, changed after max(6, raiders / 3) picks
     private final Map<Mob, Hut> goals = new HashMap<>();       // the hut each raider marches on
     private final Map<Mob, Integer> goalSince = new HashMap<>(); // and since when
+    private final Map<Mob, Integer> roamUntil = new HashMap<>(); // reached its hut: walking about it until then
+    private final Map<Mob, Integer> campWalkAt = new HashMap<>(); // camping: its next walk about the fires
     private static final int RETARGET = 4800; // the mod's: a raider picks again every 240 s
     // Saved between raids:
     int nightsSince, raidDifficulty = 7, extraNights;
@@ -302,6 +315,14 @@ public final class Raids {
 
     public boolean underway() {
         return !hordes.isEmpty();
+    }
+
+    private static final int PASS_THROUGH_TICKS = 20 * 20; // RaidManager.setPassThroughRaid: 20 s
+    private long passingUntil = Long.MIN_VALUE;            // not saved, as the mod's
+
+    /** Its own raid, or another colony's raiders crossing its land in the last 20 s (the mod's isRaided): its citizens hide. */
+    public boolean raided() {
+        return underway() || colony.world() != null && colony.world().getGameTime() <= passingUntil;
     }
 
     /** Spies are out (a barracks paid for them this raid): every raider glows (the mod's areSpiesEnabled). Not saved, as the raid. */
@@ -813,14 +834,14 @@ public final class Raids {
     }
 
     private void add(Horde h, Spec s, Location at, int level, double d) {
-        Mob m = raider(s, at, level, d);
+        Mob m = raider(h.culture, s, at, level, d);
         h.raiders.add(m);
         h.specs.put(m, s);
     }
 
     /** One raider with the mod's stats (RaiderMobUtils.setMobAttributes and each raider's own changes). */
-    private static Mob raider(Spec s, Location at, int level, double d) {
-        return at.getWorld().spawn(at, s.mob(), m -> {
+    private static Mob raider(Culture c, Spec s, Location at, int level, double d) {
+        Mob raider = at.getWorld().spawn(at, s.mob(), m -> {
             m.addScoreboardTag(TAG);
             m.setInvulnerable(true); // the mod's 2 s after spawning, against suffocating and crowding (tick)
             m.setPersistent(false); // not saved with the world: the raid saves where they are and spawns them again (respawn)
@@ -853,7 +874,15 @@ public final class Raids {
             if (s.offhand() != null) e.setItemInOffHand(looks(new ItemStack(s.offhand())));
             for (EquipmentSlot slot : List.of(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST,
                     EquipmentSlot.LEGS, EquipmentSlot.FEET)) e.setDropChance(slot, 0); // drops: Raids.died
+            // shortcut: the mod's navigator multiplies its speed in water; ours maps that factor onto vanilla's water efficiency (2 -> 0.5, 3 -> 1), tune if raiders swim too fast or slow
+            set(m, Attribute.WATER_MOVEMENT_EFFICIENCY, Math.min(1, (c.swim() - 1) / 2));
         });
+        // its fight is ours (fight): vanilla's attack goals and its own search go; being hit still turns it on the attacker
+        for (var goal : Bukkit.getMobGoals().getAllGoals(raider)) {
+            String k = goal.getKey().getNamespacedKey().getKey();
+            if (k.contains("attack") && !k.contains("hurt_by")) Bukkit.getMobGoals().removeGoal(raider, goal);
+        }
+        return raider;
     }
 
     /** Worn or held for looks only: its own armor and damage don't count (the raider's stats are the mod's). */
@@ -1002,6 +1031,7 @@ public final class Raids {
         if (hordes.isEmpty()) return;
         ticks++;
         for (Horde h : hordes) for (Mob m : h.raiders) if (m.isMarkedInvulnerable() && m.getTicksLived() >= SPAWN_SHIELD) m.setInvulnerable(false);
+        if (ticks % FIGHT_TICKS == 0) for (Horde h : hordes) for (Mob m : h.raiders) fight(h, m);
         if (ticks % UPDATE == 0) {
             Location centre = centre();
             for (Horde h : hordes) {
@@ -1036,6 +1066,7 @@ public final class Raids {
             for (Mob m : h.raiders) {
                 steer(h, m);
                 label(h, m);
+                passThrough(m);
             }
             alive += h.raiders.size();
             progress += h.ship != null ? (float) h.ship.spawners.size() / Math.max(1, h.ship.maxSpawners) : (float) (h.raiders.size() + h.respawns.size()) / Math.max(1, h.initial);
@@ -1052,6 +1083,134 @@ public final class Raids {
             fewWarned = true;
             colony.tell("Only " + alive + " raiders left!");
         }
+    }
+
+    // A raider's fight (the mod's RaiderMeleeAI, RaiderRangedAI, AttackMoveAI and RaiderConstants):
+    private static final int FIGHT_TICKS = 5, MOVE_TICKS = 10;       // AttackMoveAI: tries to attack every 5 ticks, moves every 10
+    private static final int MELEE_CHASE = 64, ARCHER_CHASE = 80;     // MAX_MELEE/ARCHER_RAIDER_PERSECUTION_DISTANCE
+    private static final int GIVE_UP_UNSEEN = 20 * 60;                // STOP_PERSECUTION_AFTER: a minute out of sight
+    private static final int PATH_TRIES = 5;                          // more routes not found than that and it gives up
+    private static final double REACH = 2.5, EXTENDED_REACH = 0.4, EXTENDED_REACH_DIFFICULTY = 1.9;
+    private static final int MELEE_DELAY = 30;
+    private static final double CHASE_SPEED = 1.2, BONUS_SPEED = 1.2, BONUS_SPEED_DIFFICULTY = 2.3;
+    private static final double ARCHER_RANGE = 20, ARCHER_SPEED = 1.1, PIERCE_DIFFICULTY = 3;
+    private static final int ARCHER_DELAY = 60, FLYER_DELAY = 10, FLYING_CHECKS = 5, FLYER_FIRE_TICKS = 200;
+    private static final double FLYER_DAMAGE = 10, AIM_HIGHER = 0.18, INACCURACY = 10;
+
+    /** Each raider's fight: when it last saw its target, when it may attack next, routes tried, checks its target spent flying. */
+    private static final class Fight { long seen, next; int paths, flying; LivingEntity target; }
+    private final Map<Mob, Fight> fights = new java.util.WeakHashMap<>();
+
+    /**
+     * Every 5 ticks, a raider with a target (steer's search, or what hit it) fights it: within reach and in sight it
+     * strikes (melee: 2.5 blocks, 2.9 from difficulty 1.9, every 1.5 s) or shoots (20 blocks x the difficulty, at least
+     * 40, every 3 s; arrows pierce two from difficulty 3; at something flying for 6 checks it shoots burning arrows of 10
+     * every 0.5 s, in range or not); otherwise it closes in, at 1.2 (1.44 from difficulty 2.3; archers 1.1). It gives
+     * up a target over 64 blocks off (archers 80), a minute out of sight, or after 6 routes not found.
+     */
+    private void fight(Horde h, Mob m) {
+        LivingEntity t = m.getTarget();
+        Spec s = h.specs.get(m);
+        if (t == null || s == null) { fights.remove(m); return; }
+        boolean archer = s.weapon() == Material.BOW;
+        Location at = m.getLocation(), there = t.getLocation();
+        if (!t.isValid() || t.isDead() || at.getWorld() != there.getWorld() || at.distance(there) > (archer ? ARCHER_CHASE : MELEE_CHASE)) { giveUp(m); return; }
+        Fight f = fights.computeIfAbsent(m, k -> new Fight());
+        long now = m.getWorld().getGameTime();
+        if (f.target != t) { f.target = t; f.seen = now; f.paths = 0; f.flying = 0; }
+        boolean sees = m.hasLineOfSight(t);
+        if (sees) f.seen = now;
+        else if (now - f.seen > GIVE_UP_UNSEEN) { giveUp(m); return; }
+        if (now >= f.next) f.flying = flying(t) ? f.flying + 1 : 0; // the mod counts only on checks off cooldown
+        double reach = archer ? ARCHER_RANGE * Math.max(raidModifier, 2) : raidModifier < EXTENDED_REACH_DIFFICULTY ? REACH : REACH + EXTENDED_REACH;
+        boolean inReach = at.distance(there) <= reach;
+        if (sees && inReach) m.getPathfinder().stopPathfinding();
+        if (sees && (inReach || archer && f.flying > FLYING_CHECKS) && now >= f.next) {
+            f.paths = 0;
+            m.lookAt(t);
+            if (archer) shoot(m, t, f.flying > FLYING_CHECKS);
+            else {
+                m.attack(t);
+                m.swingMainHand();
+                m.getWorld().playSound(at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.HOSTILE, 1, 1);
+            }
+            f.next = now + (!archer ? MELEE_DELAY : f.flying > FLYING_CHECKS ? FLYER_DELAY : ARCHER_DELAY);
+            return;
+        }
+        if (ticks % MOVE_TICKS != 0 || sees && inReach || m.getPathfinder().hasPath()) return;
+        // ours: only routes not found count (the mod's count of every route, which lowers threat, would drop a chase that works)
+        if (!m.getPathfinder().moveTo(t, archer ? ARCHER_SPEED : raidModifier < BONUS_SPEED_DIFFICULTY ? CHASE_SPEED : CHASE_SPEED * BONUS_SPEED)
+                && ++f.paths > PATH_TRIES) giveUp(m);
+    }
+
+    private static final int ROAM_TICKS = 20 * 30, ROAM_WALK_TICKS = 80, CAMP_WALK_TICKS = 1000, ABOUT_CAMP = 10; // RaiderWalkAI
+    private static final double ROAM_LEAVE = 0.25, ROAM_SPEED = 0.7;
+
+    /**
+     * At the hut it marched on, a raider walks about inside the building's bounds for 30 s (the mod's RaiderWalkAI: a
+     * new spot every 4 s; once at one, 1 in 4 it leaves early); then it picks the next hut. @return true while roaming.
+     */
+    private boolean roam(Mob m, Hut goal) {
+        Integer until = roamUntil.get(m);
+        if (until == null) return false;
+        int now = Bukkit.getCurrentTick();
+        boolean walkDue = now % ROAM_WALK_TICKS < 20 && !m.getPathfinder().hasPath(); // steer runs every second
+        if (now > until || walkDue && ThreadLocalRandom.current().nextDouble() < ROAM_LEAVE) {
+            roamUntil.remove(m);
+            goals.remove(m);
+            return true;
+        }
+        if (!walkDue) return true;
+        int[] box = goal.builtBox;
+        var rnd = ThreadLocalRandom.current();
+        Block b = goal.block;
+        int x = box != null ? rnd.nextInt(box[0], box[1]) : b.getX() + rnd.nextInt(-5, 6), z = box != null ? rnd.nextInt(box[2], box[3]) : b.getZ() + rnd.nextInt(-5, 6);
+        m.getPathfinder().moveTo(new Location(b.getWorld(), x + 0.5, b.getY(), z + 0.5), ROAM_SPEED); // shortcut: the hut block's floor only, never upper storeys; pick a floor per spot if raiders should climb
+        return true;
+    }
+
+    /** Camping: now and then (up to 50 s apart, at random) a raider walks to a spot within 10 blocks of one of its horde's fires (the mod's walkToCampFire). */
+    private void campWalk(Horde h, Mob m) {
+        int now = Bukkit.getCurrentTick();
+        if (h.campfires.isEmpty() || now < campWalkAt.getOrDefault(m, 0)) return;
+        var rnd = ThreadLocalRandom.current();
+        campWalkAt.put(m, now + rnd.nextInt(CAMP_WALK_TICKS));
+        Block fire = h.campfires.get(rnd.nextInt(h.campfires.size()));
+        Location spot = ground(fire.getLocation().add(rnd.nextInt(-ABOUT_CAMP, ABOUT_CAMP + 1), 0, rnd.nextInt(-ABOUT_CAMP, ABOUT_CAMP + 1)));
+        if (spot != null) m.getPathfinder().moveTo(spot, ROAM_SPEED);
+    }
+
+    private void giveUp(Mob m) {
+        m.setTarget(null);
+        fights.remove(m);
+    }
+
+    /** The mod's EntityUtils.isFlying: off the ground, not falling, with air 2 blocks below. */
+    private static boolean flying(LivingEntity t) {
+        return !t.isOnGround() && t.getFallDistance() <= 0.1 && t.getLocation().getBlock().getRelative(0, -2, 0).isEmpty();
+    }
+
+    /** An arrow of the raider's attack damage (a stray's slows and a bogged's poisons, as vanilla's); burning and of 10 at a flyer. */
+    private void shoot(Mob m, LivingEntity t, boolean atFlyer) {
+        var a = m.launchProjectile(org.bukkit.entity.Arrow.class);
+        dev.minecp.job.Guard.aim(a, t, AIM_HIGHER, INACCURACY);
+        a.setDamage(m.getAttribute(Attribute.ATTACK_DAMAGE).getValue());
+        a.setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus.DISALLOWED);
+        ItemStack bow = m.getEquipment().getItemInMainHand();
+        if (bow.containsEnchantment(Enchantment.FLAME)) a.setFireTicks(100); // the pharaoh's scepter
+        if (m instanceof Stray) a.addCustomEffect(new PotionEffect(PotionEffectType.SLOWNESS, 600, 0), true);
+        if (m instanceof Bogged) a.addCustomEffect(new PotionEffect(PotionEffectType.POISON, 100, 0), true);
+        if (raidModifier > PIERCE_DIFFICULTY) a.setPierceLevel(2);
+        if (atFlyer) { a.setFireTicks(FLYER_FIRE_TICKS); a.setDamage(FLYER_DAMAGE); } // the mod's also ignores a player's armor: ours doesn't
+        m.swingMainHand();
+        m.getWorld().playSound(m.getLocation(), Sound.ENTITY_SKELETON_SHOOT, SoundCategory.HOSTILE, 1, (float) (1 / (ThreadLocalRandom.current().nextDouble() * 0.4 + 0.8)));
+    }
+
+    /** A raider on another colony's land has that colony hide (the mod's onEnterChunk; ours checks each second, not on entering a chunk). */
+    private void passThrough(Mob m) {
+        Location l = m.getLocation();
+        Colony other = colony.claimMap == null ? null : colony.claimMap.colonyAt(l.getWorld(), l.getBlockX() >> 4, l.getBlockZ() >> 4);
+        if (other != null && other != colony) other.raids.passingUntil = l.getWorld().getGameTime() + PASS_THROUGH_TICKS;
     }
 
     /** Ours: the culture and health over each raider, telling it from vanilla armored mobs (the mod's raiders have their own models). */
@@ -1105,13 +1264,15 @@ public final class Raids {
             t = nearestTarget(m);
             if (t != null) m.setTarget(t);
         }
-        Hut goal = t != null || h.camp > 0 ? null : goal(m);
+        if (t == null && h.camp > 0) { stuck.remove(m); campWalk(h, m); return; }
+        Hut goal = t != null ? null : goal(m);
+        if (goal != null && roam(m, goal)) return;
         if (goal != null && breakGate(m)) return;
         if (unstick(m, goal)) return; // walking off on its own for a while
         if (goal == null || m.getPathfinder().hasPath()) return;
         Location at = m.getLocation(), there = goal.block.getLocation().toCenterLocation();
         double dist = at.distance(there);
-        if (dist < 5) { goals.remove(m); return; } // reached: another hut next (the mod roams its bounds for 30 s first)
+        if (dist < 5) { roamUntil.put(m, Bukkit.getCurrentTick() + ROAM_TICKS); return; } // reached: it roams the hut a while (roam)
         Location wp = h.waypoints.isEmpty() ? null : chooseWaypoint(h.waypoints, at, there), to = wp != null ? wp : there;
         double toDist = at.distance(to);
         Location step = toDist <= 32 ? to : at.clone().add(to.toVector().subtract(at.toVector()).normalize().multiply(32));
@@ -1603,6 +1764,9 @@ public final class Raids {
         goals.clear();
         goalSince.clear();
         breaking.clear();
+        roamUntil.clear();
+        campWalkAt.clear();
+        fights.clear();
     }
 
     private static void removeCamp(Horde h) {

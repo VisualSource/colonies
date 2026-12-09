@@ -25,6 +25,10 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | rails: a citizen rides a minecart | With the Rails research, a citizen walking 30 blocks of rails rides a cart, faster than walking, and leaves no cart behind |
 | riding: a cavalry horse takes the gate, not the door | A citizen on a horse rides past a wall through its double fence gate, not the door straight ahead, stays mounted and never teleports |
 | guard: a cavalry shield stops arrows and blasts | With Shield Usage and a shield, an arrow and a blast do a cavalry guard no harm and cost it hunger; a blow still hurts |
+| military: a hurt citizen calls the guards | A hurt guard's 30-block call doesn't reach a guard 45 blocks off, a citizen's 300-block call does and it attacks; a second call within 5 s does nothing |
+| military: hostile mobs hunt citizens | A skeleton gets the hunt goal and targets a citizen's legs |
+| raids: raiders fight as the mod's | A raider has no vanilla attack goal left; a melee raider beside its target strikes it |
+| raids: raiders crossing a colony make it hide | A raider teleported onto another colony's land has that colony hide within 3 s, with no raid of its own |
 | raid path: out from the colony through a gap | The raiders' spawn path from a hut gets out past a wall through its only gap |
 | requests leave an unloaded hut's chunk unloaded | A colony's once-a-second requests refresh doesn't load the chunk of a hut that isn't loaded |
 | farmer harvests ripe potatoes | A farmer with no potatoes left to plant moves its field on and harvests the ripe ones |

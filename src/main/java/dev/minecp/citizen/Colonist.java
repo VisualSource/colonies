@@ -213,6 +213,7 @@ public final class Colonist {
     private org.bukkit.entity.minecart.RideableMinecart cart; // the one it rides, or null
     public java.util.Collection<Block> waypoints = List.of(); // its colony's waypoints, for long walks; the colony sets it each tick
     public int leisureTime;                          // ticks of free time left (the mod's leisureTime, Leisure); saved
+    public long helpCalledAt = Long.MIN_VALUE / 2; // game time it last called the guards for help
     public int hurtTicks;   // ticks since a mob or player last hurt it are still counted down: no healing meanwhile
     public int fleeTicks;   // running away: no work until it runs out
     public int afraidChecks = -1;  // after a hit: checks since it last saw a monster near (the mod's FLEE state); -1: not afraid

@@ -69,7 +69,7 @@ public final class Health {
         // A player's hit of more than 1 needs HURT_CITIZEN (the mod); attacking at all inside a colony: Protection.
         if (source instanceof Player p && e.getDamage() > 1 && !colony.permissions.has(p, Action.HURT_CITIZEN)) return;
         Job job = colony.jobOf(c);
-        if (source instanceof Player p && (colony.raids.underway() // the mod's: not during a raid, nor the guards with that player
+        if (source instanceof Player p && (colony.raids.raided() // the mod's: not during a raid, nor the guards with that player
                 || job instanceof dev.minecp.job.Guard && p.equals(job.hut.post.leader()))) return;
         Colony from = source instanceof org.bukkit.entity.Mannequin ? Attackers.colonyOf.apply(source) : null;
         if (from != null) colony.attackers.hurtBy(from);
@@ -90,11 +90,12 @@ public final class Health {
         if (c.health <= 0) { die(c, cause, source); return; }
         c.wake(); // vanilla wakes any sleeper that is hurt; it flees first, then goes back to bed
         if (job != null && job.fightsBack(source)) { // a knight doesn't run
-            if (source instanceof LivingEntity) c.hurtTicks = HEAL_TICKS;
+            if (source instanceof LivingEntity l) { c.hurtTicks = HEAL_TICKS; dev.minecp.job.Guard.callForHelp(colony, c, l, dev.minecp.job.Guard.GUARD_HELP_RANGE); }
             return;
         }
-        if (source instanceof LivingEntity) {
+        if (source instanceof LivingEntity l) {
             c.hurtTicks = HEAL_TICKS;
+            dev.minecp.job.Guard.callForHelp(colony, c, l, job instanceof dev.minecp.job.Guard ? dev.minecp.job.Guard.GUARD_HELP_RANGE : dev.minecp.job.Guard.HELP_RANGE);
             if (c.afraidChecks < 0) c.afraidFrom = c.location(); // the mod's FLEE state: it keeps watching for monsters
             c.afraidChecks = 0;
             c.flee(source.getLocation(), 15);
@@ -120,6 +121,7 @@ public final class Health {
         for (Entity e : c.living().getNearbyEntities(AVOID_RANGE, AVOID_HEIGHT, AVOID_RANGE)) {
             if (!(e instanceof org.bukkit.entity.Monster m) || m.isDead() || !c.living().hasLineOfSight(m)) continue;
             c.afraidChecks = 0;
+            dev.minecp.job.Guard.callForHelp(colony, c, m, dev.minecp.job.Guard.HELP_RANGE); // the mod's avoid AI calls again for each monster it runs from
             if (!c.isMoving()) c.flee(m.getLocation(), AVOID_RANGE + runFurther(c));
             break;
         }

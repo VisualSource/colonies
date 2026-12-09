@@ -763,6 +763,41 @@ public final class Guard extends Job {
         for (Near n : near.subList(0, Math.min(ALERTED, near.size()))) n.g.hut.post.alert(at);
     }
 
+    public static final int HELP_RANGE = 300, GUARD_HELP_RANGE = 30; // the mod's MAX_GUARD_CALL_RANGE and a hurt guard's 900, both squared there
+    private static final int HELPERS = 3;        // CALL_TO_HELP_AMOUNT is 2, but its loop runs to it inclusive
+    private static final int HELP_COOLDOWN = 100; // CALL_HELP_CD, ticks
+
+    /**
+     * A citizen hurt by {@code attacker} calls for help (the mod's callForHelp): every guard within {@code range}
+     * blocks of it that is free (or napping) and, on a guard task, within its chase of the attacker can help, and those
+     * napping wake; the 3 nearest the citizen attack. Not more than once every 5 s per citizen, and not from a guard
+     * that is napping.
+     */
+    public static void callForHelp(Colony colony, Colonist victim, LivingEntity attacker, int range) {
+        long now = attacker.getWorld().getGameTime();
+        if (now - victim.helpCalledAt < HELP_COOLDOWN || colony.jobOf(victim) instanceof Guard self && self.napTicks > 0) return;
+        victim.helpCalledAt = now;
+        Location l = attacker.getLocation(), from = victim.location();
+        record Near(Guard g, double d) {}
+        List<Near> near = new ArrayList<>();
+        for (Job j : colony.jobs) {
+            Colonist w = colony.worker(j);
+            if (!(j instanceof Guard g) || w == null || w == victim || w.location().getWorld() != from.getWorld() || !g.interruptible() || !g.canFight()) continue;
+            double d = w.location().distance(from);
+            if (d < range && (g.task() != Task.GUARD || g.inReach(l, g.chase()))) {
+                g.wakeUp(w); // the mod's canHelp: any that can help stops napping, sent or not
+                near.add(new Near(g, d));
+            }
+        }
+        near.sort(java.util.Comparator.comparingDouble(Near::d));
+        for (Near n : near.subList(0, Math.min(HELPERS, near.size()))) n.g.target = attacker;
+    }
+
+    /** What it fights, or null. */
+    LivingEntity target() {
+        return target;
+    }
+
     /** How far it chases from where its task has it. */
     private int chase() {
         return rallying ? ESCORT_CHASE : switch (task()) {
@@ -869,13 +904,8 @@ public final class Guard extends Job {
         LivingEntity body = w.living();
         ItemStack bow = tool(weapon());
         org.bukkit.entity.Arrow a = body.launchProjectile(org.bukkit.entity.Arrow.class);
-        Location from = a.getLocation();
-        double dx = target.getX() - from.getX(), dz = target.getZ() - from.getZ();
-        double dy = target.getBoundingBox().getMinY() + target.getHeight() / 2 - from.getY();
-        double flat = Math.sqrt(dx * dx + dz * dz), dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        aim(a, target, marksman() ? MARKSMAN_AIM_HIGHER : AIM_HIGHER, HIT_CHANCE_DIVIDER / (level(ADAPTABILITY) + 1));
         var rnd = ThreadLocalRandom.current();
-        a.setVelocity(wobble(new org.bukkit.util.Vector(dx, dy + flat * (marksman() ? MARKSMAN_AIM_HIGHER : AIM_HIGHER), dz), HIT_CHANCE_DIVIDER / (level(ADAPTABILITY) + 1))
-                .multiply(ARROW_SPEED + dist / SPEED_FOR_DISTANCE));
         boolean spent = arrowsResearched() && use(Guard::isArrow, 1) > 0; // ours: used up on the shot, the mod's on a hit
         double damage = arrowDamage(w, bow, spent);
         if (marksman()) {
@@ -1010,6 +1040,15 @@ public final class Guard extends Job {
             if (away.lengthSquared() > 0) w.walk(at.clone().add(away.normalize().multiply(range / 2.0)));
         } else w.stopWalking();
         return true;
+    }
+
+    /** An arrow at {@code target}'s middle, a little higher the further it is and faster with distance (the mod's CombatUtils.shootArrow; a raider's aims 0.18 higher, wobbles 10). */
+    public static void aim(org.bukkit.entity.AbstractArrow a, LivingEntity target, double higher, double inaccuracy) {
+        Location from = a.getLocation();
+        double dx = target.getX() - from.getX(), dz = target.getZ() - from.getZ();
+        double dy = target.getBoundingBox().getMinY() + target.getHeight() / 2 - from.getY();
+        double flat = Math.sqrt(dx * dx + dz * dz), dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        a.setVelocity(wobble(new org.bukkit.util.Vector(dx, dy + flat * higher, dz), inaccuracy).multiply(ARROW_SPEED + dist / SPEED_FOR_DISTANCE));
     }
 
     /** {@code aim} made a unit vector, with vanilla Projectile.shoot's triangular wobble per axis for this inaccuracy. */

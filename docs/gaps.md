@@ -14,16 +14,6 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 
 Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, citizens, colony and player systems), each reading the mod's buildings, jobs, AIs, modules and config against `parity.md` and our code. The 2026-12-04 "none left" was wrong: `parity.md` still listed several of these as "No ...".
 
-### Military and raids
-
-| Gap | Mod | Size |
-|---|---|---|
-| Hurt citizens call up to 3 guards within 300 blocks (guards within 30), who wake and attack | `EntityCitizen.callForHelp`, `AbstractEntityAIGuard.startHelpCitizen` | S–M |
-| Pass-through raid: raiders crossing another colony's land make its citizens hide for 20 s | `AbstractEntityMinecoloniesRaider.onEnterChunk` | S–M |
-| Raiders' own combat: archer range and rate, piercing, burning arrows at flyers, melee reach and rate, chase speed and give-up distance, swim speed | `RaiderRangedAI`, `RaiderMeleeAI`, `RaiderConstants` | M |
-| Raiders roam a hut they reach for 30 s, and walk about their camp | `RaiderWalkAI.walk` | S–M |
-| Every hostile mob attacks citizens and mercenaries (`mobattackcitizens`), not just those that hunt villagers | `EventHandler.onEntityAdded` | M |
-
 ### Colony and player systems
 
 | Gap | Mod | Size |

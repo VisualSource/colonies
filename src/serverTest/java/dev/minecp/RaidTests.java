@@ -80,4 +80,61 @@ final class RaidTests {
             Raids.skyRaiders = before;
         }
     }
+
+    /** One of the colony's raiders that vanilla would make a zombie: a melee one. */
+    private static org.bukkit.entity.Mob melee(Ctx t, Colony c) {
+        return t.world.getEntitiesByClass(org.bukkit.entity.Zombie.class).stream().filter(c.raids::isRaider).findFirst().orElseThrow();
+    }
+
+    /**
+     * Raiders fight as the mod's: vanilla's attack and search goals are gone (being hit still counts), and a melee raider
+     * beside its target strikes it.
+     */
+    static void fight(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        org.bukkit.entity.Villager v = t.sync(() -> {
+            c.townHall().level = 1; // raids come from built huts
+            String why = c.raids.start(5, "barbarian_raid");
+            check(why == null, "a raid started: " + why);
+            org.bukkit.entity.Mob m = melee(t, c);
+            for (var goal : org.bukkit.Bukkit.getMobGoals().getAllGoals(m)) {
+                String k = goal.getKey().getNamespacedKey().getKey();
+                check(!k.contains("attack") || k.contains("hurt_by"), "no vanilla attack goal left: " + k);
+            }
+            m.teleport(t.at(10, 0, 10).getLocation().add(0.5, 0, 0.5));
+            org.bukkit.entity.Villager x = t.spawned(t.world.spawn(t.at(11, 0, 10).getLocation().add(0.5, 0, 0.5), org.bukkit.entity.Villager.class, e -> e.setAI(false)));
+            m.setTarget(x);
+            return x;
+        });
+        t.await("the raider to strike the villager", 100, () -> v.getHealth() < v.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
+    }
+
+    /** A raider on another colony's land has that colony's citizens hide for 20 s (the mod's pass-through raid), without a raid of its own. */
+    static void passThrough(Ctx t) {
+        Colony a = t.found(UUID.randomUUID());
+        Block hall = t.sync(() -> t.at(0, 0, 400)); // well past a's claims
+        Colony b = t.sync(() -> {
+            hall.getChunk().setForceLoaded(true);
+            hall.setType(dev.minecp.colony.Hut.Type.TOWN_HALL.block);
+            return t.plugin.found(UUID.randomUUID(), "Neighbour", hall, dev.minecp.colony.Hut.Placing.byHand(0));
+        });
+        try {
+            t.sync(() -> {
+                a.townHall().level = 1;
+                String why = a.raids.start(5, "barbarian_raid");
+                check(why == null, "a raid started: " + why);
+                check(!b.raids.raided(), "the neighbour isn't raided yet");
+                melee(t, a).teleport(hall.getLocation().add(3.5, 0, 0.5));
+                return null;
+            });
+            t.await("the neighbour to hide", 60, b.raids::raided);
+            t.sync(() -> check(!b.raids.underway(), "no raid of its own"));
+        } finally {
+            t.sync(() -> {
+                t.plugin.delete(b, "server test", false);
+                hall.getChunk().setForceLoaded(false);
+                return null;
+            });
+        }
+    }
 }
