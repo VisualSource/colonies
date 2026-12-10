@@ -113,7 +113,7 @@ public final class Enchanter extends Crafter {
     /**
      * The table for a hut level: the tiers' entries (tier 4 without Protection, as the mod's), Infinity in tiers 4 and 5,
      * tier 5's Mending, Multishot and Silk Touch, Fortune I up to Fortune (level - 2) at 1 each from level 3, and Raider's
-     * Bane I at 15 from level 3 and II at 1 at level 5 (when the original style's pack, which adds it, is installed).
+     * Bane I at 15 from level 3 and II at 1 at level 5 (from the plugin's own data pack).
      */
     static List<Entry> table(int hutLevel) {
         List<Entry> out = new ArrayList<>();
@@ -126,7 +126,7 @@ public final class Enchanter extends Crafter {
             if (t == 5) for (String k : new String[]{"mending", "multishot", "silk_touch"}) add(out, k, 1, weights[t - 1]);
         }
         for (int f = 1; f <= hutLevel - 2; f++) add(out, "fortune", f, 1);
-        if (hutLevel >= 3) add(out, "minecp:raiders_bane", 1, 15); // Raider's Bane, from the original style's pack
+        if (hutLevel >= 3) add(out, "minecp:raiders_bane", 1, 15); // Raider's Bane, from the plugin's own data pack
         if (hutLevel == 5) add(out, "minecp:raiders_bane", 2, 1);
         return out;
     }

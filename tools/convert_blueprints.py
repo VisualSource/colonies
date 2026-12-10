@@ -16,7 +16,6 @@ import collections
 import json
 import os
 import re
-import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -418,14 +417,11 @@ def main():
     ap.add_argument("--blocks", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "blocks-26.4.json"))
     ap.add_argument("--pack-name", default=None, help="structure path prefix, defaults to the pack folder name")
     ap.add_argument("--version", default=None, help="the plugin version the pack is built for, shown in its description")
-    ap.add_argument("--extra", default=None, help="a folder copied into the pack as it is (the original pack: the Raider's Bane enchantment)")
     ap.add_argument("--also", default=None, help="one more blueprint, from another pack, put at this one's decorations/supplies (the original pack: the warped style's Nether ship)")
     a = ap.parse_args()
     blocks = json.load(open(a.blocks))
     pack = a.pack_name or os.path.basename(os.path.normpath(a.pack_dir))
     os.makedirs(a.datapack_dir, exist_ok=True)
-    if a.extra:
-        shutil.copytree(a.extra, a.datapack_dir, dirs_exist_ok=True)
     with open(os.path.join(a.datapack_dir, "pack.mcmeta"), "w") as f:
         json.dump({"pack": {"description": f"MineCP structures: {pack}" + (f" (Colonies {a.version})" if a.version else ""),
                             "min_format": DATA_FORMAT, "max_format": DATA_FORMAT}}, f, indent=2)

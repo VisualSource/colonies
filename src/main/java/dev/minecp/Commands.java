@@ -23,12 +23,9 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
-import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,7 +40,9 @@ import java.util.UUID;
  * hut items. A colony is named by its owner's name where the mod takes a colony id; a citizen by its number in
  * {@code citizens list}. Admins (minecp.admin) stand in for the mod's operators.
  */
-final class Commands implements TabExecutor {
+@SuppressWarnings("UnstableApiUsage")
+final class Commands implements io.papermc.paper.command.brigadier.BasicCommand {
+    private static final String USAGE = "/colonies <buildtool | build | members | member | movement | colony | citizens | home | whereami | whoami | help | give | forceunloadchunks | resetsupplies | getRanks>";
     private static final String ADMIN = "minecp.admin";
     private static final int CITIZENS_ON_PAGE = 9;             // the mod's CommandCitizenList
     private static final int COLONIES_ON_PAGE = 9, RANKS_ON_PAGE = 10; // the mod's CommandListColonies, CommandGetRanks
@@ -70,7 +69,11 @@ final class Commands implements TabExecutor {
     }
 
     @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String @NotNull [] args) {
+    public void execute(io.papermc.paper.command.brigadier.CommandSourceStack source, String[] args) {
+        if (!run(source.getSender(), args)) source.getSender().sendMessage(Component.text(USAGE, NamedTextColor.RED)); // as Bukkit showed the usage line
+    }
+
+    private boolean run(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player) || args.length == 0) return false;
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
         return switch (args[0]) {
@@ -728,7 +731,11 @@ final class Commands implements TabExecutor {
 
     /** Suggestions as /colonies is typed: only what the player may use (admins also get hut items and the operator commands). */
     @Override
-    public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, String @NotNull [] args) {
+    public java.util.Collection<String> suggest(io.papermc.paper.command.brigadier.CommandSourceStack source, String[] args) {
+        return suggestions(source.getSender(), args.length == 0 ? new String[]{""} : args); // nothing typed after "/colonies " yet
+    }
+
+    private List<String> suggestions(CommandSender sender, String[] args) {
         boolean admin = sender.hasPermission(ADMIN);
         List<String> options = new ArrayList<>();
         List<String> owners = plugin.allColonies().stream().filter(c -> c.owner != null).map(Colony::ownerName).toList();

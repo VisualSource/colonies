@@ -30,12 +30,12 @@ public final class Student extends Job {
         return true;
     }
     private static final int STUDY_TICKS = 20 * 60;   // STUDY_DELAY; also how long it tries to reach a shelf
-    private static final int TRY_ODDS = 8;            // ONE_IN_X_CHANCE
+    public static final double BASE_CHANCE = 12.5;   // BASE_SKILL_INCREASE_CHANCE: in 100, studying with nothing
     private static final int INTELLIGENCE_XP = 10;    // tryLevelUpIntelligence's experience
     private static final int FETCHED = 10;            // what it takes from the chest at a time
     private static final int KEPT = 64;               // the building's keepX for study items
 
-    /** The mod's study items (data/minecolonies/study_items): how much they help, and the chance in 100 one is used up. */
+    /** The mod's study items (data/minecolonies/study_items): the chance in 100 a study with it helps, and that one is used up. */
     private enum Item {
         PAPER(Material.PAPER, 40, 100), BOOK(Material.BOOK, 60, 10);
 
@@ -108,11 +108,11 @@ public final class Student extends Job {
         w.setStatus("Student: studying");
         var rnd = ThreadLocalRandom.current();
         List<Item> held = java.util.Arrays.stream(Item.values()).filter(i -> has(x -> x.getType() == i.material && studyItem(x)) > 0).toList();
-        if (held.isEmpty()) tryIntelligence(colony, w, TRY_ODDS);
+        if (held.isEmpty()) tryIntelligence(colony, w, BASE_CHANCE);
         else {
             Item chosen = held.get(rnd.nextInt(held.size()));
             w.hold(new ItemStack(chosen.material));
-            tryIntelligence(colony, w, TRY_ODDS * (10.0 / chosen.increase));
+            tryIntelligence(colony, w, chosen.increase);
             if (rnd.nextInt(100) <= chosen.breaks) use(x -> x.getType() == chosen.material && studyItem(x), 1); // never a Clipboard
         }
         w.swing();
@@ -121,13 +121,11 @@ public final class Student extends Job {
     }
 
     /**
-     * The mod's tryLevelUpIntelligence, as written: it fails with chance 1 / {@code chance}; otherwise, while its
-     * intelligence is under 9 x its happiness, 10 experience in intelligence.
-     * That makes studying with nothing (87.5%) beat paper (50%) and a book (25%), which may be a bug in the mod, but no
-     * issue upstream reports it (checked 2026-11-25). Decided: kept as the mod's; see docs/parity.md (Library).
+     * The mod's tryLevelUpIntelligence: {@code chance} in 100 that, while its intelligence is under 9 x its happiness,
+     * it gains 10 experience in intelligence.
      */
     public static void tryIntelligence(dev.minecp.colony.Colony colony, Colonist w, double chance) {
-        if (chance > 0 && ThreadLocalRandom.current().nextDouble() * chance < 1) return;
+        if (ThreadLocalRandom.current().nextDouble() * 100 >= chance) return;
         if (w.skills.level(Skill.INTELLIGENCE) < (int) colony.happiness.of(w) * 9) w.learn(Skill.INTELLIGENCE, INTELLIGENCE_XP);
     }
 

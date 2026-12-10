@@ -63,4 +63,4 @@ These were fixed ahead of the switch, so 26.3 and 26.4 both build without deprec
 | `Entity.isInvulnerable()` | `isMarkedInvulnerable()`: the flag `setInvulnerable` sets |
 | `HumanEntity.openWorkbench(null, true)` | `MenuType.CRAFTING.builder().checkReachable(false).build(p)` |
 | `Material.isInteractable()` | kept in `Protection.interactable`, warning suppressed: Paper deprecated it without a replacement. Look for one on each Paper update |
-| `Bukkit.getUnsafe().loadAdvancement` | gone: the advancements are files in the original style's data pack (`src/main/datapack/data/minecp/advancement`) |
+| `Bukkit.getUnsafe().loadAdvancement` | gone: the advancements are files in the plugin's own data pack (`src/main/resources/datapack/data/minecp/advancement`) |

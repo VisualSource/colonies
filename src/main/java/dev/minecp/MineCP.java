@@ -41,7 +41,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -177,7 +176,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         getServer().getScheduler().runTaskTimer(this, goggles::tick, 10L, 10L);
         getServer().getScheduler().runTaskTimer(this, scepters::tick, 10L, 10L);
         getServer().getScheduler().runTaskTimer(this, chunkLoading::tick, ChunkLoading.PERIOD, ChunkLoading.PERIOD);
-        Objects.requireNonNull(getCommand("colonies")).setExecutor(new Commands(this)); // a TabExecutor: Bukkit uses it for suggestions too
+        registerCommand("colonies", "Colonies commands.", new Commands(this));
         getServer().getScheduler().runTaskTimer(this, () -> colonies.values().forEach(c -> {
             try {
                 c.tick();

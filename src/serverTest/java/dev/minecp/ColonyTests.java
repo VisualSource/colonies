@@ -37,7 +37,17 @@ public final class ColonyTests {
             int ours = 0;
             for (var it = Bukkit.advancementIterator(); it.hasNext(); )
                 if (it.next().getKey().getNamespace().equals(MineCP.NAMESPACE)) ours++;
-            equal(61, ours, "advancements from the original pack");
+            equal(61, ours, "advancements from the plugin's data pack");
+            check(io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry(io.papermc.paper.registry.RegistryKey.ENCHANTMENT)
+                    .get(new NamespacedKey(MineCP.NAMESPACE, "raiders_bane")) != null, "Raider's Bane from the plugin's data pack");
+        });
+    }
+
+    /** /colonies, registered in code (paper-plugin.yml has no commands section): the console gets the usage line. */
+    static void command(Ctx t) {
+        t.sync(() -> {
+            check(Bukkit.getCommandMap().getCommand("colonies") != null, "/colonies is registered");
+            check(Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "colonies"), "/colonies runs");
         });
     }
 

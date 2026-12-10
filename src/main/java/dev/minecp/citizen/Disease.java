@@ -12,8 +12,8 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * A disease, read as the mod's DiseasesListener reads them: every data pack's {@code colony/diseases/*.json} (any
  * namespace), each with a name, a rarity (its weight among the diseases) and its cure items, one of each, which the
- * sick citizen must have in its own inventory to get well. The original style pack carries the mod's three; with no
- * data pack offering any, the plugin uses those three.
+ * sick citizen must have in its own inventory to get well. The plugin's own data pack carries the mod's three; with no
+ * data pack offering any (that one disabled), the plugin uses those three.
  */
 public final class Disease {
     public final String id;   // "minecolonies:influenza": saved with a sick citizen

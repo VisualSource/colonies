@@ -90,7 +90,7 @@ public final class CitizenTests {
         t.sync(() -> check(x.inventory().contains(Material.EMERALD, 3), "the emeralds are in its inventory"));
     }
 
-    /** The mod's diseases come from the original pack's colony/diseases, not the plugin's fallback. */
+    /** The mod's diseases come from the plugin's own pack's colony/diseases, not the code's fallback. */
     public static void diseases(Ctx t) {
         t.sync(() -> {
             check(Disease.all() != Disease.DEFAULTS, "diseases read from a data pack");

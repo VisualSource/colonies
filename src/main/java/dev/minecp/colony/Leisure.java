@@ -30,7 +30,6 @@ public final class Leisure {
     private static final int STEP = 20;         // the leisure states tick every 20 ticks
     private static final int REACH = 3;         // walkToPos's range
     private static final int SIT = 20 * 30;     // sitting or standing about: 30 s
-    private static final double READ_INTELLIGENCE = 12.5; // EntityAIStudy.BASE_SKILL_INCREASE_CHANCE
 
     private final Colony colony;
     /** Decoration controllers whose build is a leisure site (the mod's "leisure" tag), as their builder finished them, and plantation field blocks. Saved. */
@@ -138,7 +137,7 @@ public final class Leisure {
         if (!near(c, v.walkTo)) { c.goBeside(v.walkTo); return; }
         if (ThreadLocalRandom.current().nextInt(100) < 5) {
             c.hold(null);
-            dev.minecp.job.Student.tryIntelligence(colony, c, READ_INTELLIGENCE);
+            dev.minecp.job.Student.tryIntelligence(colony, c, dev.minecp.job.Student.BASE_CHANCE);
             end(c, v);
             return;
         }

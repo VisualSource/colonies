@@ -18,8 +18,8 @@ The aim is the mod's systems with the mod's numbers: its ranges, timers, level l
 | Colony borders, construction tape, highlights | Block displays |
 | Colony map | Vanilla maps |
 | Raid and progress bars | Boss bars |
-| Advancement tabs | Vanilla advancements, in the original style's data pack |
-| Its enchantment (Raider's Bane) | A data pack enchantment |
+| Advancement tabs | Vanilla advancements, in the plugin's own data pack |
+| Its enchantment (Raider's Bane) | A data pack enchantment, in the plugin's own data pack |
 
 The mod is used only as a reference; none of its code is copied. Its blueprints are the one thing converted and used, by [tools/convert_blueprints.py](tools/convert_blueprints.py).
 
@@ -47,7 +47,7 @@ Colonies needs Paper 26.4.
 
 1. Get `Colonies-<version>.jar` and the data packs from the [releases](../../releases). Put the jar in `plugins/`.
 2. Put the data packs in `world/datapacks/`.
-   - `minecp-original` is always needed. Other styles borrow huts from it, and it carries the Raider's Bane enchantment.
+   - `minecp-original` is always needed. Other styles borrow huts from it.
    - Then add the style packs you want: `medievaloak`, `medievalspruce`, `medievalbirch`, `medievaldarkoak` and `cavern`.
 3. Start the server, then set options in `plugins/Colonies/config.yml`.
 

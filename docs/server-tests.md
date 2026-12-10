@@ -41,12 +41,13 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | raids: a land raid lands at its path's end, waypoints saved | A barbarian raid on flat ground lands 50 blocks or more from the town hall, with waypoints, which a save and load keep |
 | raids: sky raiders bring a pirate ship over the void | Over the void, no raid comes without `raids.sky-raiders`; with it, pirates come with their ship in the air |
 | assistant hammer places a builder's block | A stranger and a player without the item place nothing; an officer with the item places the builder's next block, uses one item and wears the hammer by 1 |
-| advancements load from the data pack | All 61 are in the original pack |
+| the plugin's data pack loads: advancements, Raider's Bane | All 61 advancements and the enchantment come from the plugin's own data pack (the original style pack has none) |
+| /colonies is registered | The command, registered in code since `paper-plugin.yml` has no commands section, runs from the console |
 | citizens: food by house level and variety | What a citizen may eat at house levels 2, 4 and 5; good food not eaten lately first, then the one eaten longest ago; when it leaves its own food for the restaurant's |
 | citizens: to bed at night, up at dawn | At night a citizen walks to its pasted house and lies in one of its beds; in the morning it gets up |
 | citizens: a death, its grave, and the undertaker | A killed citizen is gone and logged, its grave holds what it carried; a pasted graveyard's undertaker with a stone shovel digs it up and brings the items to its hut |
 | citizens pick up items nearby | A citizen standing still picks up emeralds dropped a block away |
-| diseases load from the data pack | The original pack's three diseases are read, not the plugin's fallback |
+| diseases load from the data pack | The plugin's own pack's three diseases are read, not the code's fallback |
 | crafting: minimum stock on a hut | A builder's hut keeps 5 items at level 1, asks for a stack at a time, keeps them from couriers, saves them; the Cook's Hut has none |
 | crafting: the restaurant menu | An empty menu asks for no food; a menu item is asked for, with its raw food, and kept; food off the menu isn't; the menu is saved |
 | couriers: which task comes first, several deliveries a trip | Of two huts with surplus the higher pickup priority comes first; "Request pickup now" on an open pickup is refused but makes it due today, so it comes first; with none open it is taken once; a courier with adaptability 10 takes both of a postbox's deliveries on one trip |

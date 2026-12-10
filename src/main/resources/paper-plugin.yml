@@ -1,0 +1,8 @@
+name: Colonies
+version: '${version}'
+main: dev.minecp.MineCP
+bootstrapper: dev.minecp.Bootstrap
+api-version: '26.4'
+permissions:
+  minecp.admin:
+    default: op

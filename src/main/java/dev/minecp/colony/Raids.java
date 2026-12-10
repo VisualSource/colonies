@@ -1562,7 +1562,7 @@ public final class Raids {
 
     private static Enchantment bane;
 
-    /** Raider's Bane (the mod's raider_damage_enchant), from the original style's data pack; null without it. */
+    /** Raider's Bane (the mod's raider_damage_enchant), from the plugin's own data pack; null without it. */
     private static Enchantment bane() {
         if (bane == null) bane = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).get(Key.key(dev.minecp.MineCP.NAMESPACE, "raiders_bane"));
         return bane;

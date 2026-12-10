@@ -48,7 +48,7 @@ public final class Hut {
 
     /**
      * Everything about one kind of hut. Adding a hut is a line here plus, for a worker hut, its {@link Job} class
-     * (and its name in plugin.yml's usage line).
+     * (and its name in the usage line in Commands).
      */
     public enum Type {
         TOWN_HALL("Town Hall", Material.BELL, "fundamentals/townhall", "townhall", "Place to found a colony",

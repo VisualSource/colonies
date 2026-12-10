@@ -23,7 +23,7 @@ dependencies {
 tasks.processResources {
     val v = project.version.toString()
     inputs.property("version", v)
-    filesMatching("plugin.yml") { expand("version" to v) } // plugin.yml's version is the build's
+    filesMatching("paper-plugin.yml") { expand("version" to v) } // its version is the build's
 }
 
 tasks.jar {
@@ -73,11 +73,10 @@ val convertTasks = packSources.keys.associateWith { pack ->
             if (!source.asFile.isDirectory) throw GradleException("No blueprints at ${source.asFile}: clone MineColonies into minecolonies/")
             out.get().asFile.deleteRecursively()
         }
-        // the original pack, which every server has, also carries the Raider's Bane enchantment (src/main/datapack)
-        // and the Nether's supply ship, which only the warped style has
+        // the original pack, which every server has, also carries the Nether's supply ship, which only the warped style has
         val netherShip = blueprints.file("warped/decorations/supplies/nethership.blueprint")
-        val extra = if (pack == "original") listOf("--extra", layout.projectDirectory.dir("src/main/datapack").asFile.path, "--also", netherShip.asFile.path) else listOf()
-        if (pack == "original") { inputs.dir("src/main/datapack"); inputs.file(netherShip) }
+        val extra = if (pack == "original") listOf("--also", netherShip.asFile.path) else listOf()
+        if (pack == "original") inputs.file(netherShip)
         commandLine(listOf("python3", "tools/convert_blueprints.py", source.asFile.path, out.get().asFile.path, report.asFile.path, "--version", v,
                 "--pack-name", packSources.getValue(pack)) + extra) // structures named minecp:<style>/<path>, as in the mod
     }
@@ -129,7 +128,7 @@ val serverTestJar = tasks.register<Jar>("serverTestJar") {
     archiveFileName = "Colonies-servertest.jar"
     destinationDirectory = layout.buildDirectory.dir("server-test-jar") // never build/libs, which runServer loads
     from(sourceSets.main.get().output) {
-        filesMatching("plugin.yml") { filter { it.replace("main: dev.minecp.MineCP", "main: dev.minecp.ServerTests") } }
+        filesMatching("paper-plugin.yml") { filter { it.replace("main: dev.minecp.MineCP", "main: dev.minecp.ServerTests") } }
     }
     from(serverTest.output)
 }
@@ -142,7 +141,7 @@ tasks.register<xyz.jpenilla.runpaper.task.RunServer>("serverTest") {
     minecraftVersion("26.4")
     runDirectory(serverTestDir.get().asFile)
     pluginJars(serverTestJar.flatMap { it.archiveFile })
-    timeout = Duration.ofMinutes(30) // if the tests never start (MineCP failed to enable, or plugin.yml's main: changed), the server never stops
+    timeout = Duration.ofMinutes(30) // if the tests never start (MineCP failed to enable, or paper-plugin.yml's main: changed), the server never stops
     systemProperty("com.mojang.eula.agree", "true")
     systemProperty("minecp.servertest.only", providers.gradleProperty("only").getOrElse("")) // -Ponly=nms runs the tests whose names contain it
     val packs = listOf("original", "medievaloak" /* Colony.DEFAULT_STYLE */)

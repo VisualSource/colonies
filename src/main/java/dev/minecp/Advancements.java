@@ -16,8 +16,8 @@ import java.util.logging.Logger;
 /**
  * The mod's advancement tabs (its {@code data/minecolonies/advancements}): the same tree, triggers and vanilla icons,
  * in our words. Each has one impossible criterion that MineCP awards when the thing happens, to every online player
- * the colony sends its messages to (RECEIVE_MESSAGES), as the mod does. They are in the original style's data pack
- * ({@code src/main/datapack/data/minecp/advancement}).
+ * the colony sends its messages to (RECEIVE_MESSAGES), as the mod does. They are in the plugin's own data pack
+ * ({@code src/main/resources/datapack/data/minecp/advancement}).
  */
 public final class Advancements {
     private static final String PRODUCTION = "production/root", MILITARY = "military/root";
@@ -62,8 +62,8 @@ public final class Advancements {
     }
 
     /**
-     * Checks they are there, from the original style's data pack. Before 1.4.0 MineCP added them at startup, and Bukkit
-     * kept copies in the world's "bukkit" data pack: those are deleted, so the pack's are the only ones from the next start.
+     * Checks they are there, from the plugin's own data pack (see {@link Bootstrap}). Before 1.4.0 MineCP added them at
+     * startup, and Bukkit kept copies in the world's "bukkit" data pack: those are deleted, so the pack's are the only ones from the next start.
      */
     static void check(Logger log) {
         var old = Bukkit.getWorldContainer().toPath().resolve(Bukkit.getWorlds().getFirst().getName()).resolve("datapacks/bukkit/data/minecp/advancement");
@@ -75,7 +75,7 @@ public final class Advancements {
             }
         }
         if (Bukkit.getAdvancement(key("minecolonies/root")) == null)
-            log.warning("The advancements come with the original style's data pack (world/datapacks/minecp-original), which isn't installed: none will be awarded.");
+            log.warning("The plugin's own data pack didn't load (see the startup log): no advancements will be awarded, and Raider's Bane and the diseases are missing.");
     }
 
     private static NamespacedKey key(String id) {
