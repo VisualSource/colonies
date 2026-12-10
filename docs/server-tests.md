@@ -64,6 +64,15 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | colony event log | A starting citizen moving in is logged; a death is logged with its cause, the citizen's name and the colony day; only the last 100 are kept, the oldest dropped first; the log survives a save and load |
 | builder builds its hut | A builder is hired and builds the Builder's Hut to level 1; the test fills its requests as a player would |
 | blueprint entities: pasted, and placed by the builder | An original-style house pasted turned, then mirrored and turned the other way: its armour stands, paintings and item frame where they go, frames facing the turned way with their item, stands with their gear, all still up 10 s later; a painting costs a painting; a builder puts them back from its requests, the frame holding the plain item it was paid |
+| workers: the fisherman catches fish | With a rod in its chest, a fisherman finds a 5 by 5, 2 deep pond near its hut and catches a fish |
+| workers: the alchemist brews potions | Taught the awkward potion, a postbox order for 3 is brewed in its pasted building's stands from water bottles, nether wart and blaze powder |
+| workers: the enchanter makes an enchanted book | With mana enough, a level 5 enchanter turns an ancient tome into a book with one enchantment from its level's table |
+| workers: the beekeeper takes honeycomb | With shears, it takes 3 honeycomb from a full linked hive, which is then empty |
+| workers: the concrete mixer makes concrete powder | 4 sand, 4 gravel and a white dye become 8 white concrete powder for a postbox order |
+| workers: the crusher crushes its daily gravel | Its daily mode crushes cobblestone 2 into 1 gravel, stopping at its daily limit of 2 |
+| workers: the florist cuts flowers and composts | It cuts a poppy on its building's composted dirt with its shears and puts compost on every spot |
+| workers: the healer cures a patient | A citizen sick with influenza goes to the pasted hospital, the healer brings it a carrot and a potato from its chest, and it gets well |
+| workers: the teacher teaches a child | A child sits in the pasted school and its intelligence grows |
 
 ## Writing one
 

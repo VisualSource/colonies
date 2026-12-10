@@ -152,14 +152,16 @@ public final class WorkerTests {
         t.sync(() -> equal(0, ((org.bukkit.block.data.type.Beehive) hive.getBlockData()).getHoneyLevel(), "the hive emptied"));
     }
 
-    /** The composter fills its building's barrel with wheat from its chest; once fermented it brings compost to the chest. */
+    /**
+     * The composter fills its building's barrel with wheat from its chest; once fermented it brings compost to the chest.
+     * It caught the worker stuck on a diagonal spot goBeside left it on, out of a straight-line reach of the barrel.
+     */
     public static void composter(Ctx t) {
         Colony c = colony(t);
         Job k = t.sync(() -> {
             Hut h = built(t, c, Hut.Type.COMPOSTER, 0, 30, 1);
             Composter j = hire(c, h);
             j.list.add(Material.WHEAT);
-            h.built().steps.stream().filter(x -> x.data().getMaterial() == Material.COMPOSTER).forEach(x -> t.plugin.getLogger().info("[test] barrel at " + x.block().getLocation().toVector()));
             j.chest().addItem(new ItemStack(Material.WHEAT, 64));
             return j;
         });
@@ -201,19 +203,26 @@ public final class WorkerTests {
         });
     }
 
-    /** The florist puts compost on its building's composted dirt, and cuts a flower that grows there with its shears. */
+    /**
+     * The florist cuts the flower on its building's composted dirt with its shears, and puts compost on each spot. Ours
+     * places the flower: one grows with a chance of 0.2% less 0.01% a hut level a second (the mod's), too slow to wait for.
+     */
     public static void florist(Ctx t) {
         Colony c = colony(t);
+        int[] spots = new int[1];
         Job f = t.sync(() -> {
             Hut h = built(t, c, Hut.Type.FLORIST, 0, 30, 1);
             Job j = hire(c, h);
-            check(!h.workSpots("compost").isEmpty(), "its building has composted dirt");
+            var dirt = h.workSpots("compost");
+            check(!dirt.isEmpty(), "its building has composted dirt");
+            spots[0] = dirt.size();
+            dirt.getFirst().getRelative(org.bukkit.block.BlockFace.UP).setType(Material.POPPY);
             j.chest().addItem(new ItemStack(Material.SHEARS), Compost.item(16));
             return j;
         });
-        // level 1: poppies and dandelions only (the mod's getPlantablesForBuildingLevel)
-        Predicate<ItemStack> flower = i -> i.getType() == Material.POPPY || i.getType() == Material.DANDELION;
-        t.await("a flower cut", 10 * MINUTE, () -> count(f.bag(), flower) + count(f.chest(), flower) > 0, () -> report(t, c, f));
+        Predicate<ItemStack> poppy = i -> i.getType() == Material.POPPY;
+        t.await("the poppy cut and every spot composted", 5 * MINUTE, () -> count(f.bag(), poppy) + count(f.chest(), poppy) > 0
+                && count(f.bag(), Compost::is) + count(f.chest(), Compost::is) <= 16 - spots[0]);
     }
 
     /** The healer brings a sick citizen in its hospital the cure items from its chest; the patient then gets well. */

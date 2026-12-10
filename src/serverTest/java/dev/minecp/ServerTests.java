@@ -77,12 +77,18 @@ public final class ServerTests extends MineCP {
             new Test("workers: the alchemist brews potions", dev.minecp.job.WorkerTests::alchemist),
             new Test("workers: the enchanter makes an enchanted book", dev.minecp.job.WorkerTests::enchanter),
             new Test("workers: the beekeeper takes honeycomb", dev.minecp.job.WorkerTests::beekeeper),
-            new Test("workers: the composter makes compost", dev.minecp.job.WorkerTests::composter),
             new Test("workers: the concrete mixer makes concrete powder", dev.minecp.job.WorkerTests::concreteMixer),
             new Test("workers: the crusher crushes its daily gravel", dev.minecp.job.WorkerTests::crusher),
-            new Test("workers: the florist grows and cuts flowers", dev.minecp.job.WorkerTests::florist),
+            new Test("workers: the florist cuts flowers and composts", dev.minecp.job.WorkerTests::florist),
             new Test("workers: the healer cures a patient", dev.minecp.job.WorkerTests::healer),
-            new Test("workers: the teacher teaches a child", dev.minecp.job.WorkerTests::teacher));
+            new Test("workers: the teacher teaches a child", dev.minecp.job.WorkerTests::teacher),
+            new Test("workers: the composter fills and empties its barrel", dev.minecp.job.WorkerTests::composter),
+            new Test("systems: a sick citizen uses its cures", dev.minecp.colony.SicknessTests::cure),
+            new Test("systems: the sick pass it on", dev.minecp.colony.SicknessTests::spread),
+            new Test("systems: a tavern visitor recruited", dev.minecp.colony.VisitorTests::recruit),
+            new Test("systems: mercenaries hired", dev.minecp.colony.MercenaryTests::hire),
+            new Test("systems: a gate opens, closes and comes down whole", GateTests::gate),
+            new Test("systems: /colonies commands, operators and others", CommandTests::commands));
 
     /** Game ticks a second while testing: as fast as the server can go, so waits in game time pass quickly. */
     private static final float TICK_RATE = 1000;

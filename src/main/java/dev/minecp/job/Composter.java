@@ -40,7 +40,6 @@ public final class Composter extends Job {
     private static final int FERMENT_STEPS = 24000 / 20; // TIMER_END / AVERAGE_TICKS: steps of a full barrel's timer
     private static final int STEP_ODDS = 20 * 2;    // each tick a step with chance 1 in (rand(40) + 1) of the game time
     private static final int PODZOL_PERCENT = 5;    // with "make dirt": podzol 5 times in 100 (x (1 + research))
-    private static final double REACH = 2.5;       // ours: close enough to work a barrel
     private static final double XP = 1;            // BASE_XP_GAIN: each barrel filled or emptied
 
     /** A barrel's state (TileEntityBarrel): how full, its timer, and whether its compost is ready. */
@@ -239,8 +238,9 @@ public final class Composter extends Job {
         cooldown = AFTER_TASK;
     }
 
+    /** Where goBeside stops: a straight-line reach left it on a diagonal spot just out of reach, walking there forever. */
     private static boolean near(Colonist w, Block b) {
-        return w.location().getWorld() == b.getWorld() && w.location().distance(b.getLocation().toCenterLocation()) <= REACH;
+        return w.location().getWorld() == b.getWorld() && w.isBeside(b);
     }
 
     private boolean listed(ItemStack i) {
