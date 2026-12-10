@@ -30,27 +30,35 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | military: a hurt citizen calls the guards | A hurt guard's 30-block call doesn't reach a guard 45 blocks off, a citizen's 300-block call does and it attacks; a second call within 5 s does nothing |
 | military: hostile mobs hunt citizens | A skeleton gets the hunt goal and targets a citizen's legs |
 | raids: raiders fight as the mod's | A raider has no vanilla attack goal left; a melee raider beside its target strikes it |
+| raids: norse shieldmaidens are frostbites that fight as the mod's | A Norse raid's shieldmaiden is a frostbite with no vanilla attack goal left (no ice balls), and strikes a villager beside it |
 | raids: raiders crossing a colony make it hide | A raider teleported onto another colony's land has that colony hide within 3 s, with no raid of its own |
 | raid path: out from the colony through a gap | The raiders' spawn path from a hut gets out past a wall through its only gap |
 | requests leave an unloaded hut's chunk unloaded | A colony's once-a-second requests refresh doesn't load the chunk of a hut that isn't loaded |
+| farmer: who works which field | An automatic farmer takes the fields with a crop, one per hut level; in manual mode only those assigned, first; a field with no crop or another farmer's can't be assigned; a removed field is no longer assigned |
+| miner: the level it works, and its repairs | A new mine works its deepest level; a chosen level is worked; a level with no open tunnels sends it up; the chosen level and queued repairs are saved; an old save works the deepest |
+| requests: give from the inventory, and cancel | Give moves carried logs, not the off hand's, into the postbox and the request drops to what is missing; into a full chest, what doesn't fit comes back; Cancel removes a postbox order |
 | farmer harvests ripe potatoes | A farmer with no potatoes left to plant moves its field on and harvests the ripe ones |
 | raids: a land raid lands at its path's end, waypoints saved | A barbarian raid on flat ground lands 50 blocks or more from the town hall, with waypoints, which a save and load keep |
 | raids: sky raiders bring a pirate ship over the void | Over the void, no raid comes without `raids.sky-raiders`; with it, pirates come with their ship in the air |
 | assistant hammer places a builder's block | A stranger and a player without the item place nothing; an officer with the item places the builder's next block, uses one item and wears the hammer by 1 |
-| advancements load from the data pack | All 59 are in the original pack |
+| advancements load from the data pack | All 61 are in the original pack |
 | citizens: food by house level and variety | What a citizen may eat at house levels 2, 4 and 5; good food not eaten lately first, then the one eaten longest ago; when it leaves its own food for the restaurant's |
+| citizens: to bed at night, up at dawn | At night a citizen walks to its pasted house and lies in one of its beds; in the morning it gets up |
+| citizens: a death, its grave, and the undertaker | A killed citizen is gone and logged, its grave holds what it carried; a pasted graveyard's undertaker with a stone shovel digs it up and brings the items to its hut |
 | citizens pick up items nearby | A citizen standing still picks up emeralds dropped a block away |
 | diseases load from the data pack | The original pack's three diseases are read, not the plugin's fallback |
 | crafting: minimum stock on a hut | A builder's hut keeps 5 items at level 1, asks for a stack at a time, keeps them from couriers, saves them; the Cook's Hut has none |
 | crafting: the restaurant menu | An empty menu asks for no food; a menu item is asked for, with its raw food, and kept; food off the menu isn't; the menu is saved |
 | couriers: which task comes first, several deliveries a trip | Of two huts with surplus the higher pickup priority comes first; "Request pickup now" on an open pickup is refused but makes it due today, so it comes first; with none open it is taken once; a courier with adaptability 10 takes both of a postbox's deliveries on one trip |
 | couriers: the warehouse's list, saved and converted | With manual hiring no courier joins on its own; a Courier's Hut on the list with no worker takes no place; the list survives a save and load, and a save without it puts the couriers with a worker on it |
+| couriers: a postbox order delivered from the warehouse | A hired courier carries 10 stone from the warehouse to a postbox order; the request is then gone |
 | warehouse: sort | Cobblestone and bread in the warehouse chest come out merged into full stacks, building blocks before food |
 | warehouse: storage upgrades let placed racks count | A level 5 warehouse, racks placed by the colony's owner (the real place event): without upgrades one inside isn't storage, and counts once an upgrade is bought; one upgrade allows a row of 9 for each blueprint rack as racks of 27, no more; one outside isn't the warehouse's; upgrades and added racks survive a save and load |
 | crafting: recipe improvement | Oak stairs take one plank fewer each time; an iron block and the dyer's recipes never improve; it is saved |
 | found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |
 | protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |
+| protection: what each rank may do on colony land | Placing and breaking blocks, opening a door, tossing an item and hurting a citizen, for a neutral, friendly, officer and hostile player, as the mod's default ranks |
 | colony colour on name tags, saved | A citizen's body is on the white team to start; the colony's colour moves it to that colour's team, which still doesn't push; the colour survives a save and load |
 | colony event log | A starting citizen moving in is logged; a death is logged with its cause, the citizen's name and the colony day; only the last 100 are kept, the oldest dropped first; the log survives a save and load |
 | builder builds its hut | A builder is hired and builds the Builder's Hut to level 1; the test fills its requests as a player would |
@@ -67,7 +75,7 @@ Add a static method taking a `Ctx` (in `ColonyTests`, or a new class in the pack
 - **Checks:** `check(ok, what)` and `equal(expected, actual, what)`.
 - **Setup:**
   - `found(owner)` founds a colony at the spot.
-  - `place(colony, type, dx, dz)` places a hut by hand.
+  - `place(colony, type, dx, dz)` places a hut by hand. To give it its building without a builder (its beds, burial spots, racks), set its level and `paste()` its `built()`, then put its hut block back (see `CitizenTests.night`).
   - `spawned(entity)` marks an entity to remove afterwards.
   - `player(name)` makes a fake player.
 - **Cleanup:** colonies founded through `Ctx` are deleted afterwards.

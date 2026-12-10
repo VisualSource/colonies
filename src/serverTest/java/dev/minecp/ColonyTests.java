@@ -91,6 +91,51 @@ public final class ColonyTests {
         });
     }
 
+    /**
+     * The mod's default ranks on colony land (checkEventCancelation): placing and breaking blocks, opening a door, tossing
+     * an item and hurting a citizen, for a neutral player, a friend, an officer and a hostile one.
+     */
+    @SuppressWarnings("removal") // the damage event's constructors are all marked so; a real hit is fired the same way
+    static void ranks(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("a citizen to stand in the world", 2 * MINUTE, () -> !c.colonists.isEmpty() && c.colonists.getFirst().living() != null);
+        Player p = t.sync(() -> t.player("Visitor"));
+        Block door = t.at(6, 0, 4), stone = t.at(6, 0, 6), air = t.at(6, 0, 8);
+        t.sync(() -> {
+            door.setType(Material.OAK_DOOR);
+            stone.setType(Material.STONE);
+            var x = c.colonists.getFirst();
+            var body = x.living();
+            //                         place  break  door   toss   hit a citizen
+            Object[][] table = {{Rank.NEUTRAL, false, false, true, false, false},
+                                {Rank.FRIEND, false, false, true, true, true},
+                                {Rank.OFFICER, true, true, true, true, true},
+                                {Rank.HOSTILE, false, false, false, false, false}};
+            for (Object[] row : table) {
+                Rank r = (Rank) row[0];
+                c.permissions.setRank(p.getUniqueId(), p.getName(), r);
+                var place = new org.bukkit.event.block.BlockPlaceEvent(air, air.getState(), stone, new ItemStack(Material.DIRT), p, true, EquipmentSlot.HAND);
+                Bukkit.getPluginManager().callEvent(place);
+                equal(row[1], !place.isCancelled(), r + " places a block");
+                var broken = new org.bukkit.event.block.BlockBreakEvent(stone, p);
+                Bukkit.getPluginManager().callEvent(broken);
+                equal(row[2], !broken.isCancelled(), r + " breaks a block");
+                equal(row[3], opens(p, door), r + " opens a door");
+                var dropped = t.world.dropItem(t.at(6, 0, 2).getLocation(), new ItemStack(Material.DIRT));
+                var toss = new org.bukkit.event.player.PlayerDropItemEvent(p, dropped);
+                Bukkit.getPluginManager().callEvent(toss);
+                dropped.remove();
+                equal(row[4], !toss.isCancelled(), r + " tosses an item");
+                var hit = new org.bukkit.event.entity.EntityDamageByEntityEvent(p, body, org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK,
+                        org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.PLAYER_ATTACK).withDirectEntity(p).withCausingEntity(p).build(), 0.5);
+                double before = x.health;
+                Bukkit.getPluginManager().callEvent(hit); // the citizen's own health takes a hit that gets through (Health.hurt)
+                equal(row[5], x.health < before, r + " hurts a citizen");
+                x.health = before;
+            }
+        });
+    }
+
     /** Whether right-clicking the block would use it: our listeners decide, as for a real player. */
     private static boolean opens(Player p, Block b) {
         var e = new PlayerInteractEvent(p, Action.RIGHT_CLICK_BLOCK, null, b, BlockFace.UP, EquipmentSlot.HAND);

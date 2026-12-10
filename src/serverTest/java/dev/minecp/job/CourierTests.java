@@ -78,6 +78,35 @@ public final class CourierTests {
     }
 
     /**
+     * The whole delivery: a postbox order the warehouse has the stock for is carried there by the colony's courier, and
+     * the request is gone once it is in the postbox's chest.
+     */
+    public static void delivery(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("a citizen to move in", 2 * MINUTE, () -> !c.colonists.isEmpty());
+        Hut post = t.sync(() -> {
+            Hut store = t.place(c, Hut.Type.WAREHOUSE, 8, 0);
+            store.level = 1;
+            chest(store).addItem(new ItemStack(Material.STONE, 32));
+            Hut ch = t.place(c, Hut.Type.COURIER, -8, 0);
+            ch.level = 1;
+            c.hire(c.jobsAt(ch).getFirst(), c.colonists.getFirst());
+            Hut box = t.place(c, Hut.Type.POST_BOX, 16, 6);
+            ((PostBox) c.jobsAt(box).getFirst()).order(new ItemStack(Material.STONE), 10, false);
+            c.requests.refresh();
+            equal(1, c.requests.of(c.jobsAt(box).getFirst()).size(), "the order is a request");
+            return box;
+        });
+        t.await("the courier to bring the stone", 3 * MINUTE, () -> chest(post).contains(Material.STONE, 10));
+        t.sync(() -> {
+            c.requests.refresh();
+            check(c.requests.of(c.jobsAt(post).getFirst()).isEmpty(), "the request is filled");
+            check(!chest(c.huts.stream().filter(h -> h.type == Hut.Type.WAREHOUSE).findFirst().orElseThrow()).contains(Material.STONE, 23), "it came out of the warehouse");
+            return null;
+        });
+    }
+
+    /**
      * The warehouse's courier list: with manual hiring nobody joins on their own; a hut on the list with no worker takes
      * no place; the list is saved, and a save from before it (1.3) puts every courier with a worker on it.
      */

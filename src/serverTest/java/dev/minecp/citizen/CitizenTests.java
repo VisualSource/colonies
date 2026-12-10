@@ -98,4 +98,75 @@ public final class CitizenTests {
             equal(List.of(Material.CARROT, Material.POTATO), Disease.byId("minecolonies:influenza").cures, "influenza's cure");
         });
     }
+
+    /** A house as the builder leaves it: the hut placed and its level 1 building pasted, beds and all. */
+    private static Hut builtHouse(Ctx t, Colony c, int dx, int dz) {
+        Hut house = t.place(c, Hut.Type.HOUSE, dx, dz);
+        house.level = 1;
+        var o = house.built();
+        check(o != null, "the house's building is in the data pack");
+        o.paste();
+        house.block.setType(Hut.Type.HOUSE.block); // its hut block, whatever the blueprint has there
+        return house;
+    }
+
+    /** The bed heads its blueprint has, as the colony counts them. */
+    private static List<org.bukkit.block.Block> beds(Hut h) {
+        return h.placed().stream().filter(st -> org.bukkit.Tag.BEDS.isTagged(st.data().getMaterial())).map(st -> st.block()).toList();
+    }
+
+    /** Night and morning (the mod's sleep handler): at nightfall a citizen walks home and lies in its bed; at dawn it gets up. */
+    public static void night(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("a citizen to move in", 2 * MINUTE, () -> !c.colonists.isEmpty());
+        Colonist x = t.sync(() -> {
+            Colonist first = c.colonists.getFirst();
+            first.home = builtHouse(t, c, 24, 0);
+            check(!beds(first.home).isEmpty(), "the house has beds");
+            t.world.setTime(13000); // night: beds can be used
+            return first;
+        });
+        t.await("the citizen to go to bed", 2 * MINUTE, () -> x.bed() != null, () -> {
+            if (org.bukkit.Bukkit.getCurrentTick() % 200 < 10) t.plugin.getLogger().info("night: " + x.status() + " at " + x.location());
+        });
+        t.sync(() -> {
+            check(beds(x.home).contains(x.bed()), "in its own house's bed");
+            t.world.setTime(1000); // morning
+            return null;
+        });
+        t.await("the citizen to get up", MINUTE, () -> x.bed() == null);
+    }
+
+    /**
+     * A death (the mod's onDeath and grave): the citizen is gone, the event log has it, and a grave holds what it carried;
+     * then the Graveyard's undertaker digs the grave up and takes the items to its hut.
+     */
+    public static void grave(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("two citizens to move in", 4 * MINUTE, () -> c.colonists.size() >= 2);
+        Hut yard = t.sync(() -> {
+            Colonist dying = c.colonists.getLast();
+            dying.inventory(c.inventorySlots()).addItem(new ItemStack(Material.DIAMOND, 3));
+            int before = c.colonists.size();
+            c.health.kill(dying);
+            equal(before - 1, c.colonists.size(), "one citizen fewer");
+            equal(dying.name, c.events.peekLast().who(), "the death is logged");
+            equal(1, c.graves.size(), "a grave");
+            check(c.graves.getFirst().items.contains(Material.DIAMOND, 3), "holding what it carried");
+
+            Hut g = t.place(c, Hut.Type.GRAVEYARD, 0, 24);
+            g.level = 1;
+            var o = g.built();
+            check(o != null, "the graveyard's building is in the data pack");
+            o.paste();
+            g.block.setType(Hut.Type.GRAVEYARD.block);
+            c.storage(g).addItem(new ItemStack(Material.STONE_SHOVEL)); // stone at most at hut level 1
+            Colonist digger = c.colonists.getFirst();
+            for (Skills.Skill s : Skills.Skill.values()) digger.skills.shift(s, 98); // quick work: strength empties, mana brings back
+            c.hire(c.jobsAt(g).getFirst(), digger);
+            return g;
+        });
+        t.await("the undertaker to dig up the grave and bring the diamonds", 4 * MINUTE,
+                () -> c.graves.isEmpty() && c.storage(yard).contains(Material.DIAMOND, 3)); // brought back or buried, what it held comes in
+    }
 }
