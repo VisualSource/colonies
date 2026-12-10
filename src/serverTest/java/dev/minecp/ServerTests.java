@@ -47,6 +47,9 @@ public final class ServerTests extends MineCP {
             new Test("raids: raiders crossing a colony make it hide", RaidTests::passThrough),
             new Test("the plugin's data pack loads: advancements, Raider's Bane", ColonyTests::advancements),
             new Test("/colonies is registered", ColonyTests::command),
+            new Test("config: where a colony may be founded", ConfigTests::founding),
+            new Test("config: guard health, mobs hunting citizens, name tags", ConfigTests::citizens),
+            new Test("config: the lumberjack's largest tree", dev.minecp.job.LumberjackTests::treeSize),
             new Test("citizens: food by house level and variety", dev.minecp.citizen.CitizenTests::food),
             new Test("citizens pick up items nearby", dev.minecp.citizen.CitizenTests::pickUp),
             new Test("citizens: to bed at night, up at dawn", dev.minecp.citizen.CitizenTests::night),
@@ -62,13 +65,24 @@ public final class ServerTests extends MineCP {
             new Test("warehouse: sort", dev.minecp.job.CourierTests::sort),
             new Test("found a colony: citizens move in", ColonyTests::found),
             new Test("save and load give the same colony", ColonyTests::saveRoundTrip),
+            new Test("a 1.3.0 save loads, converted", dev.minecp.job.OldSaveTests::v130),
             new Test("protection: who may open a chest on colony land", ColonyTests::protection),
             new Test("protection: what each rank may do on colony land", ColonyTests::ranks),
             new Test("colony colour on name tags, saved", ColonyTests::colour),
             new Test("colony event log", ColonyTests::events),
             new Test("builder builds its hut", ColonyTests::builderBuildsHut),
             new Test("blueprint entities: pasted, and placed by the builder", dev.minecp.build.PieceTests::pieces),
-            new Test("assistant hammer places a builder's block", dev.minecp.build.HammerTests::placesForBuilder));
+            new Test("assistant hammer places a builder's block", dev.minecp.build.HammerTests::placesForBuilder),
+            new Test("workers: the fisherman catches fish", dev.minecp.job.WorkerTests::fisherman),
+            new Test("workers: the alchemist brews potions", dev.minecp.job.WorkerTests::alchemist),
+            new Test("workers: the enchanter makes an enchanted book", dev.minecp.job.WorkerTests::enchanter),
+            new Test("workers: the beekeeper takes honeycomb", dev.minecp.job.WorkerTests::beekeeper),
+            new Test("workers: the composter makes compost", dev.minecp.job.WorkerTests::composter),
+            new Test("workers: the concrete mixer makes concrete powder", dev.minecp.job.WorkerTests::concreteMixer),
+            new Test("workers: the crusher crushes its daily gravel", dev.minecp.job.WorkerTests::crusher),
+            new Test("workers: the florist grows and cuts flowers", dev.minecp.job.WorkerTests::florist),
+            new Test("workers: the healer cures a patient", dev.minecp.job.WorkerTests::healer),
+            new Test("workers: the teacher teaches a child", dev.minecp.job.WorkerTests::teacher));
 
     /** Game ticks a second while testing: as fast as the server can go, so waits in game time pass quickly. */
     private static final float TICK_RATE = 1000;

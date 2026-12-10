@@ -108,7 +108,7 @@ public final class Enchanter extends Crafter {
     /** Weights of tiers 1 to 5 in each hut level's table: level 1 tier 1 at 50; level 2 adds tier 2 at 25; and so on. */
     private static final int[][] TIER_WEIGHTS = {{50}, {50, 25}, {50, 25, 15}, {0, 25, 15, 5}, {0, 0, 15, 5, 1}};
 
-    private record Entry(Enchantment enchantment, int level, int weight) {}
+    record Entry(Enchantment enchantment, int level, int weight) {}
 
     /**
      * The table for a hut level: the tiers' entries (tier 4 without Protection, as the mod's), Infinity in tiers 4 and 5,

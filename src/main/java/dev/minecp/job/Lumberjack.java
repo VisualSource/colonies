@@ -637,7 +637,7 @@ public final class Lumberjack extends Crafter {
      * The connected wood from {@code base}, farthest first, or null if it isn't a natural tree. The mod's order (Tree's
      * woodBlocks, sorted by distance and taken from the far end): the base goes last, so a tree left half cut is still found.
      */
-    private static List<Block> tree(Block base) {
+    static List<Block> tree(Block base) {
         Set<Block> seen = new LinkedHashSet<>();
         ArrayDeque<Block> todo = new ArrayDeque<>(List.of(base));
         int leaves = 0;
