@@ -14,6 +14,8 @@ Not listed: what is decided as not planned (quests, the scan tool, the mod's cro
 
 Re-audited on 2026-12-08: five passes (gathering, crafting, military and raids, citizens, colony and player systems), each reading the mod's buildings, jobs, AIs, modules and config against `parity.md` and our code. The 2026-12-04 "none left" was wrong: `parity.md` still listed several of these as "No ...".
 
+The mod's commits up to minecolonies@d31c34dc (2026-12-06) were checked on 2026-12-11: the Dyer's dropped wool recipe and building over snow were ported; the rest were already as ours, or client-only.
+
 None left: the last ones (server config, colony colour, the event log) were done on 2026-12-09. The mod's `creativeresolve` and `canplayeruseallytownhallteleport` settings aren't ported, as what they switch isn't (see Server config in `parity.md`).
 
 ## Shortcuts in the code

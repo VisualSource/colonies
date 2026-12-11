@@ -334,11 +334,10 @@ public final class Hut {
 
         /**
          * The dyer's built-in recipes (the mod's crafterrecipes/dyer): red sand, black dye from charcoal (level 2), dark
-         * prismarine (3); and white wool from dyed wool, which the mod's dyer knows too (as vanilla's recipe: any wool).
+         * prismarine (3). Undyeing wool is vanilla's recipe, taught like any other, as the mod's since it dropped its own.
          */
         private static Job dyer(Hut h, Colony c) {
             Crafter d = new Crafter(h, c, CraftRules.DYER, "dyes, and dyed things (no concrete powder)", Crafter.Kind.BOTH);
-            vanilla(d, "dye_white_wool", 1);
             d.builtIn.put(Crafter.own("dyer_red_sand", Material.RED_SAND, 4, java.util.Map.of(Material.SAND, 4, Material.RED_DYE, 1)), 1);
             d.builtIn.put(Crafter.own("dyer_black_dye", Material.BLACK_DYE, 1, java.util.Map.of(Material.CHARCOAL, 1)), 2);
             d.builtIn.put(Crafter.own("dyer_dark_prismarine", Material.DARK_PRISMARINE, 4, java.util.Map.of(Material.PRISMARINE, 4, Material.BLACK_DYE, 1)), 3);

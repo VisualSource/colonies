@@ -70,10 +70,14 @@ public final class BuildOrder {
         }
 
         public boolean isClear() { return data.getMaterial().isAir(); }
+        /** One snow layer is left where air goes, as the mod's builder (its builder_can_replace tag: what vanilla replaces when placing). */
+        private static boolean thinSnow(Block b) {
+            return b.getBlockData() instanceof org.bukkit.block.data.type.Snow snow && snow.getLayers() == 1;
+        }
         public boolean done() {
             if (fill) return block.getType().isSolid();
             // Compare type only: neighbour updates change states like fence connections after placing.
-            return isClear() ? block.isEmpty() : block.getType() == data.getMaterial() && (!flag || Flag.is(block)); // a plain banner is another block in the mod
+            return isClear() ? block.isEmpty() || thinSnow(block) : block.getType() == data.getMaterial() && (!flag || Flag.is(block)); // a plain banner is another block in the mod
         }
         /** The tool that turns the block already there into this one in place (shovel: path, hoe: farmland), or null. */
         public Tool convertWith() {
