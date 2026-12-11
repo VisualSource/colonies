@@ -22,7 +22,7 @@ public final class CommandTests {
             String id = c.id.toString();
             p.getInventory().clear();
             p.setOp(false);
-            run(p, "give builder");
+            run(p, "give builderhut");
             check(p.getInventory().isEmpty(), "give is for operators");
             run(p, "colony canSpawnRaiders " + id + " false");
             check(c.raidable, "so is canSpawnRaiders");
@@ -30,9 +30,10 @@ public final class CommandTests {
             check(c.owner != null, "a stranger can't abandon a colony");
 
             p.setOp(true);
+            check(p.hasPermission("minecp.admin"), "an operator has minecp.admin");
             try {
-                run(p, "give builder");
-                check(p.getInventory().containsAtLeast(t.plugin.items.hutItem(Hut.Type.BUILDER), 1), "an operator gets the hut");
+                run(p, "give builderhut");
+                check(java.util.Arrays.stream(p.getInventory().getContents()).anyMatch(i -> i != null && t.plugin.items.hutType(i) == Hut.Type.BUILDER), "an operator gets the hut");
                 run(p, "colony canSpawnRaiders " + id + " false");
                 check(!c.raidable, "raiders off");
                 int before = c.colonists.size();

@@ -43,6 +43,9 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | assistant hammer places a builder's block | A stranger and a player without the item place nothing; an officer with the item places the builder's next block, uses one item and wears the hammer by 1 |
 | the plugin's data pack loads: advancements, Raider's Bane | All 61 advancements and the enchantment come from the plugin's own data pack (the original style pack has none) |
 | /colonies is registered | The command, registered in code since `paper-plugin.yml` has no commands section, runs from the console |
+| config: where a colony may be founded | `colonies:` min and max distance from spawn and other dimensions each refuse a spot, with their message |
+| config: guard health, mobs hunting citizens, name tags | `guard-health-multiplier` scales a guard's health; with `mobs-attack-citizens` off a skeleton gets no hunt goal; with `always-show-names` off a citizen's name shows only when looked at |
+| config: the lumberjack's largest tree | 6 logs under natural leaves are a tree, but not with `max-tree-size` 5 |
 | citizens: food by house level and variety | What a citizen may eat at house levels 2, 4 and 5; good food not eaten lately first, then the one eaten longest ago; when it leaves its own food for the restaurant's |
 | citizens: to bed at night, up at dawn | At night a citizen walks to its pasted house and lies in one of its beds; in the morning it gets up |
 | citizens: a death, its grave, and the undertaker | A killed citizen is gone and logged, its grave holds what it carried; a pasted graveyard's undertaker with a stone shovel digs it up and brings the items to its hut |
@@ -58,6 +61,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | crafting: recipe improvement | Oak stairs take one plank fewer each time; an iron block and the dyer's recipes never improve; it is saved |
 | found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |
+| a 1.3.0 save loads, converted | A save turned into 1.3.0's form loads: a disease by its enum name, a plantation's switched-off kind made manual mode, a restaurant's menu from its chest, the map permissions at their defaults |
 | protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |
 | protection: what each rank may do on colony land | Placing and breaking blocks, opening a door, tossing an item and hurting a citizen, for a neutral, friendly, officer and hostile player, as the mod's default ranks |
 | colony colour on name tags, saved | A citizen's body is on the white team to start; the colony's colour moves it to that colour's team, which still doesn't push; the colour survives a save and load |
@@ -73,6 +77,13 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | workers: the florist cuts flowers and composts | It cuts a poppy on its building's composted dirt with its shears and puts compost on every spot |
 | workers: the healer cures a patient | A citizen sick with influenza goes to the pasted hospital, the healer brings it a carrot and a potato from its chest, and it gets well |
 | workers: the teacher teaches a child | A child sits in the pasted school and its intelligence grows |
+| workers: the composter fills and empties its barrel | Wheat into the barrel, compost out into the chest once it is ready |
+| systems: a sick citizen uses its cures | A citizen with influenza and its cures uses one of each and is well, then immune |
+| systems: the sick pass it on | Two citizens touching: the healthy one catches the other's disease |
+| systems: a tavern visitor recruited | A visitor arrives at 10000 ticks; one item short isn't enough; paying takes the price and it joins (or runs off) |
+| systems: mercenaries hired | Not before the town hall is built; a tenth of the citizens + 3 and a leader; not again for 40 minutes |
+| systems: a gate opens, closes and comes down whole | A 3 by 3 iron gate found from any block, hardness 90, opens but for its top row, closes, and is removed whole |
+| systems: /colonies commands, operators and others | `give`, `canSpawnRaiders` and `setAbandoned` refused to a player, done for an operator, with `citizens spawnNew` |
 
 ## Writing one
 

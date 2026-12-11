@@ -254,6 +254,7 @@ public final class WorkerTests {
             Hut h = built(t, c, Hut.Type.SCHOOL, 0, 30, 1);
             Job j = hire(c, h);
             j.chest().addItem(new ItemStack(Material.PAPER, 16));
+            h.block.getWorld().setTime(1000); // class is by day: the wait for citizens can run into the night
             return k;
         });
         int before = t.sync(() -> child.skills.level(Skills.Skill.INTELLIGENCE));

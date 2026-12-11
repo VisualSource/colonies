@@ -28,7 +28,8 @@ public final class ConfigTests {
                 var spawn = at.getWorld().getSpawnLocation();
                 int d = (int) Math.hypot(at.getX() - spawn.getBlockX(), at.getZ() - spawn.getBlockZ());
                 check(d > 20, "the test spot is away from spawn: " + d);
-                check(t.plugin.claims.foundingProblem(at, List.of()) == null, "nothing against it by default");
+                ClaimMap.maxFromSpawn = d + 1000; // later tests' spots lie past the 30000 default
+                check(spawnOk(t, at), "the spawn rules allow it: " + t.plugin.claims.foundingProblem(at, List.of()));
                 ClaimMap.minFromSpawn = d + 10;
                 String near = t.plugin.claims.foundingProblem(at, List.of());
                 check(near != null && near.startsWith("Too close to the world's spawn"), "nearer than the minimum: " + near);
@@ -36,7 +37,7 @@ public final class ConfigTests {
                 ClaimMap.maxFromSpawn = d - 10;
                 String far = t.plugin.claims.foundingProblem(at, List.of());
                 check(far != null && far.startsWith("Too far from the world's spawn"), "farther than the maximum: " + far);
-                ClaimMap.maxFromSpawn = max;
+                ClaimMap.maxFromSpawn = d + 1000;
                 var nether = Bukkit.getWorlds().stream().filter(w -> w.getEnvironment() == org.bukkit.World.Environment.NETHER).findFirst().orElse(null);
                 check(nether != null, "the test server has a nether");
                 Block there = nether.getBlockAt(at.getX(), 64, at.getZ());
@@ -44,13 +45,19 @@ public final class ConfigTests {
                 ClaimMap.otherDimensions = false;
                 String dim = t.plugin.claims.foundingProblem(there, List.of());
                 check(dim != null && dim.contains("overworld"), "only the overworld: " + dim);
-                check(t.plugin.claims.foundingProblem(at, List.of()) == null, "the overworld still");
+                check(spawnOk(t, at), "the overworld still");
             });
         } finally {
             ClaimMap.minFromSpawn = min;
             ClaimMap.maxFromSpawn = max;
             ClaimMap.otherDimensions = other;
         }
+    }
+
+    /** No spawn or dimension rule against it (other tests' colonies may claim near it: those are checked after). */
+    private static boolean spawnOk(Ctx t, Block at) {
+        String p = t.plugin.claims.foundingProblem(at, List.of());
+        return p == null || !p.contains("spawn") && !p.contains("overworld");
     }
 
     /**
