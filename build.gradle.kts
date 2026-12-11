@@ -15,7 +15,7 @@ repositories {
 }
 
 dependencies {
-    paperweight.paperDevBundle("26.4.build.57-alpha") // matches the server build; includes the API. Alpha: move to 26.4.build.<n>-stable once Paper publishes one
+    paperweight.paperDevBundle("26.4.build.61-alpha") // matches the server build; includes the API. Alpha: move to 26.4.build.<n>-stable once Paper publishes one
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
