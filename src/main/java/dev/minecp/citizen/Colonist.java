@@ -336,7 +336,7 @@ public final class Colonist {
     public void heard(long now) {
         String why = hungerNote;
         chat.raise(why, Chat.Priority.BLOCKING, () -> why != null && why.equals(hungerNote) && saturation < Food.LOW_SATURATION);
-        chat.check();
+        chat.check(now);
         head = chat.top(now);
     }
 
@@ -1199,15 +1199,19 @@ public final class Colonist {
             for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue; // this ring only
                 Block feet = world.getHighestBlockAt(target.getX() + dx, target.getZ() + dz).getRelative(BlockFace.UP);
-                if (Math.abs(feet.getY() - target.getY()) > 3 || !feet.getRelative(BlockFace.DOWN).getType().isSolid()) continue;
-                boolean room = true;
-                for (int x = -1; x <= 1 && room; x++) for (int z = -1; z <= 1 && room; z++) for (int y = 0; y <= 1; y++) {
-                    Block b = feet.getRelative(x, y, z);
-                    if (!b.isPassable() || b.isLiquid()) { room = false; break; }
-                }
-                if (room) return feet.getLocation().add(0.5, 0, 0.5);
+                if (Math.abs(feet.getY() - target.getY()) <= 3 && horseRoom(feet)) return feet.getLocation().add(0.5, 0, 0.5);
             }
         return null;
+    }
+
+    /** Room for a horse standing in {@code feet}: 3 wide, 2 high, solid under the middle (narrower, its head would be in a wall). */
+    private static boolean horseRoom(Block feet) {
+        if (!feet.getRelative(BlockFace.DOWN).getType().isSolid()) return false;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y <= 1; y++) {
+            Block b = feet.getRelative(x, y, z);
+            if (!b.isPassable() || b.isLiquid()) return false;
+        }
+        return true;
     }
 
     /** Whether it stands on a spot {@link #walkBeside} would walk to for {@code block} (up to 2 out, 2 below to 1 above). */
@@ -1394,7 +1398,7 @@ public final class Colonist {
     /** Teleports the legs while walking (not into bed): counted, it's what better movement should make rare. */
     private void warp(Location to) {
         if (legs == null) { last = to; return; } // despawned (its chunk unloaded): it spawns there
-        if (mount != null && mount.isValid()) { // on horseback the horse goes too: getting off there would leave it to run back for it
+        if (mount != null && mount.isValid() && horseRoom(to.getBlock())) { // on horseback the horse goes too, where it fits: getting off there would leave it to run back for it
             stats.teleports++;
             mount.getPathfinder().stopPathfinding();
             mount.teleport(to); // its rider stays on: Paper keeps passengers on a teleport (the old RETAIN_PASSENGERS flag)

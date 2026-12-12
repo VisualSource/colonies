@@ -62,4 +62,27 @@ public final class RidingTests {
             c.despawn();
         });
     }
+
+    public static void narrowTeleport(Ctx t) {
+        // a one-wide gap between two walls: room for a citizen, not for a horse
+        Horse[] horse = new Horse[1];
+        Colonist c = t.sync(() -> {
+            for (int z = 4; z <= 8; z++) for (int y = 0; y < 3; y++) { t.at(9, y, z).setType(Material.STONE_BRICKS); t.at(11, y, z).setType(Material.STONE_BRICKS); }
+            Colonist n = new Colonist(UUID.randomUUID(), "Rider", 0, t.at(0, 0, 6).getLocation().add(0.5, 0, 0.5));
+            n.tick();
+            horse[0] = t.spawned(t.world.spawn(t.at(0, 0, 6).getLocation().add(0.5, 0, 0.5), Horse.class, x -> x.setTamed(true)));
+            check(n.ride(horse[0]), "it got on the horse");
+            n.teleportTo(t.at(10, 0, 6));
+            return n;
+        });
+        for (int i = 0; i < 20; i++) { t.sync(c::tick); t.ticks(1); }
+        t.sync(() -> {
+            Horse h = horse[0];
+            check(c.mount() == null, "off the horse: it went on foot");
+            check(c.location().getBlock().equals(t.at(10, 0, 6)), "the rider is in the gap (" + c.location().toVector() + ", gap " + t.at(10, 0, 6).getLocation().toVector() + ")");
+            check(h.getLocation().distance(t.at(0, 0, 6).getLocation().add(0.5, 0, 0.5)) < 1.5, "the horse stayed where it had room (" + h.getLocation().toVector() + ")");
+            check(h.getHealth() == h.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue(), "and isn't hurt (" + h.getHealth() + ")");
+            c.despawn();
+        });
+    }
 }

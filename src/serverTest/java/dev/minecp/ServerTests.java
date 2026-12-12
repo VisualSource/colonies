@@ -31,6 +31,7 @@ public final class ServerTests extends MineCP {
             new Test("route: a sign link's way search, off the main thread", dev.minecp.citizen.RouteTests::connects),
             new Test("nether: a mob's loot with no one's kill", dev.minecp.job.NetherTests::loot),
             new Test("riding: a cavalry horse takes the gate, not the door", dev.minecp.citizen.RidingTests::gate),
+            new Test("riding: a teleport too narrow for the horse leaves it behind", dev.minecp.citizen.RidingTests::narrowTeleport),
             new Test("raid path: out from the colony through a gap", dev.minecp.citizen.RaidPathTests::outward),
             new Test("farmer harvests ripe potatoes", FarmerTests::potatoes),
             new Test("farmer: who works which field", FarmerTests::fieldClaims),
