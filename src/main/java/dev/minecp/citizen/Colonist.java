@@ -70,12 +70,8 @@ public final class Colonist {
 
     /** A player skin from the config: its textures.minecraft.net hash, arms, and whether it's a woman's. */
     public record Skin(String texture, boolean slim, boolean female) {}
-    /** Ours: player-made skins in Minecraft Dungeons' style (from MineSkin's public gallery); the config's are added. */
-    public static final List<Skin> EXTRA_SKINS = new ArrayList<>(List.of(
-            new Skin("2b1a9e266dff223808a87a7ddb0582f7b1d1cbb9c69bf3e3a7f66269af32adf0", false, false),  // hooded mage
-            new Skin("3bf287989cb77e9bcd327f220fd17ae19feae82262ec2a6892fd6ecf5a945b09", false, false),  // masked ranger
-            new Skin("937ada7aad71565313681051d06fa80cc5e78de29c0f6786ecfbf0efd822e90f", false, false),  // bearded, blue tunic
-            new Skin("702e7803aa027b51d2ee38842af3e2b475ca6af61dd6298bfe1a6c9e44b4cc9f", true, true)));  // Dungeons' Alex
+    /** Player skins from config.yml's citizens.skins (none are built in). */
+    public static final List<Skin> EXTRA_SKINS = new ArrayList<>();
 
     /**
      * A new citizen or visitor with a random look: a default character or, as likely each, one of the config's skins.

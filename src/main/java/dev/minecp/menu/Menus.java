@@ -1119,11 +1119,10 @@ public final class Menus {
         Job job = c.jobOf(x);
         List<Requests.Request> open = job == null ? List.of() : c.requests.of(job);
         if (open.isEmpty()) body.add(text(Component.text("Nothing requested.")));
+        for (Requests.Request r : open) body.add(text(request(r, false)));
         List<ActionButton> buttons = new ArrayList<>();
-        for (Requests.Request r : open) {
-            body.add(text(request(r, false)));
-            requestButtons(buttons, p, c, r, true, player -> requests(player, c, x));
-        }
+        if (!open.isEmpty()) buttons.add(citizenButton(p, c, x, "Give or cancel…", player -> requestActions(player, c, x.name + ": give or cancel",
+                () -> c.jobOf(x) == null ? List.of() : c.requests.of(c.jobOf(x)), true, back -> requests(back, c, x))));
         buttons.add(citizenButton(p, c, x, "Back", player -> citizen(player, c, x)));
         Dialogs.show(p, x.name + ": requests", body, List.of(), buttons, 1);
     }
@@ -1191,7 +1190,8 @@ public final class Menus {
             if (plugin.items.isClipboard(held)) plugin.items.showAll(held, !all);
             clipboard(player, c);
         }));
-        for (Requests.Request r : waiting) requestButtons(buttons, p, c, r, false, player -> clipboard(player, c)); // the mod's clipboard cancels, but doesn't fill
+        if (!waiting.isEmpty()) buttons.add(Dialogs.button(plugin, "Cancel a request…", 200, p, () -> true, (player, view) -> // the mod's clipboard cancels, but doesn't fill
+                requestActions(player, c, "Clipboard: cancel", () -> c.requests.all().stream().filter(waiting::contains).toList(), false, back -> clipboard(back, c))));
         Dialogs.show(p, "Clipboard: " + c.name, body, List.of(), buttons, 1);
     }
 
@@ -1261,14 +1261,27 @@ public final class Menus {
         List<DialogBody> body = new ArrayList<>();
         var list = job == null ? c.requests.all() : c.requests.of(job);
         if (list.isEmpty()) body.add(text(Component.text(job == null ? "No hut is waiting for anything." : "Nothing is needed now.", NamedTextColor.GREEN)));
-        List<ActionButton> buttons = new ArrayList<>();
-        for (Requests.Request r : list) {
-            body.add(text(request(r, job == null)));
-            requestButtons(buttons, p, c, r, true, player -> requests(player, c, from, job));
-        }
+        for (Requests.Request r : list) body.add(text(request(r, job == null)));
         body.add(text(Component.text("Fill a request with Give, from what you carry, or by putting the items in " + (job == null ? "that hut's" : "the hut's") + " chest.", NamedTextColor.GRAY)));
+        List<ActionButton> buttons = new ArrayList<>();
+        if (!list.isEmpty()) buttons.add(button("Give or cancel…", p, c, from, player -> requestActions(player, c, (job == null ? "Requests" : from.type.title) + ": give or cancel",
+                () -> job == null ? c.requests.all() : c.requests.of(job), true, back -> requests(back, c, from, job))));
         buttons.add(button("Back", p, c, from, player -> hut(player, c, from)));
         Dialogs.show(p, job == null ? "Requests" : from.type.title + ": requests", body, List.of(), buttons, 1);
+    }
+
+    /**
+     * A request list's Give and Cancel buttons on a screen of their own, so the list itself stays short (a dialog can't lay
+     * them out beside each request). Shown again after each press, from {@code open} as it is then; Back goes to the list.
+     */
+    private void requestActions(Player p, Colony c, String title, java.util.function.Supplier<List<Requests.Request>> open, boolean give, Consumer<Player> back) {
+        List<Requests.Request> list = open.get();
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Requests.Request r : list) requestButtons(buttons, p, c, r, give, player -> requestActions(player, c, title, open, give, back));
+        buttons.add(Dialogs.button(plugin, "Back", 200, p, () -> true, (player, view) -> back.accept(player)));
+        List<DialogBody> body = List.of(text(Component.text(list.isEmpty() ? "Nothing left to give or cancel."
+                : give ? "Give fills a request from what you carry; it shows only when you have some." : "Cancel one, and its hut asks again if it still needs it.", NamedTextColor.GRAY)));
+        Dialogs.show(p, title, body, List.of(), buttons, 1);
     }
 
     /**
