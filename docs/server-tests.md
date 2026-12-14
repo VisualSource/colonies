@@ -25,6 +25,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | route: a sign link's way search, off the main thread | Route.connects, on another thread over chunk copies: a way over open ground, none into a closed stone box, and one through a gap in it |
 | nether: a mob's loot with no one's kill | The nether worker's spoils roll a zombified piglin's loot table through Paper's LootContext keys, and it drops rotten flesh |
 | rails: a citizen rides a minecart | With the Rails research, a citizen walking 30 blocks of rails rides a cart, faster than walking, and leaves no cart behind |
+| citizens: the ! rides over its head | A citizen with something to say has one "!" display riding its body, over its head; it stays on as the citizen walks and is teleported, and goes once the line is answered |
 | riding: a cavalry horse takes the gate, not the door | A citizen on a horse rides past a wall through its double fence gate, not the door straight ahead, stays mounted and never teleports |
 | riding: a teleport too narrow for the horse leaves it behind | A mounted citizen teleported into a one-wide gap between walls gets off and goes alone; the horse stays where it stood, unhurt (a horse taken along suffocated in the wall) |
 | guard: a cavalry shield stops arrows and blasts | With Shield Usage and a shield, an arrow and a blast do a cavalry guard no harm and cost it hunger; a blow still hurts |

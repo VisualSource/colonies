@@ -306,17 +306,18 @@ public final class Colonist {
             if (icon != null) { icon.remove(); icon = null; }
             return;
         }
-        Location at = body.getLocation().add(0, body.getHeight() + ICON_HEIGHT, 0);
         if (icon == null || !icon.isValid()) {
-            icon = at.getWorld().spawn(at, TextDisplay.class, d -> {
+            icon = body.getWorld().spawn(body.getLocation(), TextDisplay.class, d -> {
                 d.setPersistent(false);
                 d.setBillboard(Display.Billboard.CENTER);
                 d.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
                 d.setShadowed(true);
-                d.setTeleportDuration(1); // smooth, as it is moved every tick
+                d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, (float) ICON_HEIGHT, 0),
+                        new org.joml.AxisAngle4f(), new org.joml.Vector3f(1, 1, 1), new org.joml.AxisAngle4f()));
             });
             iconShows = null;
-        } else icon.teleport(at);
+        }
+        if (!body.getPassengers().contains(icon)) body.addPassenger(icon); // it rides the body: the client keeps it over its head (respawns drop it)
         if (head != iconShows) {
             iconShows = head;
             boolean red = head.compareTo(Chat.Priority.IMPORTANT) >= 0;
