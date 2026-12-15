@@ -296,10 +296,6 @@ public final class Plantation extends Crafter {
     }
 
     private List<Colony.PlantField> claim(Set<Colony.PlantField> taken) {
-        if (switchedOff != null) {
-            for (Colony.PlantField f : colony.plantFields) if (!switchedOff.contains(f.kind())) assigned.add(key(f));
-            switchedOff = null;
-        }
         List<Colony.PlantField> out = new ArrayList<>();
         if (hut.level < 1) return out;
         int room = room();
@@ -658,11 +654,11 @@ public final class Plantation extends Crafter {
         }
         assigned.addAll(s.getStringList("assigned"));
         // Before 1.4.0 each kind was a "grow_<kind>" switch in its Settings. One switched off becomes manual mode with the
-        // colony's fields of the kinds left on assigned (once those are loaded: see claim), so it keeps growing what it did.
+        // colony's fields (loaded before jobs) of the kinds left on assigned, so it keeps growing what it did.
         Set<Kind> off = EnumSet.noneOf(Kind.class);
         for (Kind k : Kind.values()) if ("false".equals(hut.dropOld("grow_" + k.name().toLowerCase()))) off.add(k);
-        if (!off.isEmpty()) { hut.set(Settings.WORK_MODE, Settings.MANUAL); switchedOff = off; }
+        if (off.isEmpty()) return;
+        hut.set(Settings.WORK_MODE, Settings.MANUAL);
+        for (Colony.PlantField f : c.plantFields) if (!off.contains(f.kind())) assigned.add(key(f));
     }
-
-    private Set<Kind> switchedOff; // from a save before 1.4.0, until its fields are assigned
 }

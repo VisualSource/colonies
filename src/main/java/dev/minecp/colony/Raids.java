@@ -685,6 +685,7 @@ public final class Raids {
             Block anchor = anchorFor(ship.structure(amount), surface);
             int[] fp = anchor == null ? null : footprint(ship.structure(amount), rotation, anchor);
             if (fp == null) return null; // the original style's pack isn't installed
+            if (onShip(fp)) continue; // ours: not into a ship already there, whose backup would put the wrong blocks back
             int ok = 0, all = 0;
             for (int x = fp[0]; x < fp[1]; x++) for (int z = fp[2]; z < fp[3]; z++) {
                 all++;
@@ -701,6 +702,18 @@ public final class Raids {
             if (deep) return surface;
         }
         return null;
+    }
+
+    /** Whether footprint {@code fp} (minX, maxX+1, minZ, maxZ+1) overlaps a ship still standing. */
+    private boolean onShip(int[] fp) {
+        List<Docked> ships = new ArrayList<>(docked);
+        for (Horde h : hordes) if (h.ship != null) ships.add(h.ship);
+        for (Docked s : ships) {
+            int x0 = s.corner.getBlockX(), z0 = s.corner.getBlockZ();
+            var size = s.backup.getSize();
+            if (fp[0] < x0 + size.getBlockX() && fp[1] > x0 && fp[2] < z0 + size.getBlockZ() && fp[3] > z0) return true;
+        }
+        return false;
     }
 
     /**
@@ -1041,7 +1054,7 @@ public final class Raids {
         if (hordes.isEmpty()) return;
         ticks++;
         for (Horde h : hordes) for (Mob m : h.raiders) if (m.isMarkedInvulnerable() && m.getTicksLived() >= SPAWN_SHIELD) m.setInvulnerable(false);
-        if (ticks % FIGHT_TICKS == 0) for (Horde h : hordes) for (Mob m : h.raiders) fight(h, m);
+        if (ticks % FIGHT_TICKS == 0) for (Horde h : List.copyOf(hordes)) for (Mob m : List.copyOf(h.raiders)) fight(h, m); // copies: a kill can end the raid, clearing these
         if (ticks % UPDATE == 0) {
             Location centre = centre();
             for (Horde h : hordes) {

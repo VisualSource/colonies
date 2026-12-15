@@ -261,8 +261,9 @@ public final class Visitors {
         if (source instanceof Projectile pr && pr.getShooter() instanceof Entity shooter) source = shooter;
         if (source != null && (colony.colonistOf(source) != null || of(source) != null)) return;
         if (source instanceof Player p && e.getDamage() > 1 && !colony.permissions.has(p, Action.HURT_VISITOR)) return;
-        if (e.getDamage() <= 0) return;
-        v.health -= e.getDamage();
+        double hit = v.colonist.afterCooldown(e.getDamage(), e.getDamageSource().getDamageType());
+        if (hit <= 0) return;
+        v.health -= hit;
         v.colonist.showHurt();
         if (direct != null) v.colonist.hitBy(direct);
         if (v.health <= 0) { die(v, e.getCause()); return; }
@@ -281,7 +282,7 @@ public final class Visitors {
         if (v.attackIn > 0) v.attackIn--;
         Location at = v.colonist.location();
         if (at.distance(t.getLocation()) > REACH) {
-            if (!v.colonist.isMoving() || v.attackIn == 0) { v.colonist.walk(t.getLocation()); v.attackIn = ATTACK_DELAY; } // a new route each second
+            if (v.attackIn == 0) { v.colonist.walk(t.getLocation()); v.attackIn = ATTACK_DELAY; } // a new route each second, not each tick when none is found
             return;
         }
         v.colonist.stopWalking();

@@ -702,7 +702,7 @@ public abstract class Job {
      * hut's level, anything at the top level. Better tools stay in the chest: the hut must be upgraded first.
      */
     int maxToolTier() {
-        return hut.level >= Hut.MAX_LEVEL ? Integer.MAX_VALUE : Math.max(hut.level, 1);
+        return hut.level >= hut.type.maxLevel() ? Integer.MAX_VALUE : Math.max(hut.level, 1); // its own top level, as the mod's getMaxBuildingLevel
     }
 
     /** Whether {@code item} is a tool of this kind good enough for {@code block} (null: any) that this hut allows. */

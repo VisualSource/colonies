@@ -89,7 +89,7 @@ public final class Compost {
      * compost (its recipe). It composts rich. Ours: placed, it is plain rooted dirt (the mod's is a block of its own, which the Flower Shop grows flowers on;
      * ours finds those spots in its blueprints instead).
      */
-    public static ItemStack compostedDirt() {
+    static ItemStack compostedDirt() {
         ItemStack item = new ItemStack(Material.ROOTED_DIRT);
         item.editMeta(m -> {
             m.itemName(Component.text("Composted Dirt", NamedTextColor.GOLD));
@@ -100,7 +100,7 @@ public final class Compost {
         return item;
     }
 
-    public static boolean isCompostedDirt(ItemStack item) {
+    static boolean isCompostedDirt(ItemStack item) {
         return item != null && item.getType() == Material.ROOTED_DIRT && item.getPersistentDataContainer().has(DIRT_KEY);
     }
 

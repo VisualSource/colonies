@@ -255,15 +255,24 @@ public final class Gates implements Listener {
     public void onPlace(BlockPlaceEvent e) {
         if (e instanceof dev.minecp.build.Placement.Asked) return; // nothing is placed
         Kind k = Kind.ofItem(e.getItemInHand());
+        if (k == null) return;
+        Block b = e.getBlockPlaced();
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
+            if ((x != 0 || y != 0 || z != 0) && kind(b.getRelative(x, y, z)) != null) { e.setCancelled(true); return; }
+        Block below = b.getRelative(BlockFace.DOWN);
+        if (!below.getBlockData().isFaceSturdy(BlockFace.UP, BlockSupport.FULL)) e.setCancelled(true);
+    }
+
+    /** The gate block stays (MONITOR: nothing undid it): registered, and the rest of the gate filled in. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onPlaced(BlockPlaceEvent e) {
+        if (e instanceof dev.minecp.build.Placement.Asked || !e.canBuild()) return;
+        Kind k = Kind.ofItem(e.getItemInHand());
         if (k == null) { // a gate block gone without being broken (burnt, blown up, pushed): its record goes with what replaces it
             if (e.getBlockPlaced().getChunk().getPersistentDataContainer().has(CELLS)) unregister(e.getBlockPlaced());
             return;
         }
         Block b = e.getBlockPlaced();
-        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
-            if ((x != 0 || y != 0 || z != 0) && kind(b.getRelative(x, y, z)) != null) { e.setCancelled(true); return; }
-        Block below = b.getRelative(BlockFace.DOWN);
-        if (!below.getBlockData().isFaceSturdy(BlockFace.UP, BlockSupport.FULL)) { e.setCancelled(true); return; }
         register(b, k);
         ItemStack hand = e.getPlayer().getInventory().getItem(e.getHand()); // the stack itself, not the event's copy
         int[] spare = {e.getPlayer().getGameMode() == GameMode.CREATIVE ? Integer.MAX_VALUE : hand.getAmount() - 1}; // less the one placed

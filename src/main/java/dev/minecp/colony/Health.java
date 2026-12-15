@@ -74,7 +74,9 @@ public final class Health {
         Colony from = source instanceof org.bukkit.entity.Mannequin ? Attackers.colonyOf.apply(source) : null;
         if (from != null) colony.attackers.hurtBy(from);
         var type = e.getDamageSource().getDamageType();
-        double capped = Math.min(e.getDamage(), max(c) * MAX_HIT); // the mod caps the hit first; the job's research, shield and armor act on that
+        double hit = cause == DamageCause.VOID || cause == DamageCause.KILL ? e.getDamage() : c.afterCooldown(e.getDamage(), type); // also a blast reaching both body and legs counts once
+        if (hit <= 0) return;
+        double capped = Math.min(hit, max(c) * MAX_HIT); // the mod caps the hit first; the job's research, shield and armor act on that
         if (c.mount() != null && cause != DamageCause.VOID && cause != DamageCause.KILL) { // on horseback: the horse takes a fifth (the mod's MOUNT_DAMAGE_SPLIT)
             if (source != null) c.mount().damage(capped * MOUNT_SHARE, source); else c.mount().damage(capped * MOUNT_SHARE);
             capped *= 1 - MOUNT_SHARE;

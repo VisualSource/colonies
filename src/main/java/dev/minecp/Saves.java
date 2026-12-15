@@ -56,6 +56,10 @@ final class Saves {
             } catch (IOException | InvalidConfigurationException e) {
                 // Not loaded, so never saved over: the file stays as it is for someone to fix.
                 log.severe("Could not load " + f.getName() + "; that colony is skipped and its file left as is: " + e.getMessage());
+                try { // its owner, from the line itself: newer colonies' ids aren't their owners'
+                    var m = java.util.regex.Pattern.compile("(?m)^owner: *'?([0-9a-fA-F-]{36})'?\\s*$").matcher(Files.readString(f.toPath()));
+                    if (m.find()) owner = UUID.fromString(m.group(1));
+                } catch (IOException | IllegalArgumentException ignored) {} // unreadable: the id stands in
                 unloaded.add(owner);
                 continue;
             }
@@ -121,7 +125,11 @@ final class Saves {
     private void write(Path file, String text) {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
-            Files.writeString(tmp, text);
+            try (var ch = java.nio.channels.FileChannel.open(tmp, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING, java.nio.file.StandardOpenOption.WRITE)) {
+                var buf = java.nio.ByteBuffer.wrap(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                while (buf.hasRemaining()) ch.write(buf);
+                ch.force(true); // on disk before it replaces the old file, so a power cut leaves one or the other whole
+            }
             try {
                 Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException e) {

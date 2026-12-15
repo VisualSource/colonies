@@ -37,6 +37,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | farmer: who works which field | An automatic farmer takes the fields with a crop, one per hut level; in manual mode only those assigned, first; a field with no crop or another farmer's can't be assigned; a removed field is no longer assigned |
 | miner: the level it works, and its repairs | A new mine works its deepest level; a chosen level is worked; a level with no open tunnels sends it up; the chosen level and queued repairs are saved; an old save works the deepest |
 | requests: give from the inventory, and cancel | Give moves carried logs, not the off hand's, into the postbox and the request drops to what is missing; into a full chest, what doesn't fit comes back; Cancel removes a postbox order |
+| requests: a far hut's saved order waits, by hut | A crafter order saved for a hut in an unloaded chunk survives 20 refreshes and a save, and still names the same huts after an earlier hut is removed |
 | farmer harvests ripe potatoes | A farmer with no potatoes left to plant moves its field on and harvests the ripe ones |
 | raids: a land raid lands at its path's end, waypoints saved | A barbarian raid on flat ground lands 50 blocks or more from the town hall, with waypoints, which a save and load keep |
 | raids: sky raiders bring a pirate ship over the void | Over the void, no raid comes without `raids.sky-raiders`; with it, pirates come with their ship in the air |
@@ -46,6 +47,8 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | config: where a colony may be founded | `colonies:` min and max distance from spawn and other dimensions each refuse a spot, with their message |
 | config: guard health, mobs hunting citizens, name tags | `guard-health-multiplier` scales a guard's health; with `mobs-attack-citizens` off a skeleton gets no hunt goal; with `always-show-names` off a citizen's name shows only when looked at |
 | config: the lumberjack's largest tree | 6 logs under natural leaves are a tree, but not with `max-tree-size` 5 |
+| lumberjack: a tree against a hut leaves the hut | A trunk beside a built house takes the log beam inside it only when no colony is given; with the colony it stops at the wall |
+| citizens: hurt cooldown, fire doesn't hit every tick | A second hit within half a second does only what it adds over the first; a citizen standing in fire for 2 s keeps most of its health |
 | citizens: food by house level and variety | What a citizen may eat at house levels 2, 4 and 5; good food not eaten lately first, then the one eaten longest ago; when it leaves its own food for the restaurant's |
 | citizens: to bed at night, up at dawn | At night a citizen walks to its pasted house and lies in one of its beds; in the morning it gets up |
 | citizens: a death, its grave, and the undertaker | A killed citizen is gone and logged, its grave holds what it carried; a pasted graveyard's undertaker with a stone shovel digs it up and brings the items to its hut |
@@ -61,9 +64,10 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | crafting: recipe improvement | Oak stairs take one plank fewer each time; an iron block and the dyer's recipes never improve; it is saved |
 | found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |
-| a 1.3.0 save loads, converted | A save turned into 1.3.0's form loads: a disease by its enum name, a plantation's switched-off kind made manual mode, a restaurant's menu from its chest, the map permissions at their defaults |
+| a 1.3.0 save loads, converted | A save turned into 1.3.0's form loads: a disease by its enum name, a plantation's switched-off kind made manual mode, a restaurant's menu from its chest, the map permissions at their defaults; the plantation's assigned fields are in a save made before it works |
 | protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |
-| protection: what each rank may do on colony land | Placing and breaking blocks, opening a door, tossing an item and hurting a citizen, for a neutral, friendly, officer and hostile player, as the mod's default ranks |
+| protection: what each rank may do on colony land | Placing and breaking blocks, opening a door, tossing an item, hurting a citizen and stripping a log, for a neutral, friendly, officer and hostile player, as the mod's default ranks |
+| protection: a refused hut or gate placement registers nothing | A postbox and an iron gate placed with `canBuild` false aren't registered; the same placements allowed are |
 | colony colour on name tags, saved | A citizen's body is on the white team to start; the colony's colour moves it to that colour's team, which still doesn't push; the colour survives a save and load |
 | colony event log | A starting citizen moving in is logged; a death is logged with its cause, the citizen's name and the colony day; only the last 100 are kept, the oldest dropped first; the log survives a save and load |
 | builder builds its hut | A builder is hired and builds the Builder's Hut to level 1; the test fills its requests as a player would |

@@ -30,8 +30,8 @@ public final class OldSaveTests {
             Hut cook = t.place(c, Hut.Type.COOK, 10, 0);
             Hut plantation = t.place(c, Hut.Type.PLANTATION, -10, 0);
             cook.level = plantation.level = 1;
-            Colony.PlantField cane = new Colony.PlantField(t.at(-12, 0, 4), Plantation.Kind.SUGAR_CANE, List.of());
-            Colony.PlantField cactus = new Colony.PlantField(t.at(-8, 0, 4), Plantation.Kind.CACTUS, List.of());
+            Colony.PlantField cane = new Colony.PlantField(t.at(-12, 0, 4), Plantation.Kind.SUGAR_CANE, List.of(t.at(-12, 0, 5))); // a field without plots isn't loaded
+            Colony.PlantField cactus = new Colony.PlantField(t.at(-8, 0, 4), Plantation.Kind.CACTUS, List.of(t.at(-8, 0, 5)));
             c.plantFields.add(cane);
             c.plantFields.add(cactus);
             Colonist sick = c.colonists.getFirst();
@@ -54,6 +54,10 @@ public final class OldSaveTests {
 
             Plantation p = (Plantation) loaded.jobAt(loaded.hutByIndex(c.huts.indexOf(plantation)));
             check(p.manual(), "a kind switched off makes it manual");
+            YamlConfiguration again = new YamlConfiguration(); // saved before it ever works (its chunk unloaded): the assignment is kept
+            ColonyStore.save(loaded, again);
+            check(again.getKeys(true).stream().filter(k -> k.startsWith("jobs") && k.endsWith(".assigned")).anyMatch(k -> again.getStringList(k).size() == 1),
+                    "the converted assignment is saved at once");
             List<Colony.PlantField> fields = p.fields();
             check(fields.stream().anyMatch(f -> f.kind() == Plantation.Kind.SUGAR_CANE) && fields.stream().noneMatch(f -> f.kind() == Plantation.Kind.CACTUS),
                     "it keeps the kinds left on, and only them: " + fields);

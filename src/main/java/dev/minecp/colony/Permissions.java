@@ -61,7 +61,7 @@ public final class Permissions {
      * Fully abandoned (the mod's): no owner and no officer left. Everyone, of any rank, may then do anything there but
      * what {@link #CLOSED_WHEN_ABANDONED} keeps closed (the map actions are open, as the mod's). Ours is worked out each time; the mod's flag is checked when ranks change.
      */
-    public boolean fullyAbandoned() {
+    boolean fullyAbandoned() {
         return owner == null && members.values().stream().noneMatch(m -> m.rank() == Rank.OFFICER);
     }
 

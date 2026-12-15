@@ -394,7 +394,8 @@ public final class Builder extends Job {
         List<ItemStack> drops = new ArrayList<>(step.convertWith() != null ? List.of() : dropsOf(step.block()));
         if (partner != null) drops.addAll(dropsOf(partner.block()));
         Inventory bag = bag();
-        if (bag == null || !fits(bag, drops)) return false;
+        // with nothing to hand in, it can never make room (a full chest is 28 stacks): it digs anyway, the rest dropped at its feet
+        if (bag == null || !fits(bag, drops) && loaded()) return false;
         breaking = 0;
         place(w, step, chest);
         if (partner != null) place(w, partner, chest);

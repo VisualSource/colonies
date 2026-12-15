@@ -56,7 +56,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
     private static final long AUTOSAVE_TICKS = 20 * 30;
     private final Map<UUID, Colony> colonies = new HashMap<>(); // by owner
     public final ClaimMap claims = new ClaimMap();
-    private final Set<UUID> tickFailed = new HashSet<>();
+    private final Set<String> tickFailed = new HashSet<>(); // colony id, error and where it was thrown: each logged once
     private final Set<UUID> saveFailed = new HashSet<>();
     public final Items items = new Items(this);
     private final MapBorders mapBorders = new MapBorders(this);
@@ -180,8 +180,9 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         getServer().getScheduler().runTaskTimer(this, () -> colonies.values().forEach(c -> {
             try {
                 c.tick();
-            } catch (RuntimeException e) { // one colony's bug must not stop the others; logged once, not every tick
-                if (tickFailed.add(c.id)) getLogger().log(java.util.logging.Level.SEVERE, "Colony " + c.name + " failed to tick", e);
+            } catch (RuntimeException e) { // one colony's bug must not stop the others; each different error logged once, not every tick
+                var at = e.getStackTrace().length > 0 ? e.getStackTrace()[0].toString() : "";
+                if (tickFailed.add(c.id + " " + e.getClass().getName() + " " + at)) getLogger().log(java.util.logging.Level.SEVERE, "Colony " + c.name + " failed to tick", e);
             }
         }), 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, () -> colonies.values().forEach(Colony::tape), 20L, 20L);
@@ -364,6 +365,24 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
     @EventHandler(ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
         if (e instanceof dev.minecp.build.Placement.Asked) return; // the build tool asking; it does the placing itself
+        Hut.Type type = items.hutType(e.getItemInHand());
+        if (type == null) return;
+        Player p = e.getPlayer();
+        Block at = e.getBlockPlaced();
+        Colony c = claims.colonyAt(at.getLocation());
+        String style = c == null ? Colony.DEFAULT_STYLE : c.style;
+        int[] box = c != null && type.isBuilding() ? BuildOrder.footprint(type.structure(style, 1), at, null, false) : null; // a town hall's isn't checked
+        String problem = placeProblem(p, type, at, box, false);
+        if (problem != null) {
+            e.setCancelled(true);
+            p.sendMessage(Component.text(problem, NamedTextColor.RED));
+        }
+    }
+
+    /** A hut or rack placed: registered last (MONITOR), once no plugin or protection has undone the placement. */
+    @EventHandler(ignoreCancelled = true, priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onPlaced(BlockPlaceEvent e) {
+        if (e instanceof dev.minecp.build.Placement.Asked || !e.canBuild()) return;
         if (Rack.is(e.getItemInHand())) { // item data doesn't carry over to the block
             Rack.tag(e.getBlockPlaced());
             Colony c = claims.colonyAt(e.getBlockPlaced().getLocation()); // colony land (colonyAt finds hut blocks only)
@@ -378,19 +397,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
             return;
         }
         Hut.Type type = items.hutType(e.getItemInHand());
-        if (type == null) return;
-        Player p = e.getPlayer();
-        Block at = e.getBlockPlaced();
-        Colony c = claims.colonyAt(at.getLocation());
-        String style = c == null ? Colony.DEFAULT_STYLE : c.style;
-        int[] box = c != null && type.isBuilding() ? BuildOrder.footprint(type.structure(style, 1), at, null, false) : null; // a town hall's isn't checked
-        String problem = placeProblem(p, type, at, box, false);
-        if (problem != null) {
-            e.setCancelled(true);
-            p.sendMessage(Component.text(problem, NamedTextColor.RED));
-            return;
-        }
-        placed(p, type, e.getBlockPlaced(), Hut.Placing.byHand(items.hutLevel(e.getItemInHand())));
+        if (type != null) placed(e.getPlayer(), type, e.getBlockPlaced(), Hut.Placing.byHand(items.hutLevel(e.getItemInHand())));
     }
 
     /**

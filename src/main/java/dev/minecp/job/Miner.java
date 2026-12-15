@@ -157,6 +157,7 @@ public final class Miner extends Job {
         for (int dx = -HUT_RANGE; dx <= HUT_RANGE; dx++) for (int dz = -HUT_RANGE; dz <= HUT_RANGE; dz++) for (int dy = -8; dy <= 8; dy++) {
             Block b = hut.block.getRelative(dx, dy, dz);
             if (b.getType() != Material.LADDER || b.getRelative(BlockFace.UP).getType() == Material.LADDER) continue; // column tops only
+            if (!colony.inBuilding(hut, b)) continue; // not another building's ladder nearby
             if (best == null || b.getLocation().distanceSquared(hut.block.getLocation()) < best.getLocation().distanceSquared(hut.block.getLocation())) best = b;
         }
         if (best == null) return false;

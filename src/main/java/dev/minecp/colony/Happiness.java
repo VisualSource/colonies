@@ -39,7 +39,7 @@ public final class Happiness {
         f.add(new Factor("Sleep", 1.5, sleep(c, job)));
         f.add(new Factor("Health", 2, c.disease == null ? 1 : timed(0.5, c.sickDays, 0.5, 0.1))); // the mod's health: sick 0.5
         f.add(new Factor("Idle at job", 1, job != null && job.stuck ? timed(0.5, c.idleDays, 0.5, 0.1) : 1)); // the mod's idleatjob
-        f.add(new Factor("Got hurt", 2, c.hurtDays > 0 ? 0 : 1)); // neutral once it wears off, so colony averages count everyone
+        f.add(new Factor("Got hurt", 2, c.hurtDays > 0 ? 0 : 1)); // neutral once it wears off, as the mod's ExpirationBasedHappinessModifier
         f.add(new Factor("A citizen died", 3, c.griefDays > 0 ? 0 : 1));
         f.add(new Factor("Beat a raid", 1, c.defendedDays > 0 ? 2 : 1));
         f.add(new Factor("Mystical site", 1, Math.max(1, colony.mysticalLevel() / 2.0))); // the mod's: neutral up to level 2, 2.5 at level 5

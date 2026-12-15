@@ -192,7 +192,7 @@ public final class Leisure {
             h = random(Hut.Type.TAVERN);
             if (h != null) return h.block;
         }
-        if (raining) return th.block;
+        if (raining) return th == null ? null : th.block; // no town hall (broken in a peaceful colony): the caller sends it home
         sites.removeIf(b -> b.getWorld().isChunkLoaded(b.getX() >> 4, b.getZ() >> 4) && !DecorationController.is(b)
                 && b.getType() != dev.minecp.job.Plantation.FIELD_BLOCK); // taken down
         return sites.isEmpty() ? null : List.copyOf(sites).get(rnd.nextInt(sites.size()));

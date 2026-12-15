@@ -39,7 +39,7 @@ public final class Stablemaster extends Job {
     private static final double RECOVERY = 4.0, RECOVERY_SKILL_PAR = 20;  // BASE_COMBAT_READINESS_RECOVERY: 4 × athletics / 20 a leather
     private static final double FEED_HEAL = 0.2;                          // a meal heals a fifth of its health
     private static final int FEED_TEMPER = 3;
-    private static final int ROUNDUP_RANGE = 30, HORSE_RANGE = 50;
+    private static final int ROUNDUP_RANGE = 30;
     private static final int LINGER_TICKS = 6000, HOME_DISTANCE = 20;     // LINGER_AFTER_DISMOUNT, ReturnToStableGoal's start distance
     private static final int APPLES_WANTED = 16, APPLES_MIN = 2, SUPPLY_WANTED = 8, SUPPLY_MIN = 4; // ours: 2 × 8, as the herders ask
     private static final double REACH = 2.5;                              // ours
@@ -86,11 +86,15 @@ public final class Stablemaster extends Job {
         return out;
     }
 
-    /** Its cavalry horses about (home: this stable), within 50. */
+    /**
+     * Its cavalry horses (home: this stable) anywhere in its world, as the mod counts them by home: a Stable's patrols go
+     * 120 to 300 blocks out, so one thrown far off is still its own, brought home, and no new one is trained in its place.
+     * shortcut: horses in unloaded chunks aren't counted (the mod's animal manager keeps them), save their ids if strays pile up.
+     */
     private List<AbstractHorse> mounts() {
         List<AbstractHorse> out = new ArrayList<>();
-        for (Entity e : hut.block.getWorld().getNearbyEntities(hut.block.getLocation(), HORSE_RANGE, HORSE_RANGE, HORSE_RANGE))
-            if (e instanceof AbstractHorse h && CavalryHorse.is(h) && hut.block.equals(CavalryHorse.home(h)) && !h.isDead()) out.add(h);
+        for (AbstractHorse h : hut.block.getWorld().getEntitiesByClass(AbstractHorse.class))
+            if (CavalryHorse.is(h) && hut.block.equals(CavalryHorse.home(h)) && !h.isDead()) out.add(h);
         return out;
     }
 

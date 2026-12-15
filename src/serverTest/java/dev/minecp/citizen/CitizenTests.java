@@ -73,6 +73,32 @@ public final class CitizenTests {
         return out;
     }
 
+    /**
+     * Vanilla's hurt cooldown, as the mod's citizens have: standing in fire for 2 s costs a few points, not a hit each tick
+     * (which would kill it at once), and a second hit in the same tick counts only by what it adds.
+     */
+    public static void hurtCooldown(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.await("a citizen to be out", 2 * 20 * 60, () -> !c.colonists.isEmpty() && c.colonists.getFirst().living() != null);
+        Colonist x = c.colonists.getFirst();
+        t.sync(() -> {
+            var cactus = io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry(io.papermc.paper.registry.RegistryKey.DAMAGE_TYPE)
+                    .get(org.bukkit.NamespacedKey.minecraft("cactus"));
+            check(x.afterCooldown(1, cactus) == 1, "a first hit counts");
+            check(x.afterCooldown(1, cactus) == 0, "the same again in the cooldown doesn't");
+            check(x.afterCooldown(3, cactus) == 2, "a bigger one counts by the difference");
+            x.talkTicks = 20 * 60; // stands still
+            x.health = 20;
+            x.teleportTo(t.at(6, 0, 6));
+            t.at(6, 0, 6).setType(Material.FIRE, false);
+        });
+        t.ticks(40);
+        t.sync(() -> {
+            t.at(6, 0, 6).setType(Material.AIR);
+            check(c.colonists.contains(x) && x.health > 8, "alive after 2 s in fire, health " + x.health);
+        });
+    }
+
     /** The mod's pickupItems: items lying within 2 blocks go into a citizen's inventory. */
     public static void pickUp(Ctx t) {
         Colony c = t.found(UUID.randomUUID());

@@ -103,7 +103,7 @@ public final class ColonyTests {
 
     /**
      * The mod's default ranks on colony land (checkEventCancelation): placing and breaking blocks, opening a door, tossing
-     * an item and hurting a citizen, for a neutral player, a friend, an officer and a hostile one.
+     * an item, hurting a citizen and stripping a log, for a neutral player, a friend, an officer and a hostile one.
      */
     @SuppressWarnings("removal") // the damage event's constructors are all marked so; a real hit is fired the same way
     static void ranks(Ctx t) {
@@ -116,11 +116,13 @@ public final class ColonyTests {
             stone.setType(Material.STONE);
             var x = c.colonists.getFirst();
             var body = x.living();
-            //                         place  break  door   toss   hit a citizen
-            Object[][] table = {{Rank.NEUTRAL, false, false, true, false, false},
-                                {Rank.FRIEND, false, false, true, true, true},
-                                {Rank.OFFICER, true, true, true, true, true},
-                                {Rank.HOSTILE, false, false, false, false, false}};
+            //                         place  break  door   toss   hit a citizen  strip a log (RIGHTCLICK_BLOCK)
+            Object[][] table = {{Rank.NEUTRAL, false, false, true, false, false, false},
+                                {Rank.FRIEND, false, false, true, true, true, true},
+                                {Rank.OFFICER, true, true, true, true, true, true},
+                                {Rank.HOSTILE, false, false, false, false, false, false}};
+            Block log = t.at(6, 0, 10);
+            log.setType(Material.OAK_LOG);
             for (Object[] row : table) {
                 Rank r = (Rank) row[0];
                 c.permissions.setRank(p.getUniqueId(), p.getName(), r);
@@ -137,11 +139,14 @@ public final class ColonyTests {
                 dropped.remove();
                 equal(row[4], !toss.isCancelled(), r + " tosses an item");
                 var hit = new org.bukkit.event.entity.EntityDamageByEntityEvent(p, body, org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK,
-                        org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.PLAYER_ATTACK).withDirectEntity(p).withCausingEntity(p).build(), 0.5);
+                        org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.PLAYER_ATTACK).withDirectEntity(p).withCausingEntity(p).build(), 0.2 * (java.util.Arrays.asList(table).indexOf(row) + 1)); // each bigger (within the hurt cooldown only what it adds counts), none over 1 (HURT_CITIZEN)
                 double before = x.health;
                 Bukkit.getPluginManager().callEvent(hit); // the citizen's own health takes a hit that gets through (Health.hurt)
                 equal(row[5], x.health < before, r + " hurts a citizen");
                 x.health = before;
+                var strip = new org.bukkit.event.entity.EntityChangeBlockEvent(p, log, Material.STRIPPED_OAK_LOG.createBlockData()); // what Paper fires for an axe on a log
+                Bukkit.getPluginManager().callEvent(strip);
+                equal(row[6], !strip.isCancelled(), r + " strips a log");
             }
         });
     }
@@ -228,5 +233,35 @@ public final class ColonyTests {
         for (Material m : Material.values())
             if (m.isItem() && !m.isAir() && !m.name().startsWith("LEGACY_") && r.test().test(new ItemStack(m))) return m;
         return null;
+    }
+
+    /**
+     * A hut or gate placement that spawn protection or another plugin undoes (canBuild false) registers nothing; the
+     * same placement allowed does (so the test sees the real path).
+     */
+    static void refusedPlacement(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.sync(() -> {
+            Player p = t.player("Placer");
+            c.permissions.setRank(p.getUniqueId(), p.getName(), Rank.OFFICER);
+            for (boolean build : new boolean[]{false, true}) {
+                Block hutAt = t.at(12, 0, build ? 4 : 0);
+                ItemStack hut = t.plugin.items.hutItem(Hut.Type.POST_BOX);
+                p.getInventory().setItemInMainHand(hut);
+                var replaced = hutAt.getState();
+                hutAt.setType(Hut.Type.POST_BOX.block);
+                Bukkit.getPluginManager().callEvent(new org.bukkit.event.block.BlockPlaceEvent(hutAt, replaced, hutAt.getRelative(0, -1, 0), hut, p, build, EquipmentSlot.HAND));
+                equal(build, c.hutAt(hutAt) != null, "a hut registered with canBuild " + build);
+
+                Block gateAt = t.at(16, 0, build ? 4 : 0);
+                ItemStack gate = Gates.Kind.IRON.item().asQuantity(4);
+                p.getInventory().setItemInMainHand(gate);
+                replaced = gateAt.getState();
+                gateAt.setType(Gates.Kind.IRON.block);
+                Bukkit.getPluginManager().callEvent(new org.bukkit.event.block.BlockPlaceEvent(gateAt, replaced, gateAt.getRelative(0, -1, 0), gate, p, build, EquipmentSlot.HAND));
+                equal(build, Gates.kind(gateAt) != null, "a gate registered with canBuild " + build);
+            }
+            return null;
+        });
     }
 }

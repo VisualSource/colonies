@@ -143,7 +143,17 @@ final class Protection implements Listener {
     /** Fire just outside the border burning a block just inside. */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onBurn(BlockBurnEvent e) {
-        if (e.getIgnitingBlock() != null && crosses(e.getIgnitingBlock(), e.getBlock())) e.setCancelled(true);
+        if (plugin.colonyAt(e.getBlock()) != null // a hut block (a field's hay) goes only by being broken
+                || e.getIgnitingBlock() != null && crosses(e.getIgnitingBlock(), e.getBlock())) e.setCancelled(true);
+    }
+
+    /**
+     * A hut block losing what holds it up (the town hall's bell) stays: otherwise it would drop with no break event,
+     * leaving its hut on air and, in PvP, a town hall gone without the slow break or the colony ending.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    public void onSupportGone(com.destroystokyo.paper.event.block.BlockDestroyEvent e) {
+        if (plugin.colonyAt(e.getBlock()) != null) e.setCancelled(true);
     }
 
     /**
@@ -170,6 +180,30 @@ final class Protection implements Listener {
             return;
         }
         if (action != null && !allowed(e.getPlayer(), b.getLocation(), action)) e.setUseInteractedBlock(Event.Result.DENY); // Paper then doesn't use the item in hand on it either, as the mod's
+    }
+
+    /*
+     * What a right-click on a block does with the item in hand: the mod checks RIGHTCLICK_BLOCK for any block clicked,
+     * ours only for blocks that do something (onUse), so the item's own effects are checked here.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    public void onToolChange(org.bukkit.event.entity.EntityChangeBlockEvent e) { // stripping, tilling, paths, waxing
+        if (e.getEntity() instanceof Player p && !allowed(p, e.getBlock().getLocation(), Action.RIGHTCLICK_BLOCK)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    public void onFertilize(org.bukkit.event.block.BlockFertilizeEvent e) {
+        if (e.getPlayer() != null && !allowed(e.getPlayer(), e.getBlock().getLocation(), Action.RIGHTCLICK_BLOCK)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    public void onHangingPlace(org.bukkit.event.hanging.HangingPlaceEvent e) {
+        if (e.getPlayer() != null && !allowed(e.getPlayer(), e.getBlock().getLocation(), Action.RIGHTCLICK_BLOCK)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    public void onEntityPlace(org.bukkit.event.entity.EntityPlaceEvent e) { // boats, minecarts, armor stands, end crystals
+        if (e.getPlayer() != null && !allowed(e.getPlayer(), e.getBlock().getLocation(), Action.RIGHTCLICK_BLOCK)) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
@@ -253,11 +287,13 @@ final class Protection implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onPistonExtend(BlockPistonExtendEvent e) {
+        if (e.getBlocks().stream().anyMatch(b -> plugin.colonyAt(b) != null)) { e.setCancelled(true); return; } // a hut block can't be pushed off its spot
         if (pistonCrosses(e.getBlock(), e.getBlocks(), e.getDirection())) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onPistonRetract(BlockPistonRetractEvent e) {
+        if (e.getBlocks().stream().anyMatch(b -> plugin.colonyAt(b) != null)) { e.setCancelled(true); return; }
         if (pistonCrosses(e.getBlock(), e.getBlocks(), e.getDirection())) e.setCancelled(true);
     }
 

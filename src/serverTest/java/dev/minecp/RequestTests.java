@@ -63,4 +63,38 @@ final class RequestTests {
             return null;
         });
     }
+
+    /**
+     * A crafter's order saved for a hut whose chunk isn't loaded waits for it across refreshes and saves, and keeps
+     * pointing at the same huts when an earlier hut is removed (their places in the list shift).
+     */
+    static void savedOrderWaits(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.sync(() -> {
+            Hut gone = t.place(c, Hut.Type.HOUSE, 10, 0);
+            org.bukkit.block.Block far = t.world.getBlockAt(t.origin.getBlockX() + 4000, t.origin.getBlockY(), t.origin.getBlockZ()); // not loaded
+            check(!t.world.isChunkLoaded(far.getX() >> 4, far.getZ() >> 4), "the far hut's chunk isn't loaded");
+            Hut farHut = c.addHut(Hut.Type.COOK, far);
+            Hut sawmill = t.place(c, Hut.Type.SAWMILL, -10, 0);
+            var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+            dev.minecp.colony.ColonyStore.save(c, yaml);
+            yaml.set("requests.0.hut", c.huts.indexOf(farHut));
+            yaml.set("requests.0.label", "16 planks");
+            yaml.set("requests.0.crafter", c.huts.indexOf(sawmill));
+            yaml.set("requests.0.share", 16);
+
+            Colony loaded = dev.minecp.colony.ColonyStore.load(c.id, yaml);
+            check(loaded != null, "it loads");
+            Hut farLoaded = loaded.hutAt(far), sawLoaded = loaded.hutAt(sawmill.block);
+            loaded.removeHut(loaded.hutAt(gone.block)); // every later hut moves up one place
+            for (int n = 0; n < 20; n++) loaded.requests.refresh(); // past the 16 refreshes the others get
+            check(!t.world.isChunkLoaded(far.getX() >> 4, far.getZ() >> 4), "still not loaded");
+            var again = new org.bukkit.configuration.file.YamlConfiguration();
+            dev.minecp.colony.ColonyStore.save(loaded, again);
+            check(again.isConfigurationSection("requests.0"), "the order is still saved: " + again.get("requests"));
+            Ctx.equal(loaded.huts.indexOf(farLoaded), again.getInt("requests.0.hut"), "it is still the far hut's");
+            Ctx.equal(loaded.huts.indexOf(sawLoaded), again.getInt("requests.0.crafter"), "it is still the sawmill's");
+            return null;
+        });
+    }
 }

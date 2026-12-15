@@ -91,7 +91,7 @@ public final class Requests {
     }
 
     /** A crafter's request kept over a restart: requester hut, label, crafter hut (indexes into the colony's huts). */
-    private record Saved(int job, String label, int crafter, int share) {}
+    private record Saved(dev.minecp.colony.Hut job, String label, dev.minecp.colony.Hut crafter, int share) {} // huts, not their places in the list, which shift when one is removed
 
     private static final int MAX_CHAIN = 16; // the longest chain of crafters asking crafters waited for when restoring saved requests
 
@@ -137,7 +137,10 @@ public final class Requests {
                 now.add(r);
             }
         }
-        if (--restoring <= 0) saved.clear();
+        if (--restoring <= 0) saved.removeIf(sv -> { // matched by now, or filled meanwhile; an unloaded hut's waits until it asks again
+            var h = sv.job;
+            return !colony.huts.contains(h) || h.block.getWorld().isChunkLoaded(h.block.getX() >> 4, h.block.getZ() >> 4);
+        });
         Warehouse wh = colony.warehouse();
         for (Job j : colony.jobs) if (j instanceof Crafter c) c.tasks.clear();
         if (wh != null) wh.hold(); // every request below counts its stock: read the racks once
@@ -291,8 +294,8 @@ public final class Requests {
 
     private void restore(Request r) {
         for (Saved s : saved) {
-            if (colony.hutByIndex(s.job) != r.job.hut || !s.label.equals(r.label())) continue;
-            if (colony.jobAt(colony.hutByIndex(s.crafter)) instanceof Crafter c) { r.crafter = c; r.crafterShare = s.share; }
+            if (s.job != r.job.hut || !s.label.equals(r.label())) continue;
+            if (colony.huts.contains(s.crafter) && colony.jobAt(s.crafter) instanceof Crafter c) { r.crafter = c; r.crafterShare = s.share; }
             saved.remove(s);
             return;
         }
@@ -308,12 +311,22 @@ public final class Requests {
             rs.set("crafter", colony.huts.indexOf(r.crafter.hut));
             rs.set("share", r.crafterShare);
         }
+        for (Saved sv : saved) { // not back yet (its hut unloaded): kept
+            if (!colony.huts.contains(sv.job) || !colony.huts.contains(sv.crafter)) continue;
+            var rs = s.createSection(String.valueOf(i++));
+            rs.set("hut", colony.huts.indexOf(sv.job));
+            rs.set("label", sv.label);
+            rs.set("crafter", colony.huts.indexOf(sv.crafter));
+            rs.set("share", sv.share);
+        }
     }
 
     public void load(ConfigurationSection s) {
         for (String k : s.getKeys(false)) {
             var rs = s.getConfigurationSection(k);
-            saved.add(new Saved(rs.getInt("hut", -1), rs.getString("label", ""), rs.getInt("crafter", -1), rs.getInt("share")));
+            var job = colony.hutByIndex(rs.getInt("hut", -1));
+            var crafter = colony.hutByIndex(rs.getInt("crafter", -1));
+            if (job != null && crafter != null) saved.add(new Saved(job, rs.getString("label", ""), crafter, rs.getInt("share")));
         }
         restoring = MAX_CHAIN; // one link of a chain of crafters comes back per refresh
     }

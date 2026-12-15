@@ -521,7 +521,7 @@ public final class Lumberjack extends Crafter {
         int z0 = zone ? Math.min(zoneA.getZ(), zoneB.getZ()) : hutBlock.getZ() - r, z1 = zone ? Math.max(zoneA.getZ(), zoneB.getZ()) : hutBlock.getZ() + r;
         Block back = resume;
         resume = null;
-        List<Block> again = back != null && isWood(back.getType()) ? tree(back) : null;
+        List<Block> again = back != null && isWood(back.getType()) ? tree(back, colony) : null;
         if (again != null) { pick(back, again); return true; }
         int[] bounds = {x0, x1, z0, z1};
         if (!java.util.Arrays.equals(bounds, scanBounds)) { scanBounds = bounds; scanAt = 0; scanBases.clear(); } // a new search, or its range changed
@@ -543,7 +543,7 @@ public final class Lumberjack extends Crafter {
         sorted.removeIf(b -> !isWood(b.getType()) || unreachable.containsKey(b)); // changed while the search went on
         sorted.sort(Comparator.comparingDouble(b -> b.getLocation().distanceSquared(hutBlock.getLocation())));
         for (Block b : sorted) {
-            List<Block> tree = tree(b);
+            List<Block> tree = tree(b, colony);
             if (tree == null || !noCut.isEmpty() && noCut.contains(saplingOf(b.getType(), b.getType() == Material.MUSHROOM_STEM ? capOf(leavesOf(tree)) : null))) continue; // the mod's supposedToCut; only a stem needs its cap (leavesOf reads a wide box)
             pick(b, tree);
             return true;
@@ -636,15 +636,18 @@ public final class Lumberjack extends Crafter {
     /**
      * The connected wood from {@code base}, farthest first, or null if it isn't a natural tree. The mod's order (Tree's
      * woodBlocks, sorted by distance and taken from the far end): the base goes last, so a tree left half cut is still found.
+     * Logs inside one of {@code colony}'s buildings are neither taken nor followed (the mod's addAndSearch), so a tree
+     * against a hut's log beams leaves the hut standing.
      */
-    static List<Block> tree(Block base) {
+    static List<Block> tree(Block base, Colony colony) {
         Set<Block> seen = new LinkedHashSet<>();
         ArrayDeque<Block> todo = new ArrayDeque<>(List.of(base));
         int leaves = 0;
         Set<Block> leafSeen = new HashSet<>();
         while (!todo.isEmpty()) {
             Block b = todo.poll();
-            if (!seen.add(b)) continue;
+            if (seen.contains(b) || colony != null && colony.inBuilding(b.getLocation())) continue;
+            seen.add(b);
             if (seen.size() > maxTreeLogs) return null;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 Block n = b.getRelative(dx, dy, dz);

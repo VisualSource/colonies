@@ -62,7 +62,7 @@ public final class Colonist {
     public static final String LEGS_TAG = "minecp_legs";
 
     /** A skin index: which default character, and wide or slim arms (index >= SKINS.length means slim). */
-    public static int randomSkin(boolean female) {
+    static int randomSkin(boolean female) {
         var rnd = ThreadLocalRandom.current();
         int character = female ? rnd.nextInt(FEMALE_SKINS) : rnd.nextInt(FEMALE_SKINS, SKINS.length);
         return character + (rnd.nextBoolean() ? SKINS.length : 0);
@@ -205,7 +205,7 @@ public final class Colonist {
     public boolean ridesRails;                       // rides minecarts along rails on its routes (research); set the same way
     private static final int MIN_RAILS = 8;          // the mod's minimumRailsToPath default: fewer rails on a route are walked
     private static final double CART_SPEED = 0.4;    // vanilla's top speed on rails, which the cart is pushed to (the mod's push)
-    public static final String CART_TAG = "minecp_cart";
+    static final String CART_TAG = "minecp_cart";
     private boolean railRoute;                       // this route has enough rails to ride
     private org.bukkit.entity.minecart.RideableMinecart cart; // the one it rides, or null
     public java.util.Collection<Block> waypoints = List.of(); // its colony's waypoints, for long walks; the colony sets it each tick
@@ -639,6 +639,27 @@ public final class Colonist {
     private static final double PULL_RANGE = 8, PULL = 0.1;
     private int xpPulls;                       // the mod's counterMovedXp
     public long lastPlayerHit = -1000;         // game tick a player last hurt it (the mod's recentlyHit)
+    private long hurtAt = -1000;               // game tick of the last hit that counted, and how much it was
+    private double hurtBy;
+
+    /**
+     * What a hit of {@code damage} takes off now, with vanilla's hurt cooldown (the mod's citizens are vanilla mobs): for
+     * 10 ticks after a hit only a bigger one counts, by the difference; a cooldown-bypassing type (starving) always counts.
+     * Ours: we cancel every hit to keep our own health, so vanilla never starts its cooldown and a cactus or fire would hit every tick.
+     */
+    public double afterCooldown(double damage, org.bukkit.damage.DamageType type) {
+        long now = location().getWorld().getGameTime();
+        if (org.bukkit.tag.DamageTypeTags.BYPASSES_COOLDOWN.isTagged(type)) return damage;
+        if (now - hurtAt < 10) {
+            if (damage <= hurtBy) return 0;
+            double more = damage - hurtBy;
+            hurtBy = damage;
+            return more;
+        }
+        hurtAt = now;
+        hurtBy = damage;
+        return damage;
+    }
 
     /**
      * Picks up items lying within 2 blocks of its block (1 up or down), as much as fits in its inventory (the mod's
