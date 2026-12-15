@@ -226,7 +226,7 @@ final class CitizenAI {
             c.chat.raise(note, Chat.Priority.BLOCKING, () -> note != null && colony.jobOf(c) == job && note.equals(job.note) && !note.equals(job.rest));
             for (Requests.Request r : colony.requests.of(job)) {
                 String label = r.label();
-                c.chat.raise("It would make my job much easier if I had " + label + ".", Chat.Priority.PENDING,
+                c.chat.request("It would make my job much easier if I had " + label + ".",
                         () -> colony.jobOf(c) == job && colony.requests.of(job).stream().anyMatch(o -> o.state == Requests.State.WAITING && o.label().equals(label)));
             }
         }

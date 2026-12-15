@@ -16,7 +16,7 @@ class ChatTest {
         assertEquals("stuck", chat.visible(0).getFirst().text);
         assertEquals(Chat.Priority.BLOCKING, chat.top(0));
         stuck.set(false);
-        chat.check();
+        chat.check(0);
         assertEquals(Chat.Priority.PENDING, chat.top(0));
     }
 
@@ -30,17 +30,38 @@ class ChatTest {
     }
 
     @Test
-    void notificationEndsWhenAcknowledged() {
+    void notificationEndsWhenAcknowledgedAndStaysQuietForItsTime() {
+        long hour = 20L * 60 * 60, five = 20L * 60 * 5;
         Chat chat = new Chat();
         chat.notice("far", Chat.Priority.IMPORTANT);
         chat.answer("far", Chat.Answer.REMIND, 0); // only hides it
-        chat.check();
-        assertEquals(1, chat.visible(20L * 60 * 60).size());
-        chat.answer("far", Chat.Answer.OKAY, 20L * 60 * 60);
-        chat.check();
+        chat.check(0);
+        assertEquals(1, chat.visible(hour).size());
+        chat.answer("far", Chat.Answer.OKAY, hour);
+        chat.check(hour);
         assertTrue(chat.visible(Long.MAX_VALUE).isEmpty());
-        chat.notice("far", Chat.Priority.IMPORTANT); // raised again later: a new line
-        assertEquals(1, chat.visible(0).size());
+        chat.notice("far", Chat.Priority.IMPORTANT); // its cause again within the 5 minutes: still quiet
+        chat.check(hour + five - 1);
+        assertTrue(chat.visible(hour + five - 1).isEmpty());
+        chat.check(hour + five);
+        chat.notice("far", Chat.Priority.IMPORTANT); // after them: a new line
+        assertEquals(1, chat.visible(hour + five).size());
+    }
+
+    @Test
+    void oneRequestAtATime() {
+        Chat chat = new Chat();
+        chat.request("planks", () -> true);
+        chat.request("stone", () -> true);
+        chat.raise("stuck", Chat.Priority.BLOCKING, () -> true);
+        chat.answer("planks", Chat.Answer.OKAY, 0);
+        assertEquals(java.util.List.of("stuck"), chat.visible(1).stream().map(l -> l.text).toList(), "the other request waits");
+        long gap = Chat.REQUEST_GAP;
+        assertEquals("stone", chat.visible(gap).get(1).text, "then the one not answered yet comes first");
+        Chat after = new Chat();
+        after.load(chat.save(1));
+        after.request("stone", () -> true);
+        assertTrue(after.visible(1).isEmpty(), "the gap survives a restart");
     }
 
     @Test
@@ -49,7 +70,7 @@ class ChatTest {
         AtomicBoolean on = new AtomicBoolean(true);
         chat.raise("x", Chat.Priority.BLOCKING, on::get);
         on.set(false);
-        chat.check();
+        chat.check(0);
         chat.answer("x", Chat.Answer.IGNORE, 0); // gone: nothing to hide
         on.set(true);
         chat.raise("x", Chat.Priority.BLOCKING, on::get);

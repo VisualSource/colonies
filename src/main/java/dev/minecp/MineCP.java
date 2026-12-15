@@ -837,6 +837,22 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         dev.minecp.job.CavalryHorse.hurt(e, home == null ? null : colonyAt(home));
     }
 
+    /** A cavalry horse's death in the log: what killed it, where, what its head was in, and who rode it (for tracking down lost horses). */
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onCavalryHorseDeath(org.bukkit.event.entity.EntityDeathEvent e) {
+        if (!dev.minecp.job.CavalryHorse.is(e.getEntity())) return;
+        var h = (org.bukkit.entity.AbstractHorse) e.getEntity();
+        var home = dev.minecp.job.CavalryHorse.home(h);
+        Colony c = home == null ? null : colonyAt(home);
+        var last = h.getLastDamageCause();
+        String cause = last == null ? "unknown" : last.getCause().name()
+                + (last instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by ? " by " + by.getDamager().getType().getKey().getKey() : "");
+        Location at = h.getLocation();
+        String rider = h.getPassengers().isEmpty() ? "none" : h.getPassengers().getFirst().getName();
+        Colony.log.info((c == null ? "No colony" : c.where()) + ": cavalry horse died of " + cause + " at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ()
+                + ", head in " + h.getEyeLocation().getBlock().getType().getKey().getKey() + ", rider " + rider);
+    }
+
     /** Hits on a citizen's body or legs hurt the citizen instead (Colony.hurt). */
     @EventHandler(ignoreCancelled = true, priority = org.bukkit.event.EventPriority.LOW)
     public void onDamage(org.bukkit.event.entity.EntityDamageEvent e) {

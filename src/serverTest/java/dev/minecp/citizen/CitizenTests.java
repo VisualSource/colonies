@@ -195,4 +195,40 @@ public final class CitizenTests {
         t.await("the undertaker to dig up the grave and bring the diamonds", 4 * MINUTE,
                 () -> c.graves.isEmpty() && c.storage(yard).contains(Material.DIAMOND, 3)); // brought back or buried, what it held comes in
     }
+
+    /** The "!" rides the body, over its head, through walking and teleports. */
+    public static void headIcon(Ctx t) {
+        Colonist c = t.sync(() -> {
+            Colonist n = new Colonist(UUID.randomUUID(), "Talker", 0, t.at(0, 0, 0).getLocation().add(0.5, 0, 0.5));
+            n.tick();
+            n.chat.notice("hello", Chat.Priority.IMPORTANT);
+            n.heard(t.world.getGameTime());
+            n.tick();
+            return n;
+        });
+        java.util.function.Supplier<String> where = () -> {
+            var body = (org.bukkit.entity.Mannequin) t.world.getNearbyEntities(c.location(), 1, 3, 1, e -> e instanceof org.bukkit.entity.Mannequin).iterator().next();
+            var icons = body.getPassengers().stream().filter(e -> e instanceof org.bukkit.entity.TextDisplay).toList();
+            check(icons.size() == 1, "one icon riding the body (" + body.getPassengers() + ")");
+            double above = icons.getFirst().getLocation().getY() - body.getLocation().getY();
+            check(above > 1.5 && above < 2.2, "it rides over its head (" + above + ")");
+            return body.getLocation().toVector().toString();
+        };
+        t.sync(where::get);
+        var end = t.sync(() -> t.at(8, 0, 0).getLocation().add(0.5, 0, 0.5));
+        check(t.sync(() -> c.walk(end)), "a way there");
+        for (int i = 0; i < 200 && t.sync(() -> c.location().distance(end) > 1); i++) { t.sync(c::tick); t.ticks(1); }
+        t.sync(() -> { check(c.location().distance(end) <= 1, "it walked with the icon on (" + c.location().toVector() + ")"); where.get(); });
+        t.sync(() -> { c.teleportTo(t.at(0, 0, 4)); c.tick(); });
+        t.ticks(1);
+        t.sync(() -> {
+            check(c.location().getBlock().equals(t.at(0, 0, 4)), "teleported with the icon on (" + c.location().toVector() + ")");
+            check(where.get().equals(c.location().toVector().toString()), "the body went too");
+            c.chat.answer("hello", Chat.Answer.OKAY, t.world.getGameTime());
+            c.heard(t.world.getGameTime());
+            c.tick();
+            check(t.world.getNearbyEntities(c.location(), 2, 4, 2, e -> e instanceof org.bukkit.entity.TextDisplay).isEmpty(), "answered: the icon is gone");
+            c.despawn();
+        });
+    }
 }
