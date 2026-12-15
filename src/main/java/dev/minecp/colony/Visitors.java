@@ -391,7 +391,7 @@ public final class Visitors {
     }
 
     void save(ConfigurationSection s) {
-        timers.forEach((h, t) -> { int i = colony.huts.indexOf(h); if (i >= 0) s.set(TIMERS + "." + i, t); });
+        timers.forEach((h, t) -> { int i = colony.hutIndex(h); if (i >= 0) s.set(TIMERS + "." + i, t); });
         for (Visitor v : list) {
             var vs = s.createSection(v.colonist.id.toString());
             vs.set("name", v.colonist.name);
@@ -399,7 +399,7 @@ public final class Visitors {
             if (v.colonist.texture != null) vs.set("texture", v.colonist.texture);
             vs.set("skills", v.colonist.skills.save());
             ColonyStore.putLocation(vs, "location", v.colonist.location());
-            vs.set("tavern", colony.huts.indexOf(v.tavern));
+            vs.set("tavern", colony.hutIndex(v.tavern));
             vs.set("item", v.item.name());
             vs.set("count", v.count);
             vs.set("stay", v.stay);

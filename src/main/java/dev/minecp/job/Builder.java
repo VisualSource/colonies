@@ -184,7 +184,7 @@ public final class Builder extends Job {
         ColonyStore.putLocation(s, "order.origin", order.origin);
         if (decoration != null) ColonyStore.putDecoration(s.createSection("order.decoration"), decoration);
         if (work != null) {
-            s.set("order.hut", c.huts.indexOf(work.hut()));
+            s.set("order.hut", c.hutIndex(work.hut()));
             s.set("order.level", work.level());
             if (work.remove()) s.set("order.remove", true);
         }

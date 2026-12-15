@@ -1328,6 +1328,11 @@ public final class Colony {
         huts.forEach(Colony::removeTape);
     }
 
+    /** How a save refers to a hut: its place in the hut list, -1 for none (read back with hutByIndex). */
+    public int hutIndex(Hut h) {
+        return huts.indexOf(h);
+    }
+
     public Hut hutByIndex(int i) {
         return i >= 0 && i < huts.size() ? huts.get(i) : null;
     }

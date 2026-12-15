@@ -544,6 +544,34 @@ public final class Hut {
         post = type.guards() ? new GuardPost(this) : null;
     }
 
+    /** Its saved fields (Keys). Its type, level and block are also read before, by ColonyStore, to make it. */
+    void keys(Keys io) {
+        io.string("type", type.name());
+        level = io.integer("level", level);
+        if (!io.reading()) ColonyStore.putLocation(io.section(), "block", block.getLocation()); // read before, to make it
+        rotation = io.enumOf("rotation", StructureRotation.class, rotation, null);
+        mirror = io.bool("mirror", mirror);
+        blueprint = io.string("blueprint", blueprint, null);
+        customName = io.string("name", customName, null); // absent before 1.4.0: none
+        builtStyle = io.string("built_style", builtStyle, null);
+        style = io.string("style", style, null); // absent in older saves: ColonyStore fills it in
+        deconstructed = io.bool("deconstructed", deconstructed, false);
+        io.hut("barracks", barracks, h -> barracks = h);
+        hiring = io.enumOf("hiring", Settings.Hiring.class, hiring, Settings.Hiring.DEFAULT);
+        io.map("settings", settings);
+        if (post != null) io.section("post", post::save, post::load);
+        dugOut = io.bool("dug-out", dugOut, false);
+        storageUpgrades = io.integer("storage-upgrades", storageUpgrades, 0); // none before 1.4.0
+        io.spots("added-racks", addedRacks, true);
+        if (type == Type.FIELD) {
+            seed = io.material("seed", seed, null);
+            java.util.List<Integer> saved = io.integers("extent", java.util.Arrays.stream(extent).boxed().toList());
+            for (int k = 0; k < Math.min(4, saved.size()); k++) extent[k] = saved.get(k);
+            stage = io.integer("stage", stage);
+            workedDay = io.integer("worked-day", workedDay);
+        }
+    }
+
     /**
      * The version placed with the build tool (the mod's blueprint path), its path without the level, like
      * "fundamentals/altbuilder"; null: the usual one. Saved.

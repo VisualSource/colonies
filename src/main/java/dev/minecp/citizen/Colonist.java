@@ -187,6 +187,71 @@ public final class Colonist {
         return inventory;
     }
 
+    /**
+     * Its saved fields (dev.minecp.colony.Keys), in a colony's save or a grave's copy. With no {@code colony} it keeps no
+     * chat and can have no home. Its name, skin and place are also read before, by ColonyStore, to make it.
+     */
+    public void keys(dev.minecp.colony.Keys io, dev.minecp.colony.Colony colony) {
+        boolean reading = io.reading();
+        io.string("name", name);
+        number = io.integer("number", number, 0); // 0 in saves before numbers: given one on load
+        io.integer("skin", skin);
+        texture = io.string("texture", texture, null); // none in older saves: a default skin
+        if (!reading) dev.minecp.colony.ColonyStore.putLocation(io.section(), "location", location()); // read before, to make it
+        io.hut("home", home, h -> home = h);
+        saturation = io.decimal("saturation", saturation);
+        health = io.decimal("health", health);
+        int grown = io.integer("child-time", child ? childTime : -1, -1);
+        if (reading && grown >= 0) {
+            setChild(true);
+            childTime = grown;
+        }
+        for (String food : io.strings("diet", diet.stream().map(Material::name).toList(), false))
+            if (reading && Material.matchMaterial(food) instanceof Material m) ate(m);
+        List<Integer> days = io.integers("mood-days", List.of(homelessDays, joblessDays, sleeplessDays, hurtDays, griefDays, defendedDays));
+        if (reading && days.size() == 6) {
+            homelessDays = days.get(0);
+            joblessDays = days.get(1);
+            sleeplessDays = days.get(2);
+            hurtDays = days.get(3);
+            griefDays = days.get(4);
+            defendedDays = days.get(5);
+        }
+        String sick = io.string("disease", disease == null ? null : disease.id, null);
+        if (reading && sick != null) disease = Disease.byId(sick); // a disease no data pack has any more: well again, as the mod's
+        immunity = io.integer("immunity", immunity);
+        sickDays = io.integer("sick-days", sickDays);
+        idleDays = io.integer("idle-days", idleDays, 0); // absent before 1.4.0: 0
+        List<String> learnt = io.strings("skills", reading ? List.of() : skills.save(), false);
+        if (reading) skills.load(learnt);
+        List<String> lines = io.strings("chat", reading || colony == null ? List.of() : chat.save(colony.world().getGameTime()), true);
+        if (reading) chat.load(lines); // absent before 1.4.0
+        int size = io.integer("inventory-size", inventory == null ? 0 : inventory.getSize(), 0);
+        if (size > 0) {
+            List<String> items = new ArrayList<>();
+            if (!reading) for (int i = 0; i < size; i++) {
+                ItemStack it = inventory.getItem(i);
+                if (it != null && !it.isEmpty()) items.add(i + ":" + java.util.Base64.getEncoder().encodeToString(it.serializeAsBytes()));
+            }
+            items = io.strings("inventory", items, false);
+            if (reading) {
+                Inventory inv = inventory(size);
+                for (String it : items) {
+                    int colon = it.indexOf(':');
+                    inv.setItem(Integer.parseInt(it.substring(0, colon)), ItemStack.deserializeBytes(java.util.Base64.getDecoder().decode(it.substring(colon + 1))));
+                }
+            }
+        }
+        List<String> mourned = io.strings("mourns", mourns, true);
+        if (reading) mourns.addAll(mourned);
+        if (reading) family.load(io.section());
+        else family.save(io.section());
+        mourning = io.integer("mourning", mourning, 0);
+        if (reading) mourning = Math.min(mourning, mourns.size());
+        leisureTime = io.integer("leisure", leisureTime, 0);
+        justAte = io.bool("just-ate", justAte, false);
+    }
+
     /** Makes it a child (half size) or grown. */
     public void setChild(boolean child) {
         this.child = child;

@@ -306,17 +306,17 @@ public final class Requests {
         for (Request r : all) {
             if (r.state != State.CRAFTING || r.crafter == null) continue;
             var rs = s.createSection(String.valueOf(i++));
-            rs.set("hut", colony.huts.indexOf(r.job.hut));
+            rs.set("hut", colony.hutIndex(r.job.hut));
             rs.set("label", r.label());
-            rs.set("crafter", colony.huts.indexOf(r.crafter.hut));
+            rs.set("crafter", colony.hutIndex(r.crafter.hut));
             rs.set("share", r.crafterShare);
         }
         for (Saved sv : saved) { // not back yet (its hut unloaded): kept
             if (!colony.huts.contains(sv.job) || !colony.huts.contains(sv.crafter)) continue;
             var rs = s.createSection(String.valueOf(i++));
-            rs.set("hut", colony.huts.indexOf(sv.job));
+            rs.set("hut", colony.hutIndex(sv.job));
             rs.set("label", sv.label);
-            rs.set("crafter", colony.huts.indexOf(sv.crafter));
+            rs.set("crafter", colony.hutIndex(sv.crafter));
             rs.set("share", sv.share);
         }
     }

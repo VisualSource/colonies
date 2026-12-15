@@ -286,8 +286,8 @@ public final class Enchanter extends Crafter {
     @Override
     public void save(ConfigurationSection s, Colony c) {
         super.save(s, c);
-        s.set("targets", targets.stream().map(c.huts::indexOf).toList());
-        s.set("studied", studied.stream().map(c.huts::indexOf).toList());
+        s.set("targets", targets.stream().map(c::hutIndex).toList());
+        s.set("studied", studied.stream().map(c::hutIndex).toList());
         s.set("studied-day", studiedDay);
     }
 

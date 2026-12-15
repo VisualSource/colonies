@@ -70,6 +70,7 @@ public final class ServerTests extends MineCP {
             new Test("warehouse: sort", dev.minecp.job.CourierTests::sort),
             new Test("found a colony: citizens move in", ColonyTests::found),
             new Test("save and load give the same colony", ColonyTests::saveRoundTrip),
+            new Test("save: a full colony saves as the golden file", dev.minecp.colony.GoldenSaveTests::golden),
             new Test("a 1.3.0 save loads, converted", dev.minecp.job.OldSaveTests::v130),
             new Test("protection: who may open a chest on colony land", ColonyTests::protection),
             new Test("protection: what each rank may do on colony land", ColonyTests::ranks),

@@ -329,7 +329,7 @@ public final class Quarrier extends Job {
     public void save(ConfigurationSection s, Colony c) {
         super.save(s, c);
         if (layer != Integer.MIN_VALUE) s.set("layer", layer);
-        if (quarry != null) s.set("quarry", c.huts.indexOf(quarry));
+        if (quarry != null) s.set("quarry", c.hutIndex(quarry));
         s.set("dug", dug);
     }
 

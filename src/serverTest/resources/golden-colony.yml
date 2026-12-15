@@ -1,0 +1,372 @@
+save-version: 1
+name: Golden
+owner: 00000000-0000-0000-0000-000000000001
+center:
+  world: world
+  x: 9000.0
+  y: 4.0
+  z: 9000.0
+huts:
+  '0':
+    type: TOWN_HALL
+    level: 2
+    block:
+      world: world
+      x: 9000.0
+      y: 4.0
+      z: 9000.0
+    rotation: CLOCKWISE_90
+    mirror: true
+    blueprint: fundamentals/townhall2
+    name: Hall
+    built_style: original
+    style: original
+    hiring: MANUAL
+    settings:
+      auto_hiring: 'false'
+    dug-out: true
+  '1':
+    type: BUILDER
+    level: 1
+    block:
+      world: world
+      x: 9010.0
+      y: 4.0
+      z: 9000.0
+    mirror: false
+    built_style: medievaloak
+    style: medievaloak
+    deconstructed: true
+    storage-upgrades: 2
+    added-racks:
+    - world;9011;4;9000
+  '2':
+    type: BARRACKS_TOWER
+    level: 1
+    block:
+      world: world
+      x: 8990.0
+      y: 4.0
+      z: 9010.0
+    mirror: false
+    built_style: medievaloak
+    style: medievaloak
+    barracks: 3
+    post: {}
+  '3':
+    type: BARRACKS
+    level: 1
+    block:
+      world: world
+      x: 8990.0
+      y: 4.0
+      z: 9000.0
+    mirror: false
+    built_style: medievaloak
+    style: medievaloak
+  '4':
+    type: FIELD
+    level: 0
+    block:
+      world: world
+      x: 9000.0
+      y: 4.0
+      z: 9020.0
+    mirror: false
+    style: medievaloak
+    seed: WHEAT_SEEDS
+    extent:
+    - 3
+    - 5
+    - 4
+    - 5
+    stage: 2
+    worked-day: 7
+hall-settings:
+  auto_housing: 'false'
+style: original
+maps:
+- 11
+- 12
+flag:
+  base: WHITE
+  patterns: []
+day: 9
+colour: red
+events:
+- day: 3
+  what: moved in
+  who: Ada Smith
+  at: world;9000;4;9000
+warehouse-couriers:
+- 1
+founded: 1700000000000
+raidable: false
+permissions:
+  members:
+    00000000-0000-0000-0000-000000000002:
+      name: Friend
+      rank: FRIEND
+  ranks:
+    OWNER:
+    - ACCESS_HUTS
+    - PLACE_HUTS
+    - BREAK_HUTS
+    - MANAGE_HUTS
+    - EDIT_PERMISSIONS
+    - RECEIVE_MESSAGES
+    - PLACE_BLOCKS
+    - BREAK_BLOCKS
+    - FILL_BUCKET
+    - OPEN_CONTAINER
+    - ACCESS_TOGGLEABLES
+    - RIGHTCLICK_BLOCK
+    - RIGHTCLICK_ENTITY
+    - TOSS_ITEM
+    - PICKUP_ITEM
+    - THROW_POTION
+    - SHOOT_ARROW
+    - ATTACK_ENTITY
+    - ATTACK_CITIZEN
+    - RALLY_GUARDS
+    - TELEPORT_TO_COLONY
+    - MAP_BORDER
+    - MAP_DEATHS
+    OFFICER:
+    - ACCESS_HUTS
+    - PLACE_HUTS
+    - BREAK_HUTS
+    - MANAGE_HUTS
+    - RECEIVE_MESSAGES
+    - PLACE_BLOCKS
+    - BREAK_BLOCKS
+    - FILL_BUCKET
+    - OPEN_CONTAINER
+    - ACCESS_TOGGLEABLES
+    - RIGHTCLICK_BLOCK
+    - RIGHTCLICK_ENTITY
+    - TOSS_ITEM
+    - PICKUP_ITEM
+    - THROW_POTION
+    - SHOOT_ARROW
+    - ATTACK_ENTITY
+    - ATTACK_CITIZEN
+    - RALLY_GUARDS
+    - TELEPORT_TO_COLONY
+    - MAP_BORDER
+    - MAP_DEATHS
+    FRIEND:
+    - ACCESS_HUTS
+    - ACCESS_TOGGLEABLES
+    - RIGHTCLICK_BLOCK
+    - RIGHTCLICK_ENTITY
+    - TOSS_ITEM
+    - PICKUP_ITEM
+    - THROW_POTION
+    - SHOOT_ARROW
+    - ATTACK_ENTITY
+    - ATTACK_CITIZEN
+    - TELEPORT_TO_COLONY
+    - MAP_BORDER
+    NEUTRAL:
+    - ACCESS_TOGGLEABLES
+    - MAP_BORDER
+    HOSTILE:
+    - HURT_CITIZEN
+    - HURT_VISITOR
+    - MAP_BORDER
+  ranks-known:
+  - ACCESS_HUTS
+  - PLACE_HUTS
+  - BREAK_HUTS
+  - MANAGE_HUTS
+  - EDIT_PERMISSIONS
+  - RECEIVE_MESSAGES
+  - PLACE_BLOCKS
+  - BREAK_BLOCKS
+  - FILL_BUCKET
+  - OPEN_CONTAINER
+  - ACCESS_TOGGLEABLES
+  - RIGHTCLICK_BLOCK
+  - RIGHTCLICK_ENTITY
+  - TOSS_ITEM
+  - PICKUP_ITEM
+  - THROW_POTION
+  - SHOOT_ARROW
+  - ATTACK_ENTITY
+  - ATTACK_CITIZEN
+  - HURT_CITIZEN
+  - HURT_VISITOR
+  - RALLY_GUARDS
+  - TELEPORT_TO_COLONY
+  - MAP_BORDER
+  - MAP_DEATHS
+graves:
+  '0':
+    block:
+      world: world
+      x: 9003.0
+      y: 4.0
+      z: 9003.0
+    name: Bob Smith
+    job: Builder
+    skin: 4
+    timer: 12000
+    decayed: false
+    items:
+    - ==: org.bukkit.inventory.ItemStack
+      DataVersion: 5136
+      id: minecraft:bread
+      count: 3
+      schema_version: 1
+citizens:
+  00000000-0000-0000-0000-00000000000a:
+    name: Ada Smith
+    number: 1
+    skin: 7
+    texture: abc123
+    location:
+      world: world
+      x: 9001.5
+      y: 4.0
+      z: 9001.5
+    home: 0
+    saturation: 12.5
+    health: 9.0
+    diet:
+    - BREAD
+    mood-days:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    disease: minecolonies:influenza
+    immunity: 100
+    sick-days: 2
+    idle-days: 1
+    skills:
+    - ATHLETICS:5:10.0
+    - DEXTERITY:1:0.0
+    - STRENGTH:1:0.0
+    - AGILITY:1:0.0
+    - STAMINA:1:0.0
+    - MANA:1:0.0
+    - ADAPTABILITY:1:0.0
+    - FOCUS:1:0.0
+    - CREATIVITY:1:0.0
+    - KNOWLEDGE:1:0.0
+    - INTELLIGENCE:3:0.0
+    inventory-size: 9
+    inventory:
+    - 2:H4sIAAAAAAAA/+NiYGBm4HZJLEkMSy0qzszPY2AQEeBgYMpMYRDMzcxLTS5KTCuxyk/Mjs/JT2dmYE3OL80rYWBgYGUAALQpeeo6AAAA
+    mourns:
+    - Bob Smith
+    partner: 00000000-0000-0000-0000-00000000000d
+    siblings:
+    - 00000000-0000-0000-0000-00000000000c
+    parents:
+    - Cora Smith
+    - ''
+    mourning: 1
+    leisure: 300
+    just-ate: true
+  00000000-0000-0000-0000-00000000000b:
+    name: Kit Smith
+    number: 2
+    skin: 2
+    location:
+      world: world
+      x: 9002.5
+      y: 4.0
+      z: 9002.5
+    saturation: 20.0
+    health: 20.0
+    child-time: 40
+    diet: []
+    mood-days:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    immunity: 0
+    sick-days: 0
+    skills:
+    - ATHLETICS:1:0.0
+    - DEXTERITY:1:0.0
+    - STRENGTH:1:0.0
+    - AGILITY:1:0.0
+    - STAMINA:1:0.0
+    - MANA:1:0.0
+    - ADAPTABILITY:1:0.0
+    - FOCUS:1:0.0
+    - CREATIVITY:1:0.0
+    - KNOWLEDGE:1:0.0
+    - INTELLIGENCE:1:0.0
+child-pool: 3
+work-orders:
+  '0':
+    hut: 3
+    level: 2
+    claimed-by: 1
+  '1':
+    hut: 4
+    level: 0
+    remove: true
+decorations:
+  '0':
+    structure: decorations/well
+    name: Well
+    origin:
+      world: world
+      x: 9030.0
+      y: 4.0
+      z: 9030.0
+    rotation: COUNTERCLOCKWISE_90
+    mirror: true
+    claimed-by: 1
+plant-fields:
+  '0':
+    block: world;9020;4;8980
+    kind: SUGAR_CANE
+    plots:
+    - world;9021;4;8980
+    built:
+      structure: fields/cane
+      name: Cane field
+      origin:
+        world: world
+        x: 9020.0
+        y: 4.0
+        z: 8980.0
+      rotation: NONE
+      mirror: false
+research: {}
+jobs:
+  '1_0': {}
+  '2_0': {}
+requests: {}
+visitors: {}
+away: 120
+raids:
+  nights-since: 0
+  difficulty: 7
+  extra-nights: 0
+  tonight: false
+mercenaries-hired: 5000
+free-blocks:
+- STONE
+free-positions:
+- world;9005;4;9005
+waypoints:
+- world;9006;4;9006
+leisure-sites:
+- world;9020;4;8980
+claims-added:
+- 42
+claims-removed:
+- 43
+connections: {}

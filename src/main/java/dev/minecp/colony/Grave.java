@@ -41,6 +41,31 @@ public final class Grave implements InventoryHolder {
             block.getWorld().dropItemNaturally(block.getLocation().toCenterLocation(), over);
     }
 
+    /** Its saved fields (Keys). Its block, who lies here, skin and items are read by {@link #read}, to make it. */
+    void keys(Keys io) {
+        if (!io.reading()) {
+            ColonyStore.putLocation(io.section(), "block", block.getLocation());
+            io.string("name", name);
+            io.string("job", job);
+            io.integer("skin", skin);
+        }
+        timer = io.integer("timer", timer);
+        decayed = io.bool("decayed", decayed);
+        citizen = io.string("citizen", citizen, null); // none before v1.3.0
+        if (!io.reading()) io.section().set("items", java.util.Arrays.stream(items.getContents()).filter(java.util.Objects::nonNull).toList());
+    }
+
+    /** A grave as saved, or null if its world isn't loaded. */
+    static Grave read(org.bukkit.configuration.ConfigurationSection gs) {
+        Location at = ColonyStore.getLocation(gs, "block");
+        if (at == null) return null;
+        List<ItemStack> contents = new ArrayList<>();
+        for (Object o : gs.getList("items", List.of())) if (o instanceof ItemStack it) contents.add(it);
+        Grave g = new Grave(at.getBlock(), gs.getString("name"), gs.getString("job"), gs.getInt("skin"), contents);
+        g.keys(Keys.reader(gs));
+        return g;
+    }
+
     @Override
     public @NotNull Inventory getInventory() {
         return items;

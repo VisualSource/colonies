@@ -144,6 +144,9 @@ tasks.register<xyz.jpenilla.runpaper.task.RunServer>("serverTest") {
     timeout = Duration.ofMinutes(30) // if the tests never start (MineCP failed to enable, or paper-plugin.yml's main: changed), the server never stops
     systemProperty("com.mojang.eula.agree", "true")
     systemProperty("minecp.servertest.only", providers.gradleProperty("only").getOrElse("")) // -Ponly=nms runs the tests whose names contain it
+    // -Pregolden: the golden save scenario writes its file instead of checking against it
+    systemProperty("minecp.servertest.regolden",
+        if (providers.gradleProperty("regolden").isPresent) layout.projectDirectory.file("src/serverTest/resources/golden-colony.yml").asFile.absolutePath else "")
     val packs = listOf("original", "medievaloak" /* Colony.DEFAULT_STYLE */)
     packs.forEach { dependsOn(convertTasks.getValue(it)) }
     doFirst {
