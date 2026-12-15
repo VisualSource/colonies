@@ -388,7 +388,7 @@ final class Commands implements io.papermc.paper.command.brigadier.BasicCommand 
                 p.sendMessage("Owner: " + c.ownerName());
                 p.sendMessage("Citizens: " + c.colonists.size() + "/" + c.capacity());
                 p.sendMessage(Component.text("Town hall: x=" + th.getX() + " y=" + th.getY() + " z=" + th.getZ(), NamedTextColor.GREEN));
-                if (!dev.minecp.colony.Raids.enabled || !c.raidable) p.sendMessage("This colony is unable to be raided");
+                if (!Config.current.raids().enabled() || !c.raidable) p.sendMessage("This colony is unable to be raided");
                 String last = c.raids.lastRaid();
                 if (last != null) p.sendMessage("Last raid: " + last);
             }
@@ -519,7 +519,7 @@ final class Commands implements io.papermc.paper.command.brigadier.BasicCommand 
                 int range;
                 try { range = Integer.parseInt(a[1]); } catch (NumberFormatException e) { return false; }
                 if (range < 0 || range > CLAIM_RANGE) return false;
-                if (range > Claims.maxSize) { p.sendMessage(red("That range is larger than a colony may be (" + Claims.maxSize + " chunks).")); return true; }
+                if (range > Config.current.claims().maxSize()) { p.sendMessage(red("That range is larger than a colony may be (" + Config.current.claims().maxSize() + " chunks).")); return true; }
                 if (p.getWorld() != c.world()) { p.sendMessage(red(c.name + " is in another world.")); return true; }
                 boolean add = a[2].equals("true");
                 c.claimByHand(p.getLocation().getBlockX() >> 4, p.getLocation().getBlockZ() >> 4, range, add);

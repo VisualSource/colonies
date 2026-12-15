@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.Config;
 import dev.minecp.build.BuildOrder;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.citizen.Skills;
@@ -71,10 +72,6 @@ import java.util.concurrent.ThreadLocalRandom;
  * and attack citizens and players on the way. Citizens hide at home and guards fight. A boss bar shows how it goes.
  */
 public final class Raids {
-    // Settings (config.yml, read by the plugin): the mod's defaults.
-    public static boolean enabled = true, breakDoors = true, breakBlocks = true, skyRaiders; // skyRaiders: the mod's skyraiders, off by default
-    public static int difficulty = 5, maxRaiders = 80, averageNights = 14, minimumNights = 10;
-
     private static final int ALERT_RANGE = 75;        // the mod's: the 4 nearest guards this near the hut raiders marched on go there
     private static final int MIN_LEVEL = 75;          // MIN_REQUIRED_RAIDLEVEL
     private static final int BIG_HORDE = 20;          // one spawn point per 20 raiders
@@ -385,8 +382,9 @@ public final class Raids {
             return;
         }
         var rnd = ThreadLocalRandom.current();
-        if (nightsSince < minimumNights + extraNights) return;
-        raidTonight = nightsSince > averageNights + 2 || averageNights <= minimumNights || rnd.nextInt(averageNights - minimumNights) == 0;
+        int average = Config.current.raids().averageNights(), minimum = Config.current.raids().minimumNights();
+        if (nightsSince < minimum + extraNights) return;
+        raidTonight = nightsSince > average + 2 || average <= minimum || rnd.nextInt(average - minimum) == 0;
     }
 
     /** More than 15% lost makes the next raids easier and later; under 5% makes them harder (1 to 14). */
@@ -395,14 +393,14 @@ public final class Raids {
         double lostPct = (double) lastLost / Math.max(1, lastMax);
         if (lostPct > 0.15) {
             raidDifficulty -= (int) (lostPct / 0.15);
-            extraNights = Math.max(extraNights, (int) Math.ceil(averageNights * 0.4));
+            extraNights = Math.max(extraNights, (int) Math.ceil(Config.current.raids().averageNights() * 0.4));
         } else if (lostPct < 0.05) raidDifficulty++;
         raidDifficulty = Math.clamp(raidDifficulty, 1, 14);
     }
 
     /** Raids on, not peaceful, and the owner or an officer online (the mod's canRaid). */
     private boolean canRaid() {
-        if (!enabled || !colony.raidable || colony.world().getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (!Config.current.raids().enabled() || !colony.raidable || colony.world().getDifficulty() == Difficulty.PEACEFUL) return false;
         for (Player p : Bukkit.getOnlinePlayers()) {
             Rank r = colony.permissions.rank(p.getUniqueId());
             if (r == Rank.OWNER || r == Rank.OFFICER) return true;
@@ -429,7 +427,7 @@ public final class Raids {
 
     private double modifier() {
         World w = colony.world();
-        return (raidDifficulty / 10.0 + 0.2) * (difficulty / 5.0) * (w.getDifficulty().ordinal() / 2.0);
+        return (raidDifficulty / 10.0 + 0.2) * (Config.current.raids().difficulty() / 5.0) * (w.getDifficulty().ordinal() / 2.0);
     }
 
     // ---- start ----------------------------------------------------------------------------------------------------
@@ -473,10 +471,10 @@ public final class Raids {
         double d = modifier();
         if (amount <= 0) {
             long members = Bukkit.getOnlinePlayers().stream().filter(p -> colony.permissions.isMember(p.getUniqueId())).count();
-            amount = 1 + Math.min(maxRaiders, (int) (level / 60.0 * d * (1 + 0.05 * members) * ThreadLocalRandom.current().nextDouble(0.85, 1.15)));
-            if (amount >= maxRaiders) d *= (double) amount / maxRaiders;
+            amount = 1 + Math.min(Config.current.raids().maxRaiders(), (int) (level / 60.0 * d * (1 + 0.05 * members) * ThreadLocalRandom.current().nextDouble(0.85, 1.15)));
+            if (amount >= Config.current.raids().maxRaiders()) d *= (double) amount / Config.current.raids().maxRaiders();
         }
-        amount = Math.min(amount, maxRaiders + 1); // ours: a typed amount is capped too, the mod's own size can be one over
+        amount = Math.min(amount, Config.current.raids().maxRaiders() + 1); // ours: a typed amount is capped too, the mod's own size can be one over
         Location centre = centre();
         if (centre == null) return "None of the colony's buildings are loaded.";
         int points = Math.max(1, amount / BIG_HORDE);
@@ -543,7 +541,7 @@ public final class Raids {
     private Horde horde(Block at, int amount, Culture forced, Location centre, int level, double d) {
         var rnd = ThreadLocalRandom.current();
         Culture type = forced;
-        if (skyRaiders && at.getType().isAir() && at.getRelative(BlockFace.DOWN).getType().isAir()) type = Culture.PIRATES; // the mod's: pirates come by air
+        if (Config.current.raids().skyRaiders() && at.getType().isAir() && at.getRelative(BlockFace.DOWN).getType().isAir()) type = Culture.PIRATES; // the mod's: pirates come by air
         else if ((type == null || type == Culture.DROWNED) && water(at) && water(at.getRelative(BlockFace.DOWN))
                 && (water(at.getRelative(BlockFace.UP)) || rnd.nextInt(100) <= 20)) {
             type = Culture.DROWNED;
@@ -690,7 +688,7 @@ public final class Raids {
             for (int x = fp[0]; x < fp[1]; x++) for (int z = fp[2]; z < fp[3]; z++) {
                 all++;
                 Block b = surface.getWorld().getBlockAt(x, surface.getY(), z);
-                if (!(b.isLiquid() || Tag.ICE.isTagged(b.getType()) || water(b) || skyRaiders && b.getType().isAir())) continue;
+                if (!(b.isLiquid() || Tag.ICE.isTagged(b.getType()) || water(b) || Config.current.raids().skyRaiders() && b.getType().isAir())) continue;
                 boolean open = true;
                 for (int up = 1; up <= 5 && open; up++) open = !b.getRelative(0, up, 0).getType().isSolid();
                 if (open) ok++;
@@ -698,7 +696,7 @@ public final class Raids {
             if (ok < 0.85 * all) continue;
             boolean deep = true;
             // ours: with sky raiders, open air for the depth too (the mod still asks for liquid, so its air ship never fits)
-            for (int i = 0; i < ship.depth && deep; i++) { Block b = surface.getRelative(0, -i, 0); deep = b.isLiquid() || skyRaiders && b.getType().isAir(); }
+            for (int i = 0; i < ship.depth && deep; i++) { Block b = surface.getRelative(0, -i, 0); deep = b.isLiquid() || Config.current.raids().skyRaiders() && b.getType().isAir(); }
             if (deep) return surface;
         }
         return null;
@@ -794,7 +792,7 @@ public final class Raids {
                 Block floor = w.getHighestBlockAt(x, z, GROUND);
                 if (floor.getType().isAir()) { // no ground: the mod's sky raiders, at the colony's height in 2 blocks of air
                     Block air = w.getBlockAt(x, centre.getBlockY(), z);
-                    if (!skyRaiders || !air.getType().isAir() || !air.getRelative(BlockFace.UP).getType().isAir()) continue;
+                    if (!Config.current.raids().skyRaiders() || !air.getType().isAir() || !air.getRelative(BlockFace.UP).getType().isAir()) continue;
                     found = air;
                     if (++valid >= 3) break;
                     continue;
@@ -864,7 +862,7 @@ public final class Raids {
             if (m instanceof Zombie z) {
                 z.setAdult();
                 z.setShouldBurnInDay(false);
-                z.setCanBreakDoors(breakDoors && at.getWorld().getDifficulty().ordinal() >= Difficulty.NORMAL.ordinal()); // the mod: Normal and up
+                z.setCanBreakDoors(Config.current.raids().breakDoors() && at.getWorld().getDifficulty().ordinal() >= Difficulty.NORMAL.ordinal()); // the mod: Normal and up
             }
             if (m instanceof AbstractSkeleton sk) sk.setShouldBurnInDay(false);
             m.setRemainingAir(m.getMaximumAir());
@@ -1401,7 +1399,7 @@ public final class Raids {
                 }
             }
         }
-        if (last >= 6 && last <= 8 && breakBlocks) {
+        if (last >= 6 && last <= 8 && Config.current.raids().breakBlocks()) {
             st.delay = 200;
             if (breakAhead(feet, ahead) && m.getHealth() >= m.getAttribute(Attribute.MAX_HEALTH).getValue() / 3) m.damage(Math.max(0.5, m.getHealth() / 20));
         }
@@ -1436,7 +1434,7 @@ public final class Raids {
         m.damage(m.getAttribute(Attribute.MAX_HEALTH).getValue() * STUCK_DAMAGE);
         Block feet = m.getLocation().getBlock();
         BlockFace ahead = facing(m.getLocation(), goal);
-        for (int i = 1; i <= BREAK_RANGE && breakBlocks; i++) {
+        for (int i = 1; i <= BREAK_RANGE && Config.current.raids().breakBlocks(); i++) {
             Block b = feet.getRelative(ahead, i);
             if (!b.isEmpty() || !b.getRelative(BlockFace.UP).isEmpty()) { breakAhead(feet.getRelative(ahead, i - 1), ahead); break; }
         }
@@ -1467,7 +1465,7 @@ public final class Raids {
 
     /** The mod's tryPlaceLadderAt: a ladder against the first solid side, where it may go (breaking a block only with raids.break-blocks). */
     private void ladder(Block b) {
-        if (b.getType() == Material.LADDER || !(b.isEmpty() || b.isReplaceable() || breakBlocks && breakable(b))) return;
+        if (b.getType() == Material.LADDER || !(b.isEmpty() || b.isReplaceable() || Config.current.raids().breakBlocks() && breakable(b))) return;
         for (BlockFace f : SIDES) {
             org.bukkit.block.data.type.Ladder l = (org.bukkit.block.data.type.Ladder) Material.LADDER.createBlockData();
             l.setFacing(f.getOppositeFace());
@@ -1497,7 +1495,7 @@ public final class Raids {
         for (int x = -1; x <= 1 && gateBlock == null; x++) for (int y = 0; y <= 1 && gateBlock == null; y++) for (int z = -1; z <= 1 && gateBlock == null; z++)
             if (dev.minecp.Gates.closed(feet.getRelative(x, y, z))) gateBlock = feet.getRelative(x, y, z);
         if (gateBlock == null) { breaking.remove(m); return false; }
-        if (!breakDoors || m.getWorld().getDifficulty().ordinal() < Difficulty.NORMAL.ordinal()) return false;
+        if (!Config.current.raids().breakDoors() || m.getWorld().getDifficulty().ordinal() < Difficulty.NORMAL.ordinal()) return false;
         m.getPathfinder().stopPathfinding();
         m.lookAt(gateBlock.getLocation().toCenterLocation());
         double hardness = 1 + dev.minecp.Gates.hardness(dev.minecp.Gates.gate(gateBlock));
@@ -1770,7 +1768,7 @@ public final class Raids {
         lastMax = colony.capacity();
         adaptPending = true;
         if (end == End.DEFEAT) {
-            extraNights = averageNights * 2;
+            extraNights = Config.current.raids().averageNights() * 2;
             colony.tell("Defeat! The raiders did what they came for, and will be back another day.");
             return;
         }

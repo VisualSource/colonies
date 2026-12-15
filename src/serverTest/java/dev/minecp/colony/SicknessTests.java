@@ -38,12 +38,12 @@ public final class SicknessTests {
 
     /** A sick citizen passes it on to one it bumps into, once the colony has more than its starting citizens. */
     public static void spread(Ctx t) {
-        int starting = Colony.startingCitizens;
+        dev.minecp.Config before = dev.minecp.Config.current;
         try {
             Colony c = t.found(UUID.randomUUID());
             t.await("two citizens to be out", 3 * MINUTE, () -> c.colonists.stream().filter(x -> x.living() != null).count() >= 2);
             Colonist[] two = t.sync(() -> {
-                Colony.startingCitizens = 1; // two citizens are more than the starting ones
+                dev.minecp.Config.current = dev.minecp.Config.with("citizens:\n  initial-amount: 1"); // two citizens are more than the starting ones
                 var out = c.colonists.stream().filter(x -> x.living() != null).limit(2).toArray(Colonist[]::new);
                 for (Colonist x : out) {
                     x.talkTicks = 10 * MINUTE; // both stand still
@@ -60,7 +60,7 @@ public final class SicknessTests {
             });
             t.sync(() -> equal(two[0].disease, two[1].disease, "the same disease"));
         } finally {
-            Colony.startingCitizens = starting;
+            dev.minecp.Config.current = before;
         }
     }
 }

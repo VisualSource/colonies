@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.Config;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.citizen.Disease;
 import dev.minecp.citizen.Food;
@@ -33,7 +34,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Sickness {
     static final int CHECK_TICKS = 60;              // the mod ticks citizen data every 3 s
-    public static int diseaseModifier = 5;          // the mod's (config): the odds are 1 in this x DISEASE_FACTOR
     private static final int DISEASE_FACTOR = 100000 / 3;
     private static final int IMMUNITY = 20 * 60 * 90, VACCINE = 10; // IMMUNITY_TIME after a cure in a hospital bed, x10 with Vaccines
     private static final int COLLISION_COOLDOWN = 20 * 30; // after masks stopped it catching a disease (x2 with Vaccines)
@@ -61,7 +61,7 @@ public final class Sickness {
 
     private boolean canFallSick(Colonist c) {
         Job job = colony.jobOf(c);
-        return c.disease == null && c.immunity <= 0 && colony.colonists.size() > Colony.startingCitizens && (job == null || job.diseaseModifier() > 0);
+        return c.disease == null && c.immunity <= 0 && colony.colonists.size() > Config.current.citizens().initialAmount() && (job == null || job.diseaseModifier() > 0);
     }
 
     /** Its odds against others' 1: its job's, halved by a varied diet, up to 1.25x for a dull one (the mod's food handler). */
@@ -93,7 +93,7 @@ public final class Sickness {
         });
         var rnd = ThreadLocalRandom.current();
         for (Colonist c : colony.colonists)
-            if (c.living() != null && canFallSick(c) && rnd.nextInt(diseaseModifier * DISEASE_FACTOR) < modifier(c) * 10) fallSick(c, Disease.random());
+            if (c.living() != null && canFallSick(c) && rnd.nextInt(Config.current.citizens().diseaseModifier() * DISEASE_FACTOR) < modifier(c) * 10) fallSick(c, Disease.random());
         // ours: bumps are checked every 3 s, each with the chance of the 60 ticks of bumping the mod would roll
         double perCheck = 1 - Math.pow(1 - CATCH_CHANCE, CHECK_TICKS);
         for (Colonist sick : List.copyOf(colony.colonists)) {

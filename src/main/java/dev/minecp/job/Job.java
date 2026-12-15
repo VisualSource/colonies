@@ -1,5 +1,6 @@
 package dev.minecp.job;
 
+import dev.minecp.Config;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.citizen.Skills.Skill;
 import dev.minecp.colony.Colony;
@@ -66,7 +67,7 @@ public abstract class Job {
      */
     int breakTicks(Block b, Tool kind, int level) {
         if (b.isLiquid()) return 0; // flowed over, not mined: vanilla's hardness 100 would stall a build for minutes
-        if (dev.minecp.colony.Attackers.pvp) return BLOCK_MINING_DELAY / 2;
+        if (Config.current.pvp()) return BLOCK_MINING_DELAY / 2;
         int slot = kind == null ? -1 : toolSlot(kind, b);
         ItemStack tool = slot < 0 ? null : bag().getItem(slot);
         double ticks = BLOCK_MINING_DELAY * Math.pow(LEVEL_MODIFIER, level / 2.0) * Math.max(0, b.getType().getHardness()) / Tool.speed(tool, b.getType());

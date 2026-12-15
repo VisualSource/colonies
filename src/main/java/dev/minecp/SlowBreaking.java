@@ -1,6 +1,5 @@
 package dev.minecp;
 
-import dev.minecp.colony.Attackers;
 import dev.minecp.colony.Colony;
 import dev.minecp.colony.Hut;
 
@@ -126,7 +125,7 @@ final class SlowBreaking implements Listener {
     }
 
     private Hut slow(Block b) {
-        Colony c = Attackers.pvp ? plugin.colonyAt(b) : null;
+        Colony c = Config.current.pvp() ? plugin.colonyAt(b) : null;
         Hut hut = c == null ? null : c.hutAt(b);
         return hut == null || hut.type == Hut.Type.FIELD ? null : hut;
     }

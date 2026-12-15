@@ -1,5 +1,6 @@
 package dev.minecp.citizen;
 
+import dev.minecp.Config;
 import com.destroystokyo.paper.entity.ai.Goal;
 import com.destroystokyo.paper.entity.ai.GoalKey;
 import com.destroystokyo.paper.entity.ai.GoalType;
@@ -28,8 +29,6 @@ public final class HuntCitizens implements Goal<Mob> {
     private final Mob mob;
     private LivingEntity target;
 
-    public static boolean enabled = true; // the mod's mobAttackCitizens (config)
-
     private HuntCitizens(Mob mob) {
         this.mob = mob;
     }
@@ -39,7 +38,7 @@ public final class HuntCitizens implements Goal<Mob> {
      * their own targets.
      */
     public static void add(Entity e) {
-        if (!enabled || !(e instanceof Mob m) || !(e instanceof Enemy) || e instanceof Enderman
+        if (!Config.current.gameplay().mobsAttackCitizens() || !(e instanceof Mob m) || !(e instanceof Enemy) || e instanceof Enderman
                 || e.getScoreboardTags().contains(dev.minecp.colony.Raids.TAG) || dev.minecp.colony.Mercenaries.is(e)) return;
         if (Bukkit.getMobGoals().hasGoal(m, KEY)) return;
         Bukkit.getMobGoals().addGoal(m, PRIORITY, new HuntCitizens(m));

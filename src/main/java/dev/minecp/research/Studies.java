@@ -1,5 +1,6 @@
 package dev.minecp.research;
 
+import dev.minecp.Config;
 import dev.minecp.colony.Colony;
 import dev.minecp.colony.Hut;
 import dev.minecp.logistics.Warehouse;
@@ -36,16 +37,11 @@ public final class Studies {
     /** Names of the mod's huts that Colonies doesn't have yet, for requirements and unlocks. */
     /** Colonies' own items that research costs ask for; set by the plugin (Items isn't static). */
     public static Predicate<ItemStack> clipboard = i -> false;
-    /** What undoing a finished research costs (config): the mod's 1 ancient tome (null here), or a vanilla item. */
-    public static Material resetItem = null;
-    public static int resetCount = 1;
-    /** "1 × ancient tome". */
+    /** What undoing a finished research costs (config): "1 × ancient tome", the mod's, or a vanilla item. */
     public static String resetCost() {
-        return resetCount + " × " + (resetItem == null ? "ancient tome" : resetItem.name().toLowerCase().replace('_', ' '));
+        var cfg = Config.current.research();
+        return cfg.resetCount() + " × " + (cfg.resetItem() == null ? "ancient tome" : cfg.resetItem().name().toLowerCase().replace('_', ' '));
     }
-
-    /** Creative players' researches finish at once (the mod's researchCreativeCompletion). */
-    public static boolean creativeCompletion = true;
 
     private final Colony colony;
     private final Map<String, Entry> started = new LinkedHashMap<>(); // in the order started: the oldest moves on first
@@ -324,7 +320,7 @@ public final class Studies {
         boolean creative = p.getGameMode() == GameMode.CREATIVE; // the mod: no costs or checks, done at once
         Entry under = started.get(r.id());
         if (under != null) {
-            if (!creative || !creativeCompletion || under.done) return r.name() + " is already started.";
+            if (!creative || !Config.current.research().creativeCompletion() || under.done) return r.name() + " is already started.";
             finish(r, under); // the mod: a creative player finishes one under way
             return null;
         }
@@ -340,7 +336,7 @@ public final class Studies {
         Entry e = new Entry();
         started.put(r.id(), e);
         effects = null;
-        if (creative && creativeCompletion) finish(r, e);
+        if (creative && Config.current.research().creativeCompletion()) finish(r, e);
         else Colony.log.info(colony.where() + ": " + p.getName() + " started research " + r.id() + ".");
         return null;
     }
@@ -354,10 +350,11 @@ public final class Studies {
             for (Research ch : ResearchTree.children(r.id()))
                 if (started.containsKey(ch.id())) return "Undo what came after " + r.name() + " first.";
             if (p.getGameMode() != GameMode.CREATIVE) {
-                Predicate<ItemStack> m = resetItem == null ? dev.minecp.job.Enchanter::isAncientTome : i -> i.getType() == resetItem && plain(i);
-                if (count(p.getInventory(), m) < resetCount)
+                var cfg = Config.current.research();
+                Predicate<ItemStack> m = cfg.resetItem() == null ? dev.minecp.job.Enchanter::isAncientTome : i -> i.getType() == cfg.resetItem() && plain(i);
+                if (count(p.getInventory(), m) < cfg.resetCount())
                     return "Undoing a research costs " + resetCost() + ".";
-                take(p.getInventory(), m, resetCount);
+                take(p.getInventory(), m, cfg.resetCount());
             }
         }
         started.remove(r.id());

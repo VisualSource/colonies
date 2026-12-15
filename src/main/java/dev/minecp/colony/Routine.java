@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.Config;
 import dev.minecp.citizen.Chat;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.citizen.Food;
@@ -149,7 +150,7 @@ final class Routine {
                 if (job != null) drop *= job.hungerFactor();
                 drop += Math.min(drop / 2, c.takeEffort()); // its work since the last drop, at most half again (the mod's)
                 if (c.child) drop /= 2;                     // the mod's children eat half as much
-                drop *= Colony.foodModifier;
+                drop *= Config.current.gameplay().foodModifier();
                 c.saturation = Math.max(0, c.saturation - drop);
                 if (drop > 0) c.justAte = false; // the mod's decreaseSaturation
             }

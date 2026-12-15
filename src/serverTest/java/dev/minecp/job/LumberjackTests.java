@@ -13,7 +13,7 @@ public final class LumberjackTests {
 
     /** gameplay.max-tree-size: more connected logs than it is a build, not a tree (the mod's maxTreeSize). */
     public static void treeSize(Ctx t) {
-        int max = Lumberjack.maxTreeLogs;
+        dev.minecp.Config before = dev.minecp.Config.current;
         try {
             t.sync(() -> {
                 Block base = t.at(5, 0, 5);
@@ -25,11 +25,11 @@ public final class LumberjackTests {
                 }
                 var tree = Lumberjack.tree(base, null);
                 check(tree != null && tree.size() == 6, "6 logs under natural leaves make a tree: " + tree);
-                Lumberjack.maxTreeLogs = 5;
+                dev.minecp.Config.current = dev.minecp.Config.with("gameplay:\n  max-tree-size: 5");
                 check(Lumberjack.tree(base, null) == null, "not with a limit of 5");
             });
         } finally {
-            Lumberjack.maxTreeLogs = max;
+            dev.minecp.Config.current = before;
         }
     }
 

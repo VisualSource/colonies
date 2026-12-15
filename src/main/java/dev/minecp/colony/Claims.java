@@ -1,20 +1,16 @@
 package dev.minecp.colony;
 
+import dev.minecp.Config;
 import java.util.HashSet;
 import java.util.Set;
 
 /**
  * The chunks a colony claims (the mod's {@code ChunkDataHelper}): a square around the town hall's chunk from the
  * start, plus a square around each hut's chunk by its level and every chunk its building covers, none farther from
- * the town hall's chunk than {@link #maxSize}. Worked out from the huts; only the claim command's chunks (claimed
+ * the town hall's chunk than claims.max-size chunks (config.yml). Worked out from the huts; only the claim command's chunks (claimed
  * anywhere in its world, or first chunks let go) are saved.
  */
 public final class Claims {
-    // The mod's server config defaults; MineCP sets them from config.yml.
-    public static int initialSize = 4;  // initialColonySize: radius in chunks claimed when the colony is founded
-    public static int minDistance = 8;  // minColonyDistance: in chunks, from another colony's town hall
-    public static int maxSize = 20;     // maxColonySize: no claim farther from the town hall's chunk, in chunks
-
     private Claims() {}
 
     public static long key(int chunkX, int chunkZ) {
@@ -42,7 +38,7 @@ public final class Claims {
     static Set<Long> core(Colony c) {
         Set<Long> out = new HashSet<>();
         int cx = c.center.getX() >> 4, cz = c.center.getZ() >> 4;
-        square(out, cx, cz, initialSize, cx, cz);
+        square(out, cx, cz, Config.current.claims().initialSize(), cx, cz);
         out.removeAll(c.claimsRemoved);
         return out;
     }
@@ -92,6 +88,6 @@ public final class Claims {
     }
 
     private static boolean near(int x, int z, int cx, int cz) {
-        return (long) (x - cx) * (x - cx) + (long) (z - cz) * (z - cz) <= (long) maxSize * maxSize;
+        return (long) (x - cx) * (x - cx) + (long) (z - cz) * (z - cz) <= (long) Config.current.claims().maxSize() * Config.current.claims().maxSize();
     }
 }

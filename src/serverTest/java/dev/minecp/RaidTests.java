@@ -48,7 +48,7 @@ final class RaidTests {
     /** Sky raiders (raids.sky-raiders): over the void, a pirate ship comes hanging in the air. */
     static void sky(Ctx t) {
         Colony c = t.found(UUID.randomUUID());
-        boolean before = Raids.skyRaiders;
+        Config before = Config.current;
         try {
             String why = t.sync(() -> {
                 c.townHall().level = 1; // raids come from built huts
@@ -59,9 +59,9 @@ final class RaidTests {
                     if (dx * dx + dz * dz <= 12 * 12) continue; // an island with the town hall on it
                     for (int dy = -4; dy < 0; dy++) { Block b = t.at(dx, dy, dz); if (!b.isEmpty()) b.setType(Material.AIR, false); }
                 }
-                Raids.skyRaiders = false;
+                Config.current = Config.with("raids:\n  sky-raiders: false");
                 check(c.raids.start(5, null) != null, "without sky raiders, no raid over the void: " + c.raids.lastRaid() + " origin " + t.origin);
-                Raids.skyRaiders = true;
+                Config.current = Config.with("raids:\n  sky-raiders: true");
                 return c.raids.start(5, null);
             });
             check(why == null, "a sky raid started: " + why);
@@ -77,7 +77,7 @@ final class RaidTests {
                 return null;
             });
         } finally {
-            Raids.skyRaiders = before;
+            Config.current = before;
         }
     }
 

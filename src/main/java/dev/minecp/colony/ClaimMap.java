@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.Config;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -69,27 +70,24 @@ public final class ClaimMap {
         return true;
     }
 
-    // The mod's minDistanceFromWorldSpawn and maxDistanceFromWorldSpawn defaults, across (x and z).
-    public static int minFromSpawn = 0, maxFromSpawn = 30_000;
-    public static boolean otherDimensions = true; // the mod's allowOtherDimColonies (config)
-
     /**
      * Why a new colony can't be founded at {@code at} (the mod's rules): too near or far from the world's spawn, too
      * near another colony's center, or its first chunks are claimed.
      */
     public String foundingProblem(Block at, Collection<Colony> colonies) {
-        if (!otherDimensions && at.getWorld().getEnvironment() != org.bukkit.World.Environment.NORMAL) return "Colonies can only be founded in the overworld.";
+        var cfg = Config.current.colonies();
+        if (!cfg.otherDimensions() && at.getWorld().getEnvironment() != org.bukkit.World.Environment.NORMAL) return "Colonies can only be founded in the overworld.";
         var spawn = at.getWorld().getSpawnLocation();
         double fromSpawn = Math.hypot(at.getX() - spawn.getBlockX(), at.getZ() - spawn.getBlockZ());
-        if (fromSpawn < minFromSpawn) return "Too close to the world's spawn: go " + (int) Math.ceil(minFromSpawn - fromSpawn) + " blocks farther.";
-        if (fromSpawn > maxFromSpawn) return "Too far from the world's spawn: come " + (int) Math.ceil(fromSpawn - maxFromSpawn) + " blocks closer.";
-        int range = Math.max(Claims.minDistance, Claims.initialSize) * 16; // the mod's isFarEnoughFromColonies
+        if (fromSpawn < cfg.minFromSpawn()) return "Too close to the world's spawn: go " + (int) Math.ceil(cfg.minFromSpawn() - fromSpawn) + " blocks farther.";
+        if (fromSpawn > cfg.maxFromSpawn()) return "Too far from the world's spawn: come " + (int) Math.ceil(fromSpawn - cfg.maxFromSpawn()) + " blocks closer.";
+        int range = Math.max(Config.current.claims().minDistance(), Config.current.claims().initialSize()) * 16; // the mod's isFarEnoughFromColonies
         for (Colony c : colonies) {
             Block centre = c.center;
             if (centre.getWorld().equals(at.getWorld()) && centre.getLocation().distance(at.getLocation()) < range)
                 return "Too close to " + c.name + ": colonies must be at least " + range + " blocks apart (" + Math.max(100, range - (int) centre.getLocation().distance(at.getLocation())) + " more to go).";
         }
-        int cx = at.getX() >> 4, cz = at.getZ() >> 4, r = Claims.initialSize;
+        int cx = at.getX() >> 4, cz = at.getZ() >> 4, r = Config.current.claims().initialSize();
         for (int x = cx - r; x <= cx + r; x++) for (int z = cz - r; z <= cz + r; z++) {
             Colony c = colonyAt(at.getWorld(), x, z);
             if (c != null) return "A colony here would claim land " + c.name + " already claims.";

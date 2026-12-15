@@ -1,5 +1,6 @@
 package dev.minecp.job;
 
+import dev.minecp.Config;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.colony.Settings;
 import dev.minecp.colony.Colony;
@@ -34,7 +35,6 @@ import java.util.Set;
 public final class Lumberjack extends Crafter {
     // Ours, not the mod's (its tree detection works differently):
     private static final int MIN_LEAVES = 4;
-    public static int maxTreeLogs = 400; // the mod's maxTreeSize (config): more connected logs than this is a build, not a tree
     private static final int MAX_LEAVES = 600;
     private static final int LEAF_REACH = 4;      // how far past the trunk a leaf still counts as this tree's
     private static final int LEAVES_PER_SWING = 4;
@@ -648,7 +648,7 @@ public final class Lumberjack extends Crafter {
             Block b = todo.poll();
             if (seen.contains(b) || colony != null && colony.inBuilding(b.getLocation())) continue;
             seen.add(b);
-            if (seen.size() > maxTreeLogs) return null;
+            if (seen.size() > Config.current.gameplay().maxTreeSize()) return null;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 Block n = b.getRelative(dx, dy, dz);
                 if (isWood(n.getType())) { if (!seen.contains(n)) todo.add(n); }

@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.Config;
 import dev.minecp.citizen.Chat;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.job.Cook;
@@ -95,7 +96,7 @@ final class CitizenAI {
     void tick(int colonyTick, long time) {
         tick = colonyTick;
         this.time = time;
-        raining = !Colony.alwaysWorkInRain && colony.world().hasStorm() && colony.research.effect(Effects.WORK_IN_RAIN) == 0; // research: everyone works in it
+        raining = !Config.current.gameplay().alwaysWorkInRain() && colony.world().hasStorm() && colony.research.effect(Effects.WORK_IN_RAIN) == 0; // research: everyone works in it
         walking = 1 + colony.research.effect(Effects.WALKING);
         boolean vines = colony.research.effect(Effects.VINES) > 0, rails = colony.research.effect(Effects.RAILS) > 0;
         int air = colony.research.effect(Effects.MORE_AIR) > 0 ? 600 : 300; // the mod's Fresh Air

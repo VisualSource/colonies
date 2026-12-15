@@ -23,8 +23,6 @@ import java.util.Set;
 final class ChunkLoading {
     static final int PERIOD = 500; // the mod's MAX_TICKRATE: how often it checks
 
-    boolean enabled = true;
-    int minutes = 20, strictness = 3;
     private final MineCP plugin;
     private final Map<Colony, Integer> timers = new HashMap<>();
     private final Map<Colony, Set<Long>> ticketed = new HashMap<>();
@@ -34,7 +32,7 @@ final class ChunkLoading {
     }
 
     void tick() {
-        if (!enabled) return;
+        if (!Config.current.chunkLoading().enabled()) return;
         for (Colony c : plugin.allColonies()) {
             boolean here = false, online = false;
             for (Player p : Bukkit.getOnlinePlayers()) {
@@ -43,7 +41,7 @@ final class ChunkLoading {
                 online = true;
                 here |= plugin.claims.colonyAt(p.getLocation()) == c;
             }
-            int left = here ? minutes * 20 * 60 : timers.getOrDefault(c, 0) - (online ? PERIOD : 3 * PERIOD);
+            int left = here ? Config.current.chunkLoading().minutes() * 20 * 60 : timers.getOrDefault(c, 0) - (online ? PERIOD : 3 * PERIOD);
             if (left > 0) {
                 timers.put(c, left);
                 keep(c);
@@ -62,13 +60,13 @@ final class ChunkLoading {
         }
     }
 
-    /** Its claimed chunks that are loaded and that at least {@link #strictness} of its huts claim stay loaded (the mod's keepChunkColonyLoaded). */
+    /** Its claimed chunks that are loaded and that at least chunk-loading.strictness of its huts claim stay loaded (the mod's keepChunkColonyLoaded). */
     private void keep(Colony c) {
         World w = c.world();
         Set<Long> held = ticketed.computeIfAbsent(c, k -> new HashSet<>());
         for (long k : c.claims()) {
             int x = Claims.x(k), z = Claims.z(k);
-            if (held.contains(k) || !w.isChunkLoaded(x, z) || Claims.claimers(c, k).size() < strictness) continue;
+            if (held.contains(k) || !w.isChunkLoaded(x, z) || Claims.claimers(c, k).size() < Config.current.chunkLoading().strictness()) continue;
             w.addPluginChunkTicket(x, z, plugin);
             held.add(k);
         }

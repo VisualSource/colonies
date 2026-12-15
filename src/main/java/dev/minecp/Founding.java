@@ -1,6 +1,5 @@
 package dev.minecp;
 
-import dev.minecp.colony.Claims;
 import dev.minecp.colony.Colony;
 import dev.minecp.colony.Hut;
 import dev.minecp.menu.Dialogs;
@@ -35,7 +34,6 @@ import java.util.List;
 final class Founding implements Listener {
     /** On a Town Hall bell not founded yet: "style;rotation;mirror;blueprint;level" from its placing (empty: none). */
     private static final NamespacedKey PENDING = new NamespacedKey(MineCP.NAMESPACE, "town_hall");
-    static boolean infiniteColonies; // the mod's allowInfiniteColonies (config): without it, only deleting makes way for a new colony
     static final int RANGE = 15;           // the mod's DEFAULT_RANGE: the player must be this close to found it
     static final int NAME_LENGTH = 32;     // the covenant's name field (the mod's maxlength)
     static final int CLOSE = 1000;         // the mod's: the covenant names a neighbouring colony closer than this, in blocks
@@ -110,7 +108,7 @@ final class Founding implements Listener {
         double best = Double.MAX_VALUE;
         for (Colony c : plugin.allColonies())
             if (c.world() == at.getWorld() && c.center.getLocation().distance(at.getLocation()) < best) { best = c.center.getLocation().distance(at.getLocation()); next = c; }
-        int away = next == null ? Integer.MAX_VALUE : (int) best - (Claims.initialSize << 4); // the mod's: from the edge of its first claims
+        int away = next == null ? Integer.MAX_VALUE : (int) best - (Config.current.claims().initialSize() << 4); // the mod's: from the edge of its first claims
         List<io.papermc.paper.registry.data.dialog.body.DialogBody> body = List.of(
                 Dialogs.text(Component.text("In the year " + year + ", we lay the first stone of a new settlement, to be known as:")),
                 Dialogs.text(Component.text("We will look after this land and everyone who lives on it.")),
@@ -160,12 +158,12 @@ final class Founding implements Listener {
         Block c = own.center;
         List<ActionButton> buttons = new java.util.ArrayList<>();
         buttons.add(Dialogs.button(plugin, "Delete " + own.name, 150, p, () -> stillThere(p, at) && plugin.colonyOf(p) == own, (player, view) -> confirm(player, at, own, true)));
-        if (infiniteColonies) buttons.add(Dialogs.button(plugin, "Abandon " + own.name, 150, p, () -> stillThere(p, at) && plugin.colonyOf(p) == own, (player, view) -> confirm(player, at, own, false)));
+        if (Config.current.colonies().infinite()) buttons.add(Dialogs.button(plugin, "Abandon " + own.name, 150, p, () -> stillThere(p, at) && plugin.colonyOf(p) == own, (player, view) -> confirm(player, at, own, false)));
         buttons.add(pickUpButton(p, at));
         var lines = new java.util.ArrayList<>(List.of(Dialogs.text(Component.text("You lead " + own.name + " at " + c.getX() + " " + c.getY() + " " + c.getZ()
-                + (infiniteColonies ? ". To found another here, either:" : ". To found another here:"))),
+                + (Config.current.colonies().infinite() ? ". To found another here, either:" : ". To found another here:"))),
                 Dialogs.text(Component.text("Delete it: its citizens and hut blocks are gone for good, and its buildings stand empty."))));
-        if (infiniteColonies) lines.add(Dialogs.text(Component.text("Abandon it: it goes on without an owner, and you stay on as one of its officers.")));
+        if (Config.current.colonies().infinite()) lines.add(Dialogs.text(Component.text("Abandon it: it goes on without an owner, and you stay on as one of its officers.")));
         Dialogs.show(p, "You already lead a colony", lines, List.of(), buttons, 1);
     }
 

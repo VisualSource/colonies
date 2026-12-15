@@ -110,6 +110,8 @@ Add a static method taking a `Ctx` (in `ColonyTests`, or a new class in the pack
   - `player(name)` makes a fake player.
 - **Cleanup:** colonies founded through `Ctx` are deleted afterwards.
 
+To try a config.yml setting, set `Config.current = Config.with("raids:\n  sky-raiders: true")` (the shipped config with that on top, clamped as on a server) and put the old `Config.current` back in `finally` (see `RaidTests.sky`).
+
 `ColonyTests.supply(colony, hut)` puts what a hut's workers are waiting for into its chest, as a player would.
 
 ### The fake player

@@ -1,5 +1,6 @@
 package dev.minecp.job;
 
+import dev.minecp.Config;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.citizen.Skills.Skill;
 import dev.minecp.colony.Colony;
@@ -60,7 +61,6 @@ public final class Guard extends Job {
     private static final int HORSE_SEARCH = 50, HORSE_SEARCH_HEIGHT = 20; // HORSE_SEARCH_RADIUS, and 20 up and down
     private static final double MOUNT_REACH = 2;
     private static final int STABLE_REST_DISPERSION = 10, STABLE_REST_WANDER = 5, NO_HORSE_WANDER = 15;
-    public static double healthMultiplier = 1, damageMultiplier = 1; // the mod's guardHealthMult and guardDamageMultiplier (config)
     private static final double BASE_DAMAGE = 3;       // BASE_PHYSICAL_DAMAGE, on top of the sword's
     private static final int VISION_BASE = 15, VISION_PER_LEVEL = 3; // BASE_VISION_RANGE + VISION_RANGE_PER_LEVEL x level
     private static final int Y_VISION = 3;
@@ -286,7 +286,7 @@ public final class Guard extends Job {
     public double maxHealth() {
         double tower = hut.level < 1 ? 0 : HP_PER_LEVEL * towerLevel() + (hut.type == Hut.Type.GUARD_TOWER ? HP_TOWER : 0);
         double skill = switch (type()) { case KNIGHT, HUSCARL, CAVALRY -> level(STAMINA); case DRUID -> level(MANA) / 2.0; default -> 0; };
-        return (Colonist.MAX_HEALTH + type().health + skill + tower) * healthMultiplier; // the mod's MULTIPLY_TOTAL
+        return (Colonist.MAX_HEALTH + type().health + skill + tower) * Config.current.gameplay().guardHealthMultiplier(); // the mod's MULTIPLY_TOTAL
     }
 
     /**
@@ -879,7 +879,7 @@ public final class Guard extends Job {
 
     /** Hurts {@code l} with the blow at {@code at}: in PvP mode one at a player skips armor, for all it hits (the mod's guardpvp damage). */
     private static void strike(LivingEntity l, double hit, LivingEntity at, Colonist w) {
-        if (at instanceof org.bukkit.entity.Player && dev.minecp.colony.Attackers.pvp) pierce(l, hit, w.living());
+        if (at instanceof org.bukkit.entity.Player && Config.current.pvp()) pierce(l, hit, w.living());
         else l.damage(hit, w.living());
     }
 
@@ -893,7 +893,7 @@ public final class Guard extends Job {
         double d = BASE_DAMAGE + (held == null ? 0 : stat(held, Attribute.ATTACK_DAMAGE)) + colony.research.effect(Effects.MELEE_DAMAGE);
         if (held != null && target != null) // the mod's: the weapon's enchantment damage against this mob (Sharpness, Smite...) / 2.5
             d += dev.minecp.citizen.Nms.enchantDamage(held, w.living(), target) / 2.5;
-        return (w.health <= colony.health.max(w) * LOW_HEALTH ? d * 2 : d) * damageMultiplier;
+        return (w.health <= colony.health.max(w) * LOW_HEALTH ? d * 2 : d) * Config.current.gameplay().guardDamageMultiplier();
     }
 
     /**
@@ -1080,7 +1080,7 @@ public final class Guard extends Job {
         if (spent) d += ARROW_DAMAGE;
         if (w.health <= colony.health.max(w) * LOW_HEALTH) d *= 2;
         if (ThreadLocalRandom.current().nextDouble() > 1 / (1 + colony.research.effect(Effects.GUARD_CRIT))) d *= CRIT;
-        return (RANGED_BASE_DAMAGE + d) * damageMultiplier;
+        return (RANGED_BASE_DAMAGE + d) * Config.current.gameplay().guardDamageMultiplier();
     }
 
     /** How far a ranger shoots: 10 blocks, one a tower level and its adaptability / 50 x 15, at most 24; 10 more on guard (the mod's getAttackDistance). */

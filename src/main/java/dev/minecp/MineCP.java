@@ -9,7 +9,6 @@ import dev.minecp.build.Border;
 import dev.minecp.colony.Action;
 import dev.minecp.colony.Attackers;
 import dev.minecp.colony.ClaimMap;
-import dev.minecp.colony.Claims;
 import dev.minecp.colony.Colony;
 import dev.minecp.colony.Grave;
 import dev.minecp.colony.Hut;
@@ -77,74 +76,24 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
     private final ChunkLoading chunkLoading = new ChunkLoading(this);
 
     /** The config's names and skins, added to the built-in ones. */
-    private void citizenLooks(org.bukkit.configuration.file.FileConfiguration cfg) {
-        for (var list : java.util.Map.of("female", Colony.FEMALE, "male", Colony.MALE, "last", Colony.LAST).entrySet())
-            for (String n : cfg.getStringList("citizens.names." + list.getKey()))
-                if (!n.isBlank() && !list.getValue().contains(n.strip())) list.getValue().add(n.strip());
-        for (var m : cfg.getMapList("citizens.skins")) {
-            String texture = String.valueOf(m.get("texture")).strip(), arms = String.valueOf(m.get("arms")), sex = String.valueOf(m.get("sex"));
-            texture = texture.substring(texture.lastIndexOf('/') + 1).toLowerCase(); // the whole link works too
-            if (!texture.matches("[0-9a-f]{32,64}") || !arms.matches("slim|wide") || !sex.matches("female|male")) {
-                getLogger().warning("citizens.skins: skipping " + m + " (needs texture: <hash>, arms: slim or wide, sex: female or male).");
-                continue;
-            }
-            dev.minecp.citizen.Colonist.EXTRA_SKINS.add(new dev.minecp.citizen.Colonist.Skin(texture, arms.equals("slim"), sex.equals("female")));
-        }
+    private static void citizenLooks(Config.Citizens cfg) {
+        addNames(Colony.FEMALE, cfg.femaleNames());
+        addNames(Colony.MALE, cfg.maleNames());
+        addNames(Colony.LAST, cfg.lastNames());
+        dev.minecp.citizen.Colonist.EXTRA_SKINS.addAll(cfg.skins());
+    }
+
+    private static void addNames(List<String> to, List<String> names) {
+        for (String n : names) if (!to.contains(n)) to.add(n);
     }
 
     @Override
     public void onEnable() {
         Colony.log = getLogger();
         saveDefaultConfig();
-        var cfg = getConfig();
-        Claims.initialSize = cfg.getInt("claims.initial-size", Claims.initialSize);
-        Claims.minDistance = cfg.getInt("claims.min-distance", Claims.minDistance);
-        Claims.maxSize = cfg.getInt("claims.max-size", Claims.maxSize);
-        protection.enabled = cfg.getBoolean("protection.enabled", true);
-        chunkLoading.enabled = cfg.getBoolean("chunk-loading.enabled", true);
-        chunkLoading.minutes = Math.clamp(cfg.getInt("chunk-loading.minutes", 20), 1, 1440);
-        chunkLoading.strictness = Math.clamp(cfg.getInt("chunk-loading.strictness", 3), 1, 15);
-        dev.minecp.colony.Attackers.pvp = cfg.getBoolean("pvp.enabled", false);
-        dev.minecp.job.Miner.luckyChance = Math.clamp(cfg.getInt("miner.lucky-ore-chance", 1), 0, 100);
+        Config.current = Config.read(getConfig(), getLogger()::warning);
+        citizenLooks(Config.current.citizens());
         dev.minecp.colony.Attackers.colonyOf = this::colonyOfCitizen;
-        dev.minecp.colony.Raids.enabled = cfg.getBoolean("raids.enabled", true);
-        dev.minecp.colony.Raids.breakDoors = cfg.getBoolean("raids.break-doors", true);
-        dev.minecp.colony.Raids.breakBlocks = cfg.getBoolean("raids.break-blocks", true);
-        dev.minecp.colony.Raids.skyRaiders = cfg.getBoolean("raids.sky-raiders", false);
-        dev.minecp.colony.Raids.difficulty = Math.clamp(cfg.getInt("raids.difficulty", 5), 0, 10);
-        dev.minecp.colony.Raids.maxRaiders = Math.clamp(cfg.getInt("raids.max-raiders", 80), 6, 400);
-        dev.minecp.colony.Raids.averageNights = Math.clamp(cfg.getInt("raids.average-nights", 14), 1, 50);
-        dev.minecp.colony.Raids.minimumNights = Math.clamp(cfg.getInt("raids.minimum-nights", 10), 1, 30);
-        try {
-            protection.explosions = Protection.Explosions.valueOf(cfg.getString("protection.explosions", "everything").toUpperCase());
-        } catch (IllegalArgumentException e) {
-            getLogger().warning("protection.explosions must be everything, entities, players or nothing; using everything.");
-        }
-        citizenLooks(cfg);
-        // MineColonies' server config, its defaults and ranges.
-        dev.minecp.job.Lumberjack.maxTreeLogs = Math.clamp(cfg.getInt("gameplay.max-tree-size", 400), 1, 1000);
-        dev.minecp.colony.Colony.foodModifier = Math.clamp(cfg.getDouble("gameplay.food-modifier", 1), 0.1, 100);
-        dev.minecp.colony.Colony.alwaysWorkInRain = cfg.getBoolean("gameplay.workers-always-work-in-rain", false);
-        dev.minecp.job.Guard.damageMultiplier = Math.clamp(cfg.getDouble("gameplay.guard-damage-multiplier", 1), 0.1, 15);
-        dev.minecp.job.Guard.healthMultiplier = Math.clamp(cfg.getDouble("gameplay.guard-health-multiplier", 1), 0.1, 5);
-        dev.minecp.citizen.HuntCitizens.enabled = cfg.getBoolean("gameplay.mobs-attack-citizens", true);
-        dev.minecp.build.Placement.infiniteSupplies = cfg.getBoolean("gameplay.infinite-supplies", false);
-        dev.minecp.build.Placement.noRestrictions = cfg.getBoolean("gameplay.no-supply-placement-restrictions", false);
-        dev.minecp.colony.ClaimMap.otherDimensions = cfg.getBoolean("colonies.other-dimensions", true);
-        Founding.infiniteColonies = cfg.getBoolean("colonies.infinite", false);
-        dev.minecp.colony.ClaimMap.minFromSpawn = Math.clamp(cfg.getInt("colonies.min-distance-from-spawn", 0), 0, 1000);
-        dev.minecp.colony.ClaimMap.maxFromSpawn = Math.max(1000, cfg.getInt("colonies.max-distance-from-spawn", 30_000));
-        dev.minecp.colony.Colony.startingCitizens = Math.clamp(cfg.getInt("citizens.initial-amount", 4), 1, 10);
-        dev.minecp.colony.Colony.citizenMax = Math.clamp(cfg.getInt("citizens.max-per-colony", 250), 25, 500);
-        dev.minecp.colony.Sickness.diseaseModifier = Math.clamp(cfg.getInt("citizens.disease-modifier", 5), 1, 100);
-        dev.minecp.citizen.Colonist.nameAlwaysShown = cfg.getBoolean("citizens.always-show-names", true);
-        dev.minecp.research.Studies.creativeCompletion = cfg.getBoolean("research.creative-completion", true);
-        dev.minecp.research.Studies.resetCount = Math.max(0, cfg.getInt("research.reset-cost.amount", 1));
-        String resetName = cfg.getString("research.reset-cost.item", "ancient_tome");
-        Material resetItem = resetName.equals("ancient_tome") ? null : Material.matchMaterial(resetName);
-        boolean ok = resetName.equals("ancient_tome") || resetItem != null && resetItem.isItem();
-        dev.minecp.research.Studies.resetItem = ok ? resetItem : null;
-        if (!ok) getLogger().warning("research.reset-cost.item isn't an item; using ancient_tome.");
         dev.minecp.research.Studies.clipboard = items::isClipboard;
         dev.minecp.colony.GuardPost.banner = (item, hut) -> items.rallying(item) && items.bannerHuts(item).contains(hut.block);
         Advancements.check(getLogger());
@@ -189,7 +138,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         getServer().getScheduler().runTaskTimer(this, this::saveAll, AUTOSAVE_TICKS, AUTOSAVE_TICKS);
         getServer().getScheduler().runTaskTimer(this, this::borderTitles, 10L, 10L);
         getServer().getScheduler().runTaskTimer(this, this::itemCounts, 40L, 40L); // the mod's decorators update every 40 ticks
-        if (dev.minecp.colony.Attackers.pvp) getServer().getScheduler().runTaskTimer(this, this::guardsAbroad, 10L, 10L);
+        if (Config.current.pvp()) getServer().getScheduler().runTaskTimer(this, this::guardsAbroad, 10L, 10L);
         getServer().getPluginManager().registerEvents(slowBreaking, this);
         getServer().getScheduler().runTaskTimer(this, slowBreaking::tick, 1L, 1L);
         startupReport();
@@ -200,8 +149,8 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         List<String> styles = Colony.styles();
         getLogger().info("Colonies " + getPluginMeta().getVersion() + ": " + colonies.size() + " colonies, "
                 + colonies.values().stream().mapToInt(c -> c.colonists.size()).sum() + " citizens; styles installed: "
-                + (styles.isEmpty() ? "none" : String.join(", ", styles)) + "; raids " + (dev.minecp.colony.Raids.enabled ? "on" : "off")
-                + ", protection " + (protection.enabled ? "on" : "off") + ".");
+                + (styles.isEmpty() ? "none" : String.join(", ", styles)) + "; raids " + (Config.current.raids().enabled() ? "on" : "off")
+                + ", protection " + (Config.current.protection().enabled() ? "on" : "off") + ".");
         if (styles.isEmpty())
             getLogger().severe("No style data packs are installed (world/datapacks/minecp-<style>): no hut can be placed or built.");
         else if (!styles.contains(Colony.DEFAULT_STYLE))
@@ -544,7 +493,7 @@ public class MineCP extends JavaPlugin implements Listener { // not final: the s
         }
         e.setDropItems(false);
         var at = e.getBlock().getLocation();
-        if (hut.type != Hut.Type.TOWN_HALL || !Attackers.pvp) { // the mod's: the colony goes on without it
+        if (hut.type != Hut.Type.TOWN_HALL || !Config.current.pvp()) { // the mod's: the colony goes on without it
             if (hut.block.getState(false) instanceof Container ct) { // drop contents ourselves, then empty it, so they can never drop twice
                 for (ItemStack item : ct.getInventory().getContents()) if (item != null) at.getWorld().dropItemNaturally(at, item);
                 ct.getInventory().clear();

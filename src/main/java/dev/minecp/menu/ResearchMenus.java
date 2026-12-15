@@ -1,5 +1,6 @@
 package dev.minecp.menu;
 
+import dev.minecp.Config;
 import dev.minecp.MineCP;
 import dev.minecp.colony.Action;
 import dev.minecp.colony.Colony;
@@ -76,7 +77,7 @@ final class ResearchMenus {
         }
 
         List<ActionButton> buttons = new ArrayList<>();
-        boolean finishNow = s.isStarted(r.id()) && !s.isDone(r.id()) && p.getGameMode() == org.bukkit.GameMode.CREATIVE && Studies.creativeCompletion;
+        boolean finishNow = s.isStarted(r.id()) && !s.isDone(r.id()) && p.getGameMode() == org.bukkit.GameMode.CREATIVE && Config.current.research().creativeCompletion();
         if (!s.isStarted(r.id()) || finishNow) buttons.add(manage(finishNow ? "Finish now (creative)" : "Start", p, c, uni, player -> {
             String problem = s.start(player, uni, r);
             if (problem != null) player.sendMessage(Component.text(problem, NamedTextColor.RED));

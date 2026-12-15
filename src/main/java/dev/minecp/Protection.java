@@ -55,12 +55,7 @@ import java.util.UUID;
  * ColonyPermissionEventHandler). Hut blocks, the build tool, citizens and graves are checked where they are handled.
  */
 final class Protection implements Listener {
-    /** What explosions may damage inside a colony (the mod's turnoffexplosionsincolonies); players are always hurt. */
-    enum Explosions { EVERYTHING, ENTITIES, PLAYERS, NOTHING }
-
     private final MineCP plugin;
-    boolean enabled = true;              // the mod's enablecolonyprotection
-    Explosions explosions = Explosions.EVERYTHING; // vanilla; the mod defaults to ENTITIES
     private final Map<UUID, Long> told = new HashMap<>(); // when each player was last told no, so it isn't every tick
 
     Protection(MineCP plugin) {
@@ -69,7 +64,7 @@ final class Protection implements Listener {
 
     /** Whether {@code p} may do this at {@code at}; tells them why not. Outside every colony: yes. */
     boolean allowed(Player p, Location at, Action action) {
-        Colony c = enabled ? plugin.claims.colonyAt(at) : null;
+        Colony c = Config.current.protection().enabled() ? plugin.claims.colonyAt(at) : null;
         if (c == null || may(p, c, action)) return true;
         deny(p, c, action, at.getBlock());
         return false;
@@ -85,7 +80,7 @@ final class Protection implements Listener {
 
     /** A free block or spot of the colony there, for anyone but its hostile (the mod's isFreeToInteractWith). */
     private boolean free(Player p, Block b) {
-        Colony c = enabled ? plugin.claims.colonyAt(b.getLocation()) : null;
+        Colony c = Config.current.protection().enabled() ? plugin.claims.colonyAt(b.getLocation()) : null;
         return c != null && c.freeToUse(b) && c.permissions.rank(p.getUniqueId()) != dev.minecp.colony.Rank.HOSTILE;
     }
 
@@ -174,7 +169,7 @@ final class Protection implements Listener {
         Action action = b.getState(false) instanceof BlockInventoryHolder ? Action.OPEN_CONTAINER
                 : b.getBlockData() instanceof Openable ? Action.ACCESS_TOGGLEABLES
                 : interactable(b) ? Action.RIGHTCLICK_BLOCK : null;
-        if (ofHut != null && action != null && enabled && !ofHut.permissions.has(e.getPlayer(), action)) { // a hut's own chest: no PvP attacker's, as the mod's
+        if (ofHut != null && action != null && Config.current.protection().enabled() && !ofHut.permissions.has(e.getPlayer(), action)) { // a hut's own chest: no PvP attacker's, as the mod's
             deny(e.getPlayer(), ofHut, action);
             e.setUseInteractedBlock(Event.Result.DENY);
             return;
@@ -236,7 +231,7 @@ final class Protection implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onUseEntity(PlayerInteractEntityEvent e) {
         if (isCitizen(e.getRightClicked())) return;
-        Colony at = enabled ? plugin.claims.colonyAt(e.getRightClicked().getLocation()) : null; // the mod: a free spot only, for entities
+        Colony at = Config.current.protection().enabled() ? plugin.claims.colonyAt(e.getRightClicked().getLocation()) : null; // the mod: a free spot only, for entities
         if (at != null && at.freePositions.contains(e.getRightClicked().getLocation().getBlock()) && at.permissions.rank(e.getPlayer().getUniqueId()) != dev.minecp.colony.Rank.HOSTILE) return;
         if (!allowed(e.getPlayer(), e.getRightClicked().getLocation(), Action.RIGHTCLICK_ENTITY)) e.setCancelled(true);
     }
@@ -273,7 +268,7 @@ final class Protection implements Listener {
 
     /** Whether something starting at {@code from} would change a block at {@code to} that another colony claims. */
     private boolean crosses(Block from, Block to) {
-        Colony c = enabled ? plugin.claims.colonyAt(to.getLocation()) : null;
+        Colony c = Config.current.protection().enabled() ? plugin.claims.colonyAt(to.getLocation()) : null;
         return c != null && c != plugin.claims.colonyAt(from.getLocation());
     }
 
@@ -322,11 +317,11 @@ final class Protection implements Listener {
     }
 
     private void keepColonyBlocks(List<Block> blocks, Block at) {
-        Colony c = explosions == Explosions.NOTHING ? plugin.claims.colonyAt(at.getLocation()) : null; // the mod logs only explosions it stops
+        Colony c = Config.current.protection().explosions() == Config.Explosions.NOTHING ? plugin.claims.colonyAt(at.getLocation()) : null; // the mod logs only explosions it stops
         if (c != null) c.permissions.refused(new dev.minecp.colony.Permissions.Refusal(null, "-", null, at));
         // Hut blocks (a Town Hall not founded yet too), graves and decoration controllers always survive; the rest of the claim as config.yml says.
         blocks.removeIf(b -> plugin.colonyAt(b) != null || Founding.pendingAt(b) != null || plugin.graveColony(b) != null || DecorationController.is(b)
-                || explosions != Explosions.EVERYTHING && plugin.claims.colonyAt(b.getLocation()) != null);
+                || Config.current.protection().explosions() != Config.Explosions.EVERYTHING && plugin.claims.colonyAt(b.getLocation()) != null);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
@@ -334,7 +329,7 @@ final class Protection implements Listener {
         var cause = e.getCause();
         if (cause != EntityDamageEvent.DamageCause.BLOCK_EXPLOSION && cause != EntityDamageEvent.DamageCause.ENTITY_EXPLOSION) return;
         Entity hit = e.getEntity();
-        boolean spare = switch (explosions) {
+        boolean spare = switch (Config.current.protection().explosions()) {
             case EVERYTHING, ENTITIES -> false;
             case PLAYERS -> !(hit instanceof Enemy) || hit instanceof Llama; // the mod's test, llamas included
             case NOTHING -> true;

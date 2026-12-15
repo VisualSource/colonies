@@ -1,5 +1,6 @@
 package dev.minecp.job;
 
+import dev.minecp.Config;
 import dev.minecp.build.BuildOrder;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.colony.Settings;
@@ -53,7 +54,6 @@ public final class Miner extends Job {
     private static final int BLOCK_STOCK = 64, LADDER_STOCK = 16; // ours, of cobblestone and the fill block: the mod requests 32 cobblestone and 10 ladders at a time
     private static final int DUMP_ACTIONS = 64;    // the mod's MAX_BLOCKS_MINED: a trip up after hut level x this many actions
     private static final int SHAFT_BASE_DEPTH = 8;  // the mod's: a shaft this close to the world's bottom counts as reaching it
-    public static int luckyChance = 1; // config.yml's miner.lucky-ore-chance, the mod's luckyBlockChance: percent of the stone it mines (0 to 100)
     // The mod's ore chance blocks (forge:stone, base_stone_overworld and base_stone_nether), as vanilla blocks.
     private static final Set<Material> LUCKY_BLOCKS = EnumSet.of(Material.STONE, Material.GRANITE, Material.DIORITE,
             Material.ANDESITE, Material.POLISHED_GRANITE, Material.POLISHED_DIORITE, Material.POLISHED_ANDESITE, Material.DEEPSLATE,
@@ -714,7 +714,7 @@ public final class Miner extends Job {
     /** The mod's lucky ore: mining stone may also turn up an ore block, 1% of the time, more with research. @return it, or null. */
     private Material luckyOre(Material mined) {
         var rnd = ThreadLocalRandom.current();
-        if (!LUCKY_BLOCKS.contains(mined) || rnd.nextDouble() * 100 >= luckyChance * (1 + colony.research.effect(Effects.MORE_ORES))) return null;
+        if (!LUCKY_BLOCKS.contains(mined) || rnd.nextDouble() * 100 >= Config.current.luckyOreChance() * (1 + colony.research.effect(Effects.MORE_ORES))) return null;
         int kinds = LUCKY_KINDS[Math.min(hut.level, Hut.MAX_LEVEL)], total = 0;
         for (int i = 0; i < kinds; i++) total += LUCKY_WEIGHTS[i];
         if (total == 0) return null;

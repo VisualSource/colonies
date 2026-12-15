@@ -1,5 +1,6 @@
 package dev.minecp.citizen;
 
+import dev.minecp.Config;
 import dev.minecp.colony.Hut;
 
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
@@ -46,7 +47,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Colonist {
     // Ours, not the mod's:
-    public static boolean nameAlwaysShown = true; // the mod's alwaysRenderNameTag (config)
     private static final double WALK_SPEED = 0.45; // multiplier on the legs mob's movement speed
     private static final double TRADER_HEIGHT = 1.95; // vanilla's, which the legs are scaled down from
     private static final double STEP_DISTANCE = 1.6; // blocks walked per footstep sound
@@ -1544,7 +1544,7 @@ public final class Colonist {
         boolean slim = skin >= SKINS.length;
         body = world.spawn(last, Mannequin.class, m -> {
             m.customName(Component.text(name));
-            m.setCustomNameVisible(nameAlwaysShown);
+            m.setCustomNameVisible(Config.current.citizens().alwaysShowNames());
             m.setDescription(statusLine());
             if (texture != null) // unsigned, as heads use them: the client loads it from Mojang's texture server
                 m.setProfile(ResolvableProfile.resolvableProfile().addProperty(new com.destroystokyo.paper.profile.ProfileProperty("textures",

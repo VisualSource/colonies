@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.Config;
 import dev.minecp.citizen.Colonist;
 
 import org.bukkit.Bukkit;
@@ -22,8 +23,6 @@ import java.util.function.Function;
  * updateAttackingPlayers, EventHandler.onEnteringChunkEntity), and whom its guards fight.
  */
 public final class Attackers {
-    /** The mod's pvp_mode, off by default (config.yml). */
-    public static boolean pvp;
     /** The colony whose citizen's body or legs this is, or null (the plugin sets it). */
     public static Function<Entity, Colony> colonyOf = e -> null;
 
@@ -49,7 +48,7 @@ public final class Attackers {
     }
 
     private boolean enemy(Colony other) {
-        return pvp && away < AWAY && mayAttack(other.owner != null && colony.permissions.rank(other.owner) == Rank.HOSTILE,
+        return Config.current.pvp() && away < AWAY && mayAttack(other.owner != null && colony.permissions.rank(other.owner) == Rank.HOSTILE,
                 colony.owner != null && other.permissions.rank(colony.owner) == Rank.HOSTILE, other.raids.level(), colony.raids.level());
     }
 
@@ -68,7 +67,7 @@ public final class Attackers {
         if (e instanceof Player p)
             return (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE)
                     && (colony.permissions.rank(p.getUniqueId()) == Rank.HOSTILE || attacking(p) && !colony.raids.raided());
-        if (!pvp || !(e instanceof Mannequin) && !e.getScoreboardTags().contains(Colonist.LEGS_TAG) || colony.colonistOf(e) != null) return false;
+        if (!Config.current.pvp() || !(e instanceof Mannequin) && !e.getScoreboardTags().contains(Colonist.LEGS_TAG) || colony.colonistOf(e) != null) return false;
         Colony other = colonyOf.apply(e);
         return other != null && other != colony && enemy(other) && other.attackers.away < AWAY; // ours: nor one whose own guards couldn't fight back
     }
@@ -89,8 +88,8 @@ public final class Attackers {
     /** Once a second: who left or lost all their guards isn't attacking any more. */
     void everySecond() {
         boolean manager = false;
-        if (pvp) for (Player p : Bukkit.getOnlinePlayers()) if (colony.isManager(p.getUniqueId())) { manager = true; break; }
-        away = !pvp || manager ? 0 : Math.min(away + 20, AWAY);
+        if (Config.current.pvp()) for (Player p : Bukkit.getOnlinePlayers()) if (colony.isManager(p.getUniqueId())) { manager = true; break; }
+        away = !Config.current.pvp() || manager ? 0 : Math.min(away + 20, AWAY);
         parties.entrySet().removeIf(e -> {
             Player p = Bukkit.getPlayer(e.getKey());
             if (p == null || !onLand(p.getLocation())) return true;
@@ -104,7 +103,7 @@ public final class Attackers {
 
     /** A citizen of {@code from} hurt one of the colony's: in PvP mode its owner is hostile here from now on (the mod's). */
     void hurtBy(Colony from) {
-        if (!pvp || from.owner == null || colony.permissions.rank(from.owner) == Rank.HOSTILE) return; // an abandoned colony has no one to hold hostile
+        if (!Config.current.pvp() || from.owner == null || colony.permissions.rank(from.owner) == Rank.HOSTILE) return; // an abandoned colony has no one to hold hostile
         String name = from.ownerName();
         if (colony.permissions.setRank(from.owner, name, Rank.HOSTILE))
             colony.tell(from.name + " attacked " + colony.name + ": " + name + " is hostile now.");

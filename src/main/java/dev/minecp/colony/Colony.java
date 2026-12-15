@@ -1,5 +1,6 @@
 package dev.minecp.colony;
 
+import dev.minecp.Config;
 import dev.minecp.build.BuildOrder;
 import dev.minecp.build.DecorationController;
 import dev.minecp.build.Tape;
@@ -35,15 +36,11 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * A player's colony: its huts (the town hall first), citizens, and the builder's queue of hut upgrades.
  * Rules: a builder builds only up to its own hut's level, as in the mod (no Town Hall cap); housing room is the beds of houses and taverns.
- * A new colony has nobody: the first {@link #startingCitizens} move in one by one at the town hall, as in the mod;
+ * A new colony has nobody: the first citizens (config.yml's citizens.initial-amount) move in one by one at the town hall, as in the mod;
  * after them the colony grows only by children born in houses with room, and by recruiting the taverns' visitors.
  */
 public final class Colony {
-    public static int startingCitizens = 4; // the mod's initialCitizenAmount (config)
     private static final int CITIZEN_CAP = 25; // the mod's CITIZEN_LIMIT_DEFAULT: the most citizens before research
-    public static int citizenMax = 250; // the mod's maxCitizenPerColony (config): research can't go past it
-    public static double foodModifier = 1; // the mod's foodModifier (config): how fast citizens get hungry
-    public static boolean alwaysWorkInRain; // the mod's workersAlwaysWorkInRain (config)
     // The mod's starting citizens (CitizenManager.onColonyTick): every colony tick (500 ticks) the countdown drops by
     // 500 plus 60 per town hall level; one moves in when it runs out, and it starts again at 60 s (first time: 30 s).
     private static final int COLONY_TICK = 500;
@@ -452,10 +449,10 @@ public final class Colony {
 
     /**
      * How many citizens the colony has beds for: houses, taverns and the guards and trainees who live at work, at least 1, at most {@link #CITIZEN_CAP} or what
-     * research allows, never over {@link #citizenMax} (the mod's getMaxCitizens and maxCitizensFromResearch).
+     * research allows, never over config.yml's citizens.max-per-colony (the mod's getMaxCitizens and maxCitizensFromResearch).
      */
     public int capacity() {
-        int cap = (int) Math.min(citizenMax, Math.max(CITIZEN_CAP, research.effect(Effects.CITIZEN_CAP)));
+        int cap = (int) Math.min(Config.current.citizens().maxPerColony(), Math.max(CITIZEN_CAP, research.effect(Effects.CITIZEN_CAP)));
         // a Locked home counts only who lives there now, as does a hut that houses its workers (the mod's calculateMaxCitizens)
         return Math.max(1, Math.min(cap, huts.stream().mapToInt(h -> h.type.housesWorkers() ? residents(h).size() : h.hiring == Settings.Hiring.LOCKED
                 ? Math.min(residents(h).size(), h.type.rooms(h.level)) : h.type.rooms(h.level)).sum()));
@@ -480,7 +477,7 @@ public final class Colony {
         boolean female = colonists.isEmpty() ? ThreadLocalRandom.current().nextBoolean() : females < colonists.size() / 2.0;
         Colonist c = Colonist.random(a == null && b == null ? uniqueName(female) : childName(female, a, b), female, at);
         int cap = (int) happiness.overall() * 2;
-        c.skills.roll(colonists.size() < startingCitizens ? Math.max(5, cap) : cap);
+        c.skills.roll(colonists.size() < Config.current.citizens().initialAmount() ? Math.max(5, cap) : cap);
         return c;
     }
 
@@ -1187,7 +1184,7 @@ public final class Colony {
             }
             boolean moving = setting(Settings.MOVE_IN); // off: no new citizens, children or visitors (the mod's MOVE_IN)
             // the mod's: nobody moves in without a town hall
-            if (moving && townHall() != null && colonists.size() < startingCitizens && (moveIn -= COLONY_TICK + 60 * townHall().level) <= 0) { // also refills them if they die, as in the mod
+            if (moving && townHall() != null && colonists.size() < Config.current.citizens().initialAmount() && (moveIn -= COLONY_TICK + 60 * townHall().level) <= 0) { // also refills them if they die, as in the mod
                 moveIn = 60 * 20;
                 moveIn();
             }
