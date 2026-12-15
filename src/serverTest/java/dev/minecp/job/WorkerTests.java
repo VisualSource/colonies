@@ -168,6 +168,41 @@ public final class WorkerTests {
         t.await("compost in the hut chest", 15 * MINUTE, () -> count(k.chest(), Compost::is) > 0, () -> report(t, c, k));
     }
 
+    /**
+     * Each hut's item lists, as its menu shows them once built: the right number at level 1, each taking one valid item and
+     * refusing bedrock. The florist is at level 3, since at 1 and 2 it may leave no flowers out.
+     */
+    public static void itemLists(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        record Want(Hut.Type type, int level, Material... valid) {}
+        Want[] wants = {
+                new Want(Hut.Type.COMPOSTER, 1, Material.APPLE),
+                new Want(Hut.Type.COOK, 1, Material.COAL, Material.BREAD),
+                new Want(Hut.Type.SMELTERY, 1, Material.COAL, Material.RAW_IRON),
+                new Want(Hut.Type.STONE_SMELTERY, 1, Material.COAL),
+                new Want(Hut.Type.SAWMILL, 1),
+                new Want(Hut.Type.LUMBERJACK, 1, Material.OAK_SAPLING),
+                new Want(Hut.Type.BEEKEEPER, 1, Material.DANDELION),
+                new Want(Hut.Type.FLORIST, 3, Material.POPPY),
+                new Want(Hut.Type.NETHER_WORKER, 1, Material.BREAD)};
+        t.sync(() -> {
+            int dz = 0;
+            for (Want want : wants) {
+                Hut h = t.place(c, want.type(), 0, dz += 12);
+                Job j = c.jobAt(h);
+                h.level = want.level();
+                var lists = j.lists();
+                equal(want.valid().length, lists.size(), want.type() + "'s lists at level " + want.level());
+                for (int i = 0; i < lists.size(); i++) {
+                    Job.ItemList l = lists.get(i);
+                    check(l.fits().test(new ItemStack(want.valid()[i])), want.type() + "'s " + l.title() + " takes " + want.valid()[i]);
+                    check(!l.fits().test(new ItemStack(Material.BEDROCK)), want.type() + "'s " + l.title() + " refuses bedrock");
+                }
+            }
+            return null;
+        });
+    }
+
     /** The concrete mixer makes 8 powder from 4 sand, 4 gravel and a dye (the mod's crafterrecipes/concretemixer), for a postbox order. */
     public static void concreteMixer(Ctx t) {
         Colony c = colony(t);

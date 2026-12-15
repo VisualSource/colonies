@@ -182,6 +182,18 @@ public abstract class Job {
         return List.of();
     }
 
+    /**
+     * An item list (GLOSSARY.md) its hut menu offers, for players to keep: its button (with its count), the page's title
+     * and hint, the list itself, which items may be added, how an entry reads, and what a refused item is told.
+     */
+    public record ItemList(String button, String title, String hint, java.util.Set<Material> items,
+                           Predicate<ItemStack> fits, java.util.function.Function<Material, String> label, String refused) {}
+
+    /** Its item lists, in button order; none by default. The hut menu shows them once the hut is built. */
+    public List<ItemList> lists() {
+        return List.of();
+    }
+
     /** What the hut menu's "Materials needed" lists, or null for no such button. */
     public Map<ItemStack, Integer> materials() {
         return null;
@@ -876,5 +888,12 @@ public abstract class Job {
     /** Walks to the hut chest (teleports if no way leads there). */
     void goToHut(Colonist w) {
         w.goBeside(hut.block);
+    }
+
+    /** The fuel list (the mod's ITEMLIST_FUEL) of a job that burns {@code fuel} in its furnaces: coal and charcoal to start. */
+    ItemList fuelList(java.util.Set<Material> fuel) {
+        return new ItemList("Fuel list (" + fuel.size() + ")", "fuel list",
+                "What it burns in its furnaces, and asks couriers for. Other fuel in its chest goes to the warehouse.",
+                fuel, Furnaces::burns, Job::name, "doesn't burn in a furnace.");
     }
 }

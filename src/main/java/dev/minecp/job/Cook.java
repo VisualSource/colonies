@@ -30,9 +30,9 @@ public final class Cook extends Job {
     public final Deque<Meal> waiting = new ArrayDeque<>(); // citizens at the restaurant, first come first served
     private final List<ItemStack> serving = new ArrayList<>(); // food it carries to the next customer
     private List<Block> furnaces = List.of();
-    public final java.util.Set<Material> fuel = Furnaces.startingFuel(); // what it burns (the mod's fuel list); saved
+    final java.util.Set<Material> fuel = Furnaces.startingFuel(); // what it burns (the mod's fuel list); saved
     /** The foods it serves and keeps (the mod's menu); players choose them. Saved. */
-    public final java.util.Set<Material> menu = new java.util.LinkedHashSet<>();
+    final java.util.Set<Material> menu = new java.util.LinkedHashSet<>();
     private boolean menuFromChest; // a restaurant from before 1.4.0, which had no menu: it starts with the foods in its chest
     private static final int FOODS_PER_LEVEL = 5; // the mod's STOCK_PER_LEVEL
 
@@ -58,7 +58,7 @@ public final class Cook extends Job {
     }
 
     /** Most foods on its menu: 5 a hut level. */
-    public int mostFoods() {
+    int mostFoods() {
         return hut.level * FOODS_PER_LEVEL;
     }
 
@@ -267,5 +267,15 @@ public final class Cook extends Job {
         for (ItemStack i : serving)
             for (ItemStack over : chest == null ? List.of(i) : chest.addItem(i).values()) at.getWorld().dropItemNaturally(at, over);
         serving.clear();
+    }
+
+    @Override
+    public List<ItemList> lists() {
+        return List.of(fuelList(fuel), new ItemList("Menu (" + menu.size() + " of " + mostFoods() + ")", "menu",
+                "The foods it serves and keeps: a stack a hut level of each, or what they are cooked from. Citizens only eat what their house level allows "
+                        + "(from level 3, food worth at least the level + 1), so a menu with better food serves better houses.", menu,
+                i -> Food.isMeal(new ItemStack(i.getType())) && Food.forLevel(new ItemStack(i.getType()), hut.level - 1)
+                        && menu.size() < mostFoods(), // the mod offers food for its level - 1
+                Job::name, "can't be added: it isn't food citizens eat, it is too poor for this level (from level 4, worth at least the level), or the menu is full."));
     }
 }

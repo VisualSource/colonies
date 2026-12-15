@@ -48,7 +48,7 @@ public final class Lumberjack extends Crafter {
 
     private State state = State.FIND;
     /** Saplings of the trees it leaves standing (the mod's itemlist_sapling); saved. */
-    public final java.util.Set<Material> noCut = java.util.EnumSet.noneOf(Material.class);
+    final java.util.Set<Material> noCut = java.util.EnumSet.noneOf(Material.class);
     private int tripActions;          // the mod's actionsDone: a block cut, a tree down, a sapling planted; home after 32
     private static final int DUMP_AFTER = 32; // the mod's lumberjack MAX_BLOCKS_MINED
     private Block base;           // lowest log of the tree being cut
@@ -146,7 +146,7 @@ public final class Lumberjack extends Crafter {
     }
 
     /** What it plants: saplings, the propagule, fungi and mushrooms. */
-    public static boolean isSapling(Material m) {
+    static boolean isSapling(Material m) {
         return Tag.SAPLINGS.isTagged(m) || m == Material.MANGROVE_PROPAGULE || m == Material.CRIMSON_FUNGUS || m == Material.WARPED_FUNGUS
                 || m == Material.BROWN_MUSHROOM || m == Material.RED_MUSHROOM;
     }
@@ -687,5 +687,14 @@ public final class Lumberjack extends Crafter {
             String[] xyz = p.split(" ");
             tended.add(hut.block.getWorld().getBlockAt(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2])));
         }
+    }
+
+    @Override
+    public List<ItemList> lists() {
+        List<ItemList> lists = new ArrayList<>(super.lists()); // a crafter's fuel and ore lists first, if it has them
+        lists.add(new ItemList("Sapling list (" + noCut.size() + " not cut)", "trees not cut", // the mod's itemlist_sapling
+                "Trees it leaves standing, by their sapling (or fungus, mushroom or propagule). It cuts every other kind, and keeps no saplings of these.",
+                noCut, i -> isSapling(i.getType()), Job::name, "isn't something a tree grows from."));
+        return lists;
     }
 }

@@ -164,101 +164,60 @@ public final class Menus {
         if (h.type.removable() && up == null && h.level > 0 && !h.deconstructed)
             buttons.add(order("Remove building", p, c, h, () -> c.requestRemoval(h)));
         if (c.pickUpProblem(h) == null) // the mod's: not built yet, or taken down
-            buttons.add(button("Pick up building", p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act("Pick up building", p, c, h, Action.MANAGE_HUTS, player -> {
                 String problem = plugin.pickUp(player, c, h);
-                if (problem != null) { player.sendMessage(Component.text(problem, NamedTextColor.RED)); hut(player, c, h); }
-                else { player.sendMessage(Component.text("Picked up the " + h.type.title + ": place it where it should stand.", NamedTextColor.GREEN)); } // the dialog closes after a click
-            }));
+                if (problem != null) player.sendMessage(Component.text(problem, NamedTextColor.RED));
+                else player.sendMessage(Component.text("Picked up the " + h.type.title + ": place it where it should stand.", NamedTextColor.GREEN));
+            }, player -> hut(player, c, h))); // picked up, the hut is gone: the dialog stays closed
         if (up != null)
-            buttons.add(button(up.remove() ? "Cancel removal" : up.repair() ? "Cancel repair" : "Cancel upgrade", p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act(up.remove() ? "Cancel removal" : up.repair() ? "Cancel repair" : "Cancel upgrade", p, c, h, Action.MANAGE_HUTS, player -> {
                 c.cancelUpgrade(h);
-                plugin.save(c);
-                hut(player, c, h);
-            }));
+            }, player -> hut(player, c, h)));
         if (job != null && job.materials() != null) buttons.add(button("Materials needed", p, c, h, player -> {
             var missing = job.materials(); // null once the work ended while the menu was open
             materials(player, c, h, missing == null ? Map.of() : missing);
         }));
         if (h.type == Hut.Type.BARRACKS && h.level >= 3 && c.raids.spiesForHire()) // the mod's spies window, from level 3
-            buttons.add(button("Hire spies (5 gold ingots)", p, c, h, player -> {
+            buttons.add(act("Hire spies (5 gold ingots)", p, c, h, null, player -> {
                 String why = c.raids.hireSpies(player);
                 if (why != null) player.sendMessage(Component.text(why, NamedTextColor.RED));
-                hut(player, c, h);
-            }));
+            }, player -> hut(player, c, h)));
         if (h.type == Hut.Type.UNIVERSITY && h.level > 0) buttons.add(button("Research", p, c, h, player -> research.branches(player, c, h)));
-        if (job instanceof dev.minecp.job.Composter cp && h.level > 0)
-            buttons.add(button("Compost list (" + cp.list.size() + ")", p, c, h, player -> itemList(player, c, h, "compost list",
-                    "It asks for these and composts them. How much one fills a barrel of 64: rich foods, podzol and composted dirt 8, most plants and foods 4, "
-                            + "seeds, saplings and poor foods 2.", cp.list, i -> dev.minecp.job.Compost.strength(i) > 0,
-                    dev.minecp.job.Compost::label, "doesn't compost.")));
-        java.util.Set<Material> fuel = job instanceof dev.minecp.job.Cook ck ? ck.fuel
-                : job instanceof dev.minecp.job.Crafter cr && cr.smelts ? cr.fuel : null;
-        if (fuel != null && h.level > 0) // the mod's fuel list (ITEMLIST_FUEL): coal and charcoal to start
-            buttons.add(button("Fuel list (" + fuel.size() + ")", p, c, h, player -> itemList(player, c, h, "fuel list",
-                    "What it burns in its furnaces, and asks couriers for. Other fuel in its chest goes to the warehouse.",
-                    fuel, dev.minecp.job.Furnaces::burns, Job::name, "doesn't burn in a furnace.")));
-        if (job instanceof dev.minecp.job.Crafter cr && cr.oreSmelter && h.level > 0) // the mod's itemlist_ore
-            buttons.add(button("Ore list (" + cr.noOre.size() + " left out)", p, c, h, player -> itemList(player, c, h, "ores left out",
-                    "Ores it won't smelt or ask couriers for. It smelts every other ore.", cr.noOre,
-                    i -> dev.minecp.job.CraftRules.isOre(i.getType()), Job::name, "isn't an ore.")));
-        if (job instanceof dev.minecp.job.Lumberjack lj && h.level > 0) // the mod's itemlist_sapling
-            buttons.add(button("Sapling list (" + lj.noCut.size() + " not cut)", p, c, h, player -> itemList(player, c, h, "trees not cut",
-                    "Trees it leaves standing, by their sapling (or fungus, mushroom or propagule). It cuts every other kind, and keeps no saplings of these.",
-                    lj.noCut, i -> dev.minecp.job.Lumberjack.isSapling(i.getType()), Job::name, "isn't something a tree grows from.")));
-        if (job instanceof dev.minecp.job.Beekeeper bk && h.level > 0)
-            buttons.add(button("Flower list (" + bk.flowers.size() + ")", p, c, h, player -> itemList(player, c, h, "flower list",
-                    "It asks for these and feeds them to its bees to breed them.", bk.flowers, i -> dev.minecp.job.Beekeeper.flower(i.getType()), Job::name,
-                    "isn't a flower bees breed with.")));
-        if (job instanceof dev.minecp.job.Florist fl && h.level > 0)
-            buttons.add(button("Flower list (" + fl.excluded.size() + " left out)", p, c, h, player -> itemList(player, c, h, "flowers left out",
-                    "Flowers it won't grow. It grows the rest of what its level allows: poppies and dandelions at level 1, small flowers at 2, "
-                            + "all from 3. It may leave out " + (h.level <= 1 ? "none" : h.level >= 5 ? "any" : "up to " + dev.minecp.job.Florist.mostExcluded(h.level)) + " at this level.",
-                    fl.excluded, i -> dev.minecp.job.Florist.allowed(h.level).contains(i.getType()) && fl.excluded.size() < dev.minecp.job.Florist.mostExcluded(h.level),
-                    Job::name, "can't be left out: it isn't one it grows at this level, or no more can be left out here.")));
-        if (job instanceof dev.minecp.job.Cook cook && h.level > 0)
-            buttons.add(button("Menu (" + cook.menu.size() + " of " + cook.mostFoods() + ")", p, c, h, player -> itemList(player, c, h, "menu",
-                    "The foods it serves and keeps: a stack a hut level of each, or what they are cooked from. Citizens only eat what their house level allows "
-                            + "(from level 3, food worth at least the level + 1), so a menu with better food serves better houses.", cook.menu,
-                    i -> Food.isMeal(new ItemStack(i.getType())) && Food.forLevel(new ItemStack(i.getType()), h.level - 1) && cook.menu.size() < cook.mostFoods(), // the mod offers food for its level - 1
-                    Job::name, "can't be added: it isn't food citizens eat, it is too poor for this level (from level 4, worth at least the level), or the menu is full.")));
-        if (job instanceof dev.minecp.job.NetherWorker nw && h.level > 0) {
-            buttons.add(button("Food for the trips (" + nw.menu.size() + " of " + nw.mostFoods() + ")", p, c, h, player -> itemList(player, c, h, "food for the trips",
-                    "It asks for a stack of each and takes 16 along to the Nether, where it eats them to keep healing.", nw.menu,
-                    i -> Food.isMeal(new ItemStack(i.getType())) && nw.menu.size() < nw.mostFoods(), Job::name, "can't be added: it isn't food it eats, or the list is full at this level.")));
-            if (c.research.effect(dev.minecp.research.Effects.NETHER_LOG) > 0)
-                buttons.add(button("Expedition log", p, c, h, player -> Dialogs.show(player, h.type.title + ": expedition log",
-                        nw.expedition().stream().map(Menus::text).toList(), List.of(), List.of(button("Back", player, c, h, q -> hut(q, c, h))), 1)));
-        }
+        if (job != null && h.level > 0) for (Job.ItemList l : job.lists()) // the mod's item lists, once the hut is built
+            buttons.add(button(l.button(), p, c, h, player -> itemList(player, c, h, l)));
+        if (job instanceof dev.minecp.job.NetherWorker nw && h.level > 0 && c.research.effect(dev.minecp.research.Effects.NETHER_LOG) > 0)
+            buttons.add(button("Expedition log", p, c, h, player -> Dialogs.show(player, h.type.title + ": expedition log",
+                    nw.expedition().stream().map(Menus::text).toList(), List.of(), List.of(button("Back", player, c, h, q -> hut(q, c, h))), 1)));
         if (job instanceof PostBox pb) buttons.add(button("Order items", p, c, h, Action.MANAGE_HUTS, player -> order(player, c, h, pb)));
         if (job != null && Settings.has(h.type, Settings.PICKUP_PRIORITY) && h.level > 0) // the mod's "Request Pickup Now"
-            buttons.add(button("Request pickup now", p, c, h, Action.MANAGE_HUTS, player -> player.sendMessage(Courier.pickupNow(job)
+            buttons.add(act("Request pickup now", p, c, h, Action.MANAGE_HUTS, player -> player.sendMessage(Courier.pickupNow(job)
                     ? Component.text("A courier will come along and do a pickup shortly!")
-                    : Component.text("Unable to comply, pickup already in progress!", NamedTextColor.RED))));
+                    : Component.text("Unable to comply, pickup already in progress!", NamedTextColor.RED)), null));
         Warehouse store = c.warehouse();
         if (store != null && store.hut == h) {
             buttons.add(button("Couriers (" + store.couriersWorking() + " of " + store.maxCouriers() + ")",
                     p, c, h, player -> couriers(player, c, h)));
             if (h.level >= h.type.maxLevel() && h.storageUpgrades < Warehouse.MAX_UPGRADES) // the mod's storage upgrade
-                buttons.add(button("Storage upgrade (" + h.storageUpgrades + " of " + Warehouse.MAX_UPGRADES + "): 1 emerald block", p, c, h, Action.MANAGE_HUTS, player -> {
-                    if (h.storageUpgrades >= Warehouse.MAX_UPGRADES || h.level < h.type.maxLevel()) return;
+                buttons.add(attempt("Storage upgrade (" + h.storageUpgrades + " of " + Warehouse.MAX_UPGRADES + "): 1 emerald block", p, c, h, Action.MANAGE_HUTS, player -> {
+                    if (h.storageUpgrades >= Warehouse.MAX_UPGRADES || h.level < h.type.maxLevel()) return false;
                     if (player.getGameMode() != org.bukkit.GameMode.CREATIVE) {
                         if (!player.getInventory().containsAtLeast(new ItemStack(Material.EMERALD_BLOCK), 1)) {
                             player.sendMessage(Component.text("It takes an emerald block.", NamedTextColor.RED));
-                            return;
+                            return false;
                         }
                         player.getInventory().removeItem(new ItemStack(Material.EMERALD_BLOCK));
                     }
                     h.storageUpgrades++;
-                    plugin.save(c);
                     player.sendMessage(Component.text("Storage upgraded: the warehouse now takes " + store.racksAllowed()
                             + " racks you place inside it (" + store.racksCounted() + " counted so far)."));
-                    hut(player, c, h);
-                }));
-            if (h.level >= Warehouse.SORT_LEVEL) buttons.add(button("Sort", p, c, h, Action.MANAGE_HUTS, player -> { // the mod's SortBuildingMessage
-                if (c.warehouse() == null || c.warehouse().hut != h || h.level < Warehouse.SORT_LEVEL) return;
+                    return true;
+                }, player -> hut(player, c, h)));
+            if (h.level >= Warehouse.SORT_LEVEL) buttons.add(attempt("Sort", p, c, h, Action.MANAGE_HUTS, player -> { // the mod's SortBuildingMessage
+                if (c.warehouse() == null || c.warehouse().hut != h || h.level < Warehouse.SORT_LEVEL) return false;
                 c.warehouse().sort();
                 player.sendMessage(Component.text("Warehouse stock sorted!"));
-            }));
+                return true;
+            }, null));
         }
         if (job != null && job.keepsStock() && (job.mostStocked() > 0 || !job.stock.isEmpty()))
             buttons.add(button("Minimum stock (" + job.stock.size() + " of " + job.mostStocked() + ")", p, c, h, player -> stock(player, c, h, job)));
@@ -274,11 +233,9 @@ public final class Menus {
             GuardPost.Task task = h.post.task();
             if (task == GuardPost.Task.GUARD || task == GuardPost.Task.PATROL && h.setting(Settings.PATROL_MODE).equals("MANUAL"))
                 buttons.add(button(task == GuardPost.Task.GUARD ? "Set the spot to guard" : "Set patrol points", p, c, h, Action.MANAGE_HUTS, player -> plugin.guardTools.giveScepter(player, h)));
-            if (task == GuardPost.Task.FOLLOW && !p.getUniqueId().equals(h.post.followed())) buttons.add(button("Follow me", p, c, h, Action.MANAGE_HUTS, player -> {
+            if (task == GuardPost.Task.FOLLOW && !p.getUniqueId().equals(h.post.followed())) buttons.add(act("Follow me", p, c, h, Action.MANAGE_HUTS, player -> {
                 h.post.follow(player);
-                plugin.save(c);
-                hut(player, c, h);
-            }));
+            }, player -> hut(player, c, h)));
         }
         if (h.post != null && h.level > 0) // the mod's hostile list, on every guard hut
             buttons.add(button("Monsters to ignore (" + h.post.ignored.size() + ")", p, c, h, player -> hostileList(player, c, h)));
@@ -296,22 +253,18 @@ public final class Menus {
             for (Job j : jobs) {
                 Colonist worker = c.worker(j);
                 if (worker != null) {
-                    if (!j.away()) buttons.add(button("Fire " + worker.name, p, c, h, Action.MANAGE_HUTS, player -> { // not on a trip, as the mod
+                    if (!j.away()) buttons.add(act("Fire " + worker.name, p, c, h, Action.MANAGE_HUTS, player -> { // not on a trip, as the mod
                         if (c.worker(j) != null && !j.away()) c.fire(j);
-                        plugin.save(c);
-                        hut(player, c, h);
-                    }));
+                    }, player -> hut(player, c, h)));
                 } else if (c.canHire(j) && offered.add(twoJobs ? j.title() : "")) {
                     buttons.add(button("Hire a " + (twoJobs ? j.title() : h.type.worker).toLowerCase(), p, c, h, player -> hire(player, c, h, j)));
                 }
             }
             if (h.type == Hut.Type.HOUSE) { // the tavern's are on its Residents page
                 if (c.residents(h).size() < h.type.rooms(h.level)) buttons.add(button("Move someone in", p, c, h, player -> moveIn(player, c, h)));
-                for (Colonist x : c.residents(h)) if (!away(c, x)) buttons.add(button("Move out " + x.name, p, c, h, Action.MANAGE_HUTS, player -> {
+                for (Colonist x : c.residents(h)) if (!away(c, x)) buttons.add(act("Move out " + x.name, p, c, h, Action.MANAGE_HUTS, player -> {
                     if (x.home == h && !away(c, x)) c.moveOut(x);
-                    plugin.save(c);
-                    hut(player, c, h);
-                }));
+                }, player -> hut(player, c, h)));
             }
         }
         if (h.type == Hut.Type.TAVERN) {
@@ -337,19 +290,19 @@ public final class Menus {
             if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Colour: " + choiceLabel(c.colour.toString()), p, c, h, player -> colours(player, c, h)));
             if (h.level >= 1 && c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Flag", p, c, h, Action.MANAGE_HUTS, player -> plugin.flags.design(player, c, h)));
             if (h.level >= 1 && c.permissions.has(p, Action.MANAGE_HUTS)) // the mod's Town Hall mercenary window
-                buttons.add(button("Hire mercenaries", p, c, h, Action.MANAGE_HUTS, player -> {
+                buttons.add(act("Hire mercenaries", p, c, h, Action.MANAGE_HUTS, player -> {
                     String why = c.mercenaries.hire();
                     if (why != null) player.sendMessage(Component.text(why, NamedTextColor.RED));
-                }));
+                }, null));
             int builds = c.decorations.size() + (int) c.builders().stream().filter(x -> x.decoration != null).count();
             if (builds > 0) buttons.add(button("Builds (" + builds + ")", p, c, h, player -> builds(player, c, h)));
         }
         if (c.permissions.has(p, Action.MANAGE_HUTS)) {
             List<Colonist> people = recallable(c, h);
             if (!people.isEmpty()) // the mod's RecallCitizenMessage: its citizens teleported to the hut
-                buttons.add(button("Recall " + (people.size() == 1 ? people.getFirst().name : people.size() + " citizens"), p, c, h, Action.MANAGE_HUTS, player -> {
+                buttons.add(act("Recall " + (people.size() == 1 ? people.getFirst().name : people.size() + " citizens"), p, c, h, Action.MANAGE_HUTS, player -> {
                     for (Colonist x : recallable(c, h)) x.teleportNear(h.block);
-                }));
+                }, null));
             if (h.type != Hut.Type.TOWN_HALL) buttons.add(button("Rename hut", p, c, h, player -> renameHut(player, c, h)));
         }
         if (h.block.getState(false) instanceof Container && c.permissions.has(p, Action.OPEN_CONTAINER))
@@ -394,14 +347,11 @@ public final class Menus {
     private void renameHut(Player p, Colony c, Hut h) {
         List<DialogInput> inputs = List.of(DialogInput.text("name", Component.text("Hut name")).initial(h.customName == null ? "" : h.customName)
                 .maxLength(HUT_NAME_LENGTH).width(250).build());
-        List<ActionButton> buttons = List.of(button("Rename", p, c, h, (player, view) -> {
-            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+        List<ActionButton> buttons = List.of(act("Rename", p, c, h, Action.MANAGE_HUTS, (player, view) -> {
             String name = view.getText("name");
             name = name == null ? "" : name.strip();
             h.customName = name.isEmpty() ? null : name.substring(0, Math.min(name.length(), HUT_NAME_LENGTH));
-            plugin.save(c);
-            hut(player, c, h);
-        }), button("Back", p, c, h, player -> hut(player, c, h)));
+        }, player -> hut(player, c, h)), button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Rename " + h.title(), List.of(text(Component.text("A name for this " + h.type.title + ", or nothing for its own."))), inputs, buttons, 1);
     }
 
@@ -434,16 +384,14 @@ public final class Menus {
             }
             case BLOCK -> {
                 body.add(text(Component.text(s.label() + ": " + Job.name(h.block(s.key())))));
-                buttons.add(button("Use held block: " + s.label().toLowerCase(), p, c, h, Action.MANAGE_HUTS, player -> {
+                buttons.add(act("Use held block: " + s.label().toLowerCase(), p, c, h, Action.MANAGE_HUTS, player -> {
                     Material held = player.getInventory().getItemInMainHand().getType();
                     if (!held.isBlock() || !held.isSolid()) player.sendMessage(Component.text("Hold a solid block to use it.", NamedTextColor.RED));
-                    else { h.set(s.key(), held.name()); plugin.save(c); }
-                    settings(player, c, h);
-                }));
+                    else h.set(s.key(), held.name());
+                }, player -> settings(player, c, h)));
             }
         }
-        buttons.addFirst(button("Save", p, c, h, (player, view) -> {
-            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+        buttons.addFirst(act("Save", p, c, h, Action.MANAGE_HUTS, (player, view) -> {
             String mode = view.getText("hiring");
             // from the client: only a mode this hut offers
             if (mode != null) for (Settings.Hiring m : Settings.modes(h.type)) if (m.name().equals(mode)) h.hiring = m;
@@ -463,9 +411,7 @@ public final class Menus {
                 case BLOCK -> {}
             }
             c.hiringChanged(); // a hiring mode or the Town Hall's switches may now fill huts and homes
-            plugin.save(c);
-            hut(player, c, h);
-        }));
+        }, player -> hut(player, c, h)));
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, h.type.title + " settings", body, inputs, buttons, 1);
     }
@@ -477,11 +423,9 @@ public final class Menus {
             if (!dev.minecp.job.Enchanter.canStudy(x, c)) continue;
             boolean on = en.targets.contains(x);
             String names = workers(c, x);
-            buttons.add(button((on ? "Stop studying " : "Study ") + x.type.title + (names.isEmpty() ? "" : " (" + names + ")"), p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act((on ? "Stop studying " : "Study ") + x.type.title + (names.isEmpty() ? "" : " (" + names + ")"), p, c, h, Action.MANAGE_HUTS, player -> {
                 if (!en.targets.remove(x)) en.targets.add(x);
-                plugin.save(c);
-                gatherTargets(player, c, h, en);
-            }));
+            }, player -> gatherTargets(player, c, h, en)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Gather targets", List.of(text(Component.text("While its mana is short of 10 per hut level, the enchanter studies these huts, "
@@ -500,11 +444,9 @@ public final class Menus {
             Hut at = q.quarry();
             String name = c.worker(q).name;
             if (at == h) { here = name; continue; } // no Unassign: a quarrier without a quarry takes a free one, this one again
-            buttons.add(button("Assign " + name + (at != null ? " (from another quarry)" : ""), p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act("Assign " + name + (at != null ? " (from another quarry)" : ""), p, c, h, Action.MANAGE_HUTS, player -> {
                 q.assign(h);
-                plugin.save(c);
-                quarriers(player, c, h);
-            }));
+            }, player -> quarriers(player, c, h)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         String text = h.dugOut ? "This quarry is dug out." : here != null ? here + " digs this quarry."
@@ -521,12 +463,10 @@ public final class Menus {
             Hut mine = x.post.mine(c);
             if (mine != null && mine != h || mine == null && here >= most) continue;
             String names = workers(c, x);
-            buttons.add(button((mine == h ? "Unassign " : "Assign ") + (names.isEmpty() ? x.type.title + " (no guards)" : names), p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act((mine == h ? "Unassign " : "Assign ") + (names.isEmpty() ? x.type.title + " (no guards)" : names), p, c, h, Action.MANAGE_HUTS, player -> {
                 if (mine == h) x.post.leaveMine();
                 else x.post.assignMine(h, c);
-                plugin.save(c);
-                mineGuards(player, c, h);
-            }));
+            }, player -> mineGuards(player, c, h)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Mine guards", List.of(text(Component.text(posts.isEmpty() ? "No guard hut has the task to patrol a mine: set it in a guard hut's settings."
@@ -579,11 +519,9 @@ public final class Menus {
         List<ActionButton> buttons = new ArrayList<>();
         for (Colonist x : adults) {
             Job now = c.jobOf(x);
-            buttons.add(button(x.name + " — " + (now == null ? "jobless" : now.hut.type.worker), p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act(x.name + " — " + (now == null ? "jobless" : now.hut.type.worker), p, c, h, Action.MANAGE_HUTS, player -> {
                 if (!c.fillsItself(h) && c.colonists.contains(x) && !away(c, x) && c.worker(job) == null && c.canHire(job)) c.hire(job, x);
-                plugin.save(c);
-                hut(player, c, h);
-            }));
+            }, player -> hut(player, c, h)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Hire a " + h.type.worker.toLowerCase(), List.of(text(Component.text(adults.isEmpty() ? "No adults in the colony yet."
@@ -633,11 +571,9 @@ public final class Menus {
     private void colours(Player p, Colony c, Hut h) {
         List<ActionButton> buttons = new ArrayList<>();
         for (NamedTextColor colour : NamedTextColor.NAMES.values())
-            buttons.add(button(choiceLabel(colour.toString()), p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act(choiceLabel(colour.toString()), p, c, h, Action.MANAGE_HUTS, player -> {
                 c.colour(colour);
-                plugin.save(c);
-                hut(player, c, h);
-            }));
+            }, player -> hut(player, c, h)));
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Colony colour", List.of(text(Component.text("Citizens' name tags take it, and members see the colony's border in it.", NamedTextColor.GRAY))),
                 List.of(), buttons, 2);
@@ -661,16 +597,12 @@ public final class Menus {
             Colonist w = c.worker(j);
             String who = (w == null ? "nobody yet" : w.name) + " (" + j.hut.title() + ")";
             int at = c.warehouseCouriers.indexOf(j.hut);
-            if (at >= 0) buttons.add(button("Remove " + who + (wh.takesCourier(j.hut) ? "" : " — waiting"), p, c, h, Action.MANAGE_HUTS, player -> {
+            if (at >= 0) buttons.add(act("Remove " + who + (wh.takesCourier(j.hut) ? "" : " — waiting"), p, c, h, Action.MANAGE_HUTS, player -> {
                 c.warehouseCouriers.remove(j.hut);
-                plugin.save(c);
-                couriers(player, c, h);
-            }));
-            else if (wh.couriersWorking() < max) buttons.add(button("Add " + who, p, c, h, Action.MANAGE_HUTS, player -> {
+            }, player -> couriers(player, c, h)));
+            else if (wh.couriersWorking() < max) buttons.add(act("Add " + who, p, c, h, Action.MANAGE_HUTS, player -> {
                 if (!c.warehouseCouriers.contains(j.hut) && wh.couriersWorking() < max && c.huts.contains(j.hut)) c.warehouseCouriers.add(j.hut);
-                plugin.save(c);
-                couriers(player, c, h);
-            }));
+            }, player -> couriers(player, c, h)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Couriers", body, List.of(), buttons, 1);
@@ -685,11 +617,9 @@ public final class Menus {
         List<ActionButton> buttons = new ArrayList<>();
         if (h.hiring != Settings.Hiring.LOCKED && Settings.hires(h.type) && !c.fillsItself(h)) {
             if (residents.size() < h.type.rooms(h.level)) buttons.add(button("Move someone in", p, c, h, player -> moveIn(player, c, h)));
-            for (Colonist x : residents) if (!away(c, x)) buttons.add(button("Move out " + x.name, p, c, h, Action.MANAGE_HUTS, player -> {
+            for (Colonist x : residents) if (!away(c, x)) buttons.add(act("Move out " + x.name, p, c, h, Action.MANAGE_HUTS, player -> {
                 if (x.home == h && !away(c, x)) c.moveOut(x);
-                plugin.save(c);
-                residents(player, c, h);
-            }));
+            }, player -> residents(player, c, h)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Residents", body, List.of(), buttons, 1);
@@ -709,12 +639,10 @@ public final class Menus {
         others.sort(java.util.Comparator.comparing((Colonist x) -> x.home != null).thenComparing(x -> x.name));
         List<ActionButton> buttons = new ArrayList<>();
         for (Colonist x : others)
-            buttons.add(button(x.name + (x.child ? " (child)" : "") + " — " + (x.home == null ? "homeless" : x.home.type.title), p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act(x.name + (x.child ? " (child)" : "") + " — " + (x.home == null ? "homeless" : x.home.type.title), p, c, h, Action.MANAGE_HUTS, player -> {
                 if (!c.fillsItself(h) && h.hiring != Settings.Hiring.LOCKED && c.colonists.contains(x) && !c.moveInto(h, x))
                     player.sendMessage(Component.text("No room left.", NamedTextColor.RED));
-                plugin.save(c);
-                hut(player, c, h);
-            }));
+            }, player -> hut(player, c, h)));
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Move someone in", List.of(text(Component.text(others.isEmpty() ? "Everyone already lives here."
                 : "Moving someone in frees their old bed."))), List.of(), buttons, 1);
@@ -732,20 +660,16 @@ public final class Menus {
             if (d == null) continue;
             Colonist worker = c.worker(b);
             body.add(text(Component.text("Being built" + (worker == null ? "" : " by " + worker.name) + ": " + d.name(), NamedTextColor.GOLD)));
-            buttons.add(button("Cancel " + d.name(), p, c, townHall, Action.MANAGE_HUTS, player -> {
+            buttons.add(act("Cancel " + d.name(), p, c, townHall, Action.MANAGE_HUTS, player -> {
                 c.cancelDecoration(d);
-                plugin.save(c);
-                builds(player, c, townHall);
-            }));
+            }, player -> builds(player, c, townHall)));
         }
         for (Colony.Decoration d : List.copyOf(c.decorations)) {
             var at = d.origin();
             body.add(text(Component.text(d.name() + " at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ())));
-            buttons.add(button("Cancel " + d.name(), p, c, townHall, Action.MANAGE_HUTS, player -> {
+            buttons.add(act("Cancel " + d.name(), p, c, townHall, Action.MANAGE_HUTS, player -> {
                 c.cancelDecoration(d);
-                plugin.save(c);
-                builds(player, c, townHall);
-            }));
+            }, player -> builds(player, c, townHall)));
         }
         if (body.isEmpty()) body.add(text(Component.text("No builds ordered.", NamedTextColor.GRAY)));
         buttons.add(button("Back", p, c, townHall, player -> hut(player, c, townHall)));
@@ -779,19 +703,15 @@ public final class Menus {
             for (int step : new int[] {-1, 1}) { // the mod's work order priority (WorkOrderChangeMessage): builders take them in this order
                 int at = list.indexOf(o);
                 if (at + step < 0 || at + step >= list.size()) continue;
-                buttons.add(button((step < 0 ? "Move up " : "Move down ") + what, p, c, builderHut, Action.MANAGE_HUTS, player -> {
+                buttons.add(act((step < 0 ? "Move up " : "Move down ") + what, p, c, builderHut, Action.MANAGE_HUTS, player -> {
                     int now = list.indexOf(o);
                     if (now >= 0 && now + step >= 0 && now + step < list.size()) java.util.Collections.swap(list, now, now + step);
-                    plugin.save(c);
-                    workOrders(player, c, builderHut);
-                }));
+                }, player -> workOrders(player, c, builderHut)));
             }
-            if (manual) buttons.add(button((mine ? "Unassign " : "Assign ") + what, p, c, builderHut, Action.MANAGE_HUTS, player -> {
+            if (manual) buttons.add(act((mine ? "Unassign " : "Assign ") + what, p, c, builderHut, Action.MANAGE_HUTS, player -> {
                 if (c.claimed.get(o) == builderHut) c.claimed.remove(o);
                 else if (c.workOrders.contains(o) || c.decorations.contains(o)) c.claimed.put(o, builderHut);
-                plugin.save(c);
-                workOrders(player, c, builderHut);
-            }));
+            }, player -> workOrders(player, c, builderHut)));
         }
         if (orders.isEmpty()) body.add(text(Component.text("No work orders.", NamedTextColor.GRAY)));
         buttons.add(button("Back", p, c, builderHut, player -> hut(player, c, builderHut)));
@@ -818,11 +738,9 @@ public final class Menus {
             String note = by == self ? " (worked here)" : by != null ? " (worked by the plantation at " + by.hut.block.getX() + " " + by.hut.block.getY() + " " + by.hut.block.getZ() + ")"
                     : mine ? " (assigned here, but it has no room or research for it)" : manual && problem != null ? " (" + problem + ")" : "";
             body.add(text(Component.text(what + note, by == self ? NamedTextColor.GREEN : by != null ? NamedTextColor.GRAY : NamedTextColor.WHITE)));
-            if (manual && (mine || problem == null)) buttons.add(button((mine ? "Free " : "Assign ") + what, p, c, h, Action.MANAGE_HUTS, player -> {
+            if (manual && (mine || problem == null)) buttons.add(act((mine ? "Free " : "Assign ") + what, p, c, h, Action.MANAGE_HUTS, player -> {
                 if (self.assigned(f) || self.assignProblem(f) == null) self.toggle(f);
-                plugin.save(c);
-                plantFields(player, c, h);
-            }));
+            }, player -> plantFields(player, c, h)));
         }
         if (c.plantFields.isEmpty()) body.add(text(Component.text("No plantation fields yet (Build Tool: Agriculture, Fields).", NamedTextColor.GRAY)));
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
@@ -850,11 +768,9 @@ public final class Menus {
             String note = by == self ? " (worked here)" : by != null ? " (worked by the Farmer's Hut at " + by.hut.block.getX() + " " + by.hut.block.getY() + " " + by.hut.block.getZ() + ")"
                     : mine ? " (assigned here, but it has no room for it)" : problem != null && (manual || f.seed == null) ? " (" + problem + ")" : "";
             body.add(text(Component.text(what + note, by == self ? NamedTextColor.GREEN : by != null ? NamedTextColor.GRAY : NamedTextColor.WHITE)));
-            if (manual && (mine || problem == null)) buttons.add(button((mine ? "Free " : "Assign ") + what, p, c, h, Action.MANAGE_HUTS, player -> {
+            if (manual && (mine || problem == null)) buttons.add(act((mine ? "Free " : "Assign ") + what, p, c, h, Action.MANAGE_HUTS, player -> {
                 if (self.assigned(f) || self.assignProblem(f) == null) self.toggle(f);
-                plugin.save(c);
-                farmFields(player, c, h);
-            }));
+            }, player -> farmFields(player, c, h)));
         }
         if (fields.isEmpty()) body.add(text(Component.text("No fields yet: place a Field and choose its crop.", NamedTextColor.GRAY)));
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
@@ -878,16 +794,12 @@ public final class Menus {
             String name = "level " + (i + 1);
             body.add(text(Component.text("Level " + (i + 1) + ": y " + l.y() + ", " + l.dug() + " tunnels" + (l.current() ? " (working here)" : "")
                     + (l.repairing() ? " (repair waiting)" : ""), l.current() ? NamedTextColor.GREEN : NamedTextColor.WHITE)));
-            if (!l.current()) buttons.add(button("Work " + name, p, c, h, Action.MANAGE_HUTS, player -> {
+            if (!l.current()) buttons.add(act("Work " + name, p, c, h, Action.MANAGE_HUTS, player -> {
                 m.setLevel(index);
-                plugin.save(c);
-                minerLevels(player, c, h);
-            }));
-            if (!l.repairing()) buttons.add(button("Repair " + name, p, c, h, Action.MANAGE_HUTS, player -> {
+            }, player -> minerLevels(player, c, h)));
+            if (!l.repairing()) buttons.add(act("Repair " + name, p, c, h, Action.MANAGE_HUTS, player -> {
                 m.repairLevel(index);
-                plugin.save(c);
-                minerLevels(player, c, h);
-            }));
+            }, player -> minerLevels(player, c, h)));
         }
         if (levels.isEmpty()) body.add(text(Component.text("No mine levels yet: the miner builds one every 6 blocks down its shaft.", NamedTextColor.GRAY)));
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
@@ -898,11 +810,9 @@ public final class Menus {
     void styles(Player p, Colony c, Hut townHall) {
         List<ActionButton> buttons = new ArrayList<>();
         for (String style : Colony.styles())
-            buttons.add(button((style.equals(c.style) ? "▶ " : "") + style, p, c, townHall, Action.MANAGE_HUTS, player -> {
+            buttons.add(act((style.equals(c.style) ? "▶ " : "") + style, p, c, townHall, Action.MANAGE_HUTS, player -> {
                 c.style = style;
-                plugin.save(c);
-                hut(player, c, townHall);
-            }));
+            }, player -> hut(player, c, townHall)));
         buttons.add(button("Back", p, c, townHall, player -> hut(player, c, townHall)));
         Dialogs.show(p, "Style", List.of(text(Component.text("The default style: the build tool opens in it, and huts placed by hand are built in it. Each hut keeps the style it was placed in.",
                 NamedTextColor.GRAY))), List.of(), buttons, 1);
@@ -938,8 +848,7 @@ public final class Menus {
             inputs.add(DialogInput.numberRange(SIDES[i].toLowerCase(), Component.text(SIDES[i]), 1, Farmer.MAX_SIDES - 3)
                     .step(1f).initial((float) h.extent[i]).width(200).build());
 
-        List<ActionButton> buttons = List.of(button("Save", p, c, h, (player, view) -> {
-            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+        List<ActionButton> buttons = List.of(act("Save", p, c, h, Action.MANAGE_HUTS, (player, view) -> {
             String crop = view.getText("crop");
             Material chosen = crop == null ? null : Material.matchMaterial(crop);
             h.seed = chosen != null && Farmer.CROPS.containsKey(chosen) ? chosen : null; // a modified client can send any name
@@ -950,9 +859,7 @@ public final class Menus {
             }
             if (java.util.Arrays.stream(sides).sum() <= Farmer.MAX_SIDES) System.arraycopy(sides, 0, h.extent, 0, 4);
             else player.sendMessage(Component.text("The four sides together can be at most " + Farmer.MAX_SIDES + " blocks: the size wasn't changed.", NamedTextColor.RED));
-            plugin.save(c);
-            field(player, c, h);
-        }));
+        }, player -> field(player, c, h)));
         Dialogs.show(p, "Field", body, inputs, buttons, 1);
     }
 
@@ -1291,18 +1198,14 @@ public final class Menus {
      */
     private void requestButtons(List<ActionButton> buttons, Player p, Colony c, Requests.Request r, boolean give, Consumer<Player> reopen) {
         String what = r.label() + (c.requests.all().stream().filter(o -> o.label().equals(r.label())).count() > 1 ? " (" + r.job.hut.type.title + ")" : "");
-        if (give && Requests.canGive(p, r)) buttons.add(button("Give " + what, p, c, r.job.hut, Action.MANAGE_HUTS, player -> {
+        if (give && Requests.canGive(p, r)) buttons.add(act("Give " + what, p, c, r.job.hut, Action.MANAGE_HUTS, player -> {
             String why = c.requests.give(r, player);
             if (why != null) player.sendMessage(Component.text(why, NamedTextColor.YELLOW));
             dev.minecp.Advancements.award(player, "minecolonies/fulfill_request"); // the mod's click_gui_button trigger: on pressing fulfil
-            plugin.save(c);
-            reopen.accept(player);
-        }));
-        buttons.add(button("Cancel " + what, p, c, r.job.hut, Action.MANAGE_HUTS, player -> {
+        }, reopen));
+        buttons.add(act("Cancel " + what, p, c, r.job.hut, Action.MANAGE_HUTS, player -> {
             if (c.requests.all().contains(r)) c.requests.cancel(r);
-            plugin.save(c);
-            reopen.accept(player);
-        }));
+        }, reopen));
     }
 
     /**
@@ -1313,25 +1216,18 @@ public final class Menus {
         List<DialogBody> body = new ArrayList<>();
         body.add(text(Component.text("Couriers bring orders from the warehouse, or crafters make them, into the postbox's chest.", NamedTextColor.GRAY)));
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(button("Order", p, c, h, (player, view) -> {
-            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+        buttons.add(act("Order", p, c, h, Action.MANAGE_HUTS, (player, view) -> {
             ItemStack item = itemFrom(player, view.getText("item"));
             Integer n = item == null ? null : number(player, "How many", view.getText("amount"), 1, PostBox.MAX_ORDER);
-            if (n != null) {
-                pb.order(item, n, Boolean.TRUE.equals(view.getBoolean("partial")));
-                plugin.save(c);
-            }
-            order(player, c, h, pb);
-        }));
+            if (n != null) pb.order(item, n, Boolean.TRUE.equals(view.getBoolean("partial")));
+        }, player -> order(player, c, h, pb)));
         for (PostBox.Order o : List.copyOf(pb.orders)) {
             String label = PostBox.label(o.item);
             var r = c.requests.of(pb).stream().filter(x -> x.label().equals(label)).findFirst();
             body.add(text(Component.text(o.amount + " × " + label + r.map(x -> " — " + x.stateText()).orElse(""))));
-            buttons.add(button("Cancel " + o.amount + " × " + label, p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act("Cancel " + o.amount + " × " + label, p, c, h, Action.MANAGE_HUTS, player -> {
                 pb.cancel(o);
-                plugin.save(c);
-                order(player, c, h, pb);
-            }));
+            }, player -> order(player, c, h, pb)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         List<DialogInput> inputs = List.of(
@@ -1346,23 +1242,17 @@ public final class Menus {
         List<DialogBody> body = new ArrayList<>();
         body.add(text(Component.text("Couriers keep these in the hut, a stack at a time.", NamedTextColor.GRAY)));
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(button("Keep in stock", p, c, h, (player, view) -> {
-            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+        buttons.add(act("Keep in stock", p, c, h, Action.MANAGE_HUTS, (player, view) -> {
             ItemStack item = itemFrom(player, view.getText("item"));
             Integer n = item == null ? null : number(player, "Stacks", view.getText("stacks"), 1, 27); // a chest's worth (ours)
-            if (n != null) {
-                if (job.keepStocked(item, n)) plugin.save(c);
-                else player.sendMessage(Component.text("The " + h.type.title + " keeps at most " + job.mostStocked() + " items in stock at this level.", NamedTextColor.RED));
-            }
-            stock(player, c, h, job);
-        }));
+            if (n != null && !job.keepStocked(item, n))
+                player.sendMessage(Component.text("The " + h.type.title + " keeps at most " + job.mostStocked() + " items in stock at this level.", NamedTextColor.RED));
+        }, player -> stock(player, c, h, job)));
         for (Job.Stock s : List.copyOf(job.stock)) {
             body.add(text(Component.text(s.stacks() + (s.stacks() == 1 ? " stack of " : " stacks of ") + PostBox.label(s.item()))));
-            buttons.add(button("Stop stocking " + PostBox.label(s.item()), p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act("Stop stocking " + PostBox.label(s.item()), p, c, h, Action.MANAGE_HUTS, player -> {
                 job.stopStocking(s);
-                plugin.save(c);
-                stock(player, c, h, job);
-            }));
+            }, player -> stock(player, c, h, job)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         List<DialogInput> inputs = List.of(
@@ -1376,23 +1266,19 @@ public final class Menus {
         List<DialogBody> body = new ArrayList<>();
         body.add(text(Component.text("Its guards fight every monster except these. Raiders are always fought.", NamedTextColor.GRAY)));
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(button("Add", p, c, h, (player, view) -> {
-            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+        buttons.add(act("Add", p, c, h, Action.MANAGE_HUTS, (player, view) -> {
             String typed = view.getText("mob").trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
             org.bukkit.NamespacedKey key = typed.isEmpty() ? null : org.bukkit.NamespacedKey.fromString(typed);
             org.bukkit.entity.EntityType t = key == null ? null : org.bukkit.Registry.ENTITY_TYPE.get(key);
             if (t == null || !GuardPost.monster(t)) player.sendMessage(Component.text("\"" + typed + "\" isn't a monster.", NamedTextColor.RED));
-            else if (h.post.ignored.add(t)) plugin.save(c);
-            hostileList(player, c, h);
-        }));
+            else h.post.ignored.add(t);
+        }, player -> hostileList(player, c, h)));
         for (org.bukkit.entity.EntityType t : List.copyOf(h.post.ignored)) {
             String name = t.getKey().getKey().replace('_', ' ');
             body.add(text(Component.text(name)));
-            buttons.add(button("Fight " + name + " again", p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act("Fight " + name + " again", p, c, h, Action.MANAGE_HUTS, player -> {
                 h.post.ignored.remove(t);
-                plugin.save(c);
-                hostileList(player, c, h);
-            }));
+            }, player -> hostileList(player, c, h)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         List<DialogInput> inputs = List.of(DialogInput.text("mob", Component.text("Monster, like creeper")).width(250).build());
@@ -1403,29 +1289,25 @@ public final class Menus {
      * A hut's item list (the mod's ItemListModule: the composter's compostables, the beekeeper's flowers): add by name
      * or the item in hand, if {@code fits} allows it, or take off (MANAGE_HUTS).
      */
-    void itemList(Player p, Colony c, Hut h, String title, String hint, java.util.Set<Material> list,
-                  java.util.function.Predicate<ItemStack> fits, java.util.function.Function<Material, String> label, String refused) {
+    void itemList(Player p, Colony c, Hut h, Job.ItemList l) {
+        var list = l.items();
         List<DialogBody> body = new ArrayList<>();
-        body.add(text(Component.text(hint, NamedTextColor.GRAY)));
+        body.add(text(Component.text(l.hint(), NamedTextColor.GRAY)));
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(button("Add", p, c, h, (player, view) -> {
-            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+        buttons.add(act("Add", p, c, h, Action.MANAGE_HUTS, (player, view) -> {
             ItemStack item = itemFrom(player, view.getText("item"));
-            if (item != null && !fits.test(item)) player.sendMessage(Component.text(PostBox.label(item) + " " + refused, NamedTextColor.RED));
-            else if (item != null && list.add(item.getType())) plugin.save(c);
-            itemList(player, c, h, title, hint, list, fits, label, refused);
-        }));
+            if (item != null && !l.fits().test(item)) player.sendMessage(Component.text(PostBox.label(item) + " " + l.refused(), NamedTextColor.RED));
+            else if (item != null) list.add(item.getType());
+        }, player -> itemList(player, c, h, l)));
         for (Material m : List.copyOf(list)) {
-            body.add(text(Component.text(label.apply(m))));
-            buttons.add(button("Take off " + label.apply(m), p, c, h, Action.MANAGE_HUTS, player -> {
+            body.add(text(Component.text(l.label().apply(m))));
+            buttons.add(act("Take off " + l.label().apply(m), p, c, h, Action.MANAGE_HUTS, player -> {
                 list.remove(m);
-                plugin.save(c);
-                itemList(player, c, h, title, hint, list, fits, label, refused);
-            }));
+            }, player -> itemList(player, c, h, l)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         List<DialogInput> inputs = List.of(DialogInput.text("item", Component.text("Item, like poppy (blank: the one in your hand)")).width(250).build());
-        Dialogs.show(p, h.type.title + ": " + title, body, inputs, buttons, 1);
+        Dialogs.show(p, h.type.title + ": " + l.title(), body, inputs, buttons, 1);
     }
 
     /**
@@ -1472,18 +1354,14 @@ public final class Menus {
             for (int step : new int[] {-1, 1}) { // the mod's switchOrder: where several recipes make a request, the first is used
                 int to = i + step;
                 if (to < 0 || to >= keys.size()) continue;
-                buttons.add(button((step < 0 ? "Move up " : "Move down ") + PostBox.label(result), p, c, h, Action.MANAGE_HUTS, player -> {
+                buttons.add(act((step < 0 ? "Move up " : "Move down ") + PostBox.label(result), p, c, h, Action.MANAGE_HUTS, player -> {
                     int at = cr.recipes.indexOf(key);
                     if (at >= 0 && at + step >= 0 && at + step < cr.recipes.size()) java.util.Collections.swap(cr.recipes, at, at + step);
-                    plugin.save(c);
-                    recipes(player, c, h, cr);
-                }));
+                }, player -> recipes(player, c, h, cr)));
             }
-            buttons.add(button("Forget " + PostBox.label(result), p, c, h, Action.MANAGE_HUTS, player -> {
+            buttons.add(act("Forget " + PostBox.label(result), p, c, h, Action.MANAGE_HUTS, player -> {
                 cr.recipes.remove(key);
-                plugin.save(c);
-                recipes(player, c, h, cr);
-            }));
+            }, player -> recipes(player, c, h, cr)));
         }
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
         Dialogs.show(p, "Recipes", body, List.of(), buttons, 1);
@@ -1506,12 +1384,10 @@ public final class Menus {
 
     /** Teaches {@code r}, then shows the list again. */
     private ActionButton teachButton(String label, Player p, Colony c, Hut h, Crafter cr, org.bukkit.inventory.Recipe r, Consumer<Player> again) {
-        return button(label, p, c, h, Action.MANAGE_HUTS, player -> {
+        return act(label, p, c, h, Action.MANAGE_HUTS, player -> {
             String problem = cr.teach(r);
             if (problem != null) player.sendMessage(Component.text(problem, NamedTextColor.RED));
-            else plugin.save(c);
-            again.accept(player);
-        });
+        }, again);
     }
 
     private void showTeach(Player p, Colony c, Hut h, Crafter cr, List<ActionButton> buttons, int columns) {
@@ -1544,17 +1420,13 @@ public final class Menus {
     private void freeToUse(Player p, Colony c, Hut townHall) {
         List<ActionButton> buttons = new ArrayList<>();
         for (Material m : List.copyOf(c.freeBlocks))
-            buttons.add(button("Remove block " + Job.name(m), p, c, townHall, Action.EDIT_PERMISSIONS, player -> {
+            buttons.add(act("Remove block " + Job.name(m), p, c, townHall, Action.EDIT_PERMISSIONS, player -> {
                 c.freeBlocks.remove(m);
-                plugin.save(c);
-                freeToUse(player, c, townHall);
-            }));
+            }, player -> freeToUse(player, c, townHall)));
         for (org.bukkit.block.Block b : List.copyOf(c.freePositions))
-            buttons.add(button("Remove location " + b.getX() + " " + b.getY() + " " + b.getZ(), p, c, townHall, Action.EDIT_PERMISSIONS, player -> {
+            buttons.add(act("Remove location " + b.getX() + " " + b.getY() + " " + b.getZ(), p, c, townHall, Action.EDIT_PERMISSIONS, player -> {
                 c.freePositions.remove(b);
-                plugin.save(c);
-                freeToUse(player, c, townHall);
-            }));
+            }, player -> freeToUse(player, c, townHall)));
         buttons.add(button("Back", p, c, townHall, player -> permissions(player, c, townHall)));
         Dialogs.show(p, "Free to use", List.of(text(Component.text("Anyone but the hostile may use these blocks here, or the blocks at these spots, "
                 + "whatever their rank may do (not break them). Add more with the Permission Tool.", NamedTextColor.GRAY))), List.of(), buttons, 1);
@@ -1593,16 +1465,10 @@ public final class Menus {
     private void member(Player p, Colony c, Hut townHall, java.util.UUID id, Permissions.Member m) {
         List<ActionButton> buttons = new ArrayList<>();
         for (Rank r : MEMBER_RANKS) if (r != m.rank())
-            buttons.add(button("Make " + r.title(), p, c, townHall, Action.EDIT_PERMISSIONS, player -> setRank(player, c, townHall, id, m.name(), r)));
-        buttons.add(button("Remove (Neutral)", p, c, townHall, Action.EDIT_PERMISSIONS, player -> setRank(player, c, townHall, id, m.name(), Rank.NEUTRAL)));
+            buttons.add(act("Make " + r.title(), p, c, townHall, Action.EDIT_PERMISSIONS, player -> c.permissions.setRank(id, m.name(), r), player -> permissions(player, c, townHall)));
+        buttons.add(act("Remove (Neutral)", p, c, townHall, Action.EDIT_PERMISSIONS, player -> c.permissions.setRank(id, m.name(), Rank.NEUTRAL), player -> permissions(player, c, townHall)));
         buttons.add(button("Back", p, c, townHall, player -> permissions(player, c, townHall)));
         Dialogs.show(p, m.name(), List.of(text(Component.text(m.name() + " is " + m.rank().title() + " in " + c.name + "."))), List.of(), buttons, 1);
-    }
-
-    private void setRank(Player p, Colony c, Hut townHall, java.util.UUID id, String name, Rank r) {
-        c.permissions.setRank(id, name, r);
-        plugin.save(c);
-        permissions(p, c, townHall);
     }
 
     private static final int NAME_LENGTH = 25; // the mod's TownHallRenameMessage MAX_NAME_LENGTH
@@ -1610,16 +1476,14 @@ public final class Menus {
     /** The mod's town hall name entry: a new name for the colony (MANAGE_HUTS; longer than 25, cut to 24, as the mod's). */
     private void rename(Player p, Colony c, Hut townHall) {
         List<DialogInput> inputs = List.of(DialogInput.text("name", Component.text("Colony name")).initial(c.name).maxLength(NAME_LENGTH).width(250).build());
-        List<ActionButton> buttons = List.of(button("Rename", p, c, townHall, (player, view) -> {
-            if (!c.permissions.has(player, Action.MANAGE_HUTS)) { refuse(player, c, Action.MANAGE_HUTS); return; }
+        List<ActionButton> buttons = List.of(attempt("Rename", p, c, townHall, Action.MANAGE_HUTS, (player, view) -> {
             String name = Colony.typedName(view.getText("name"), NAME_LENGTH, NAME_LENGTH - 1);
-            if (name == null) { player.sendMessage(Component.text("Give the colony a name.", NamedTextColor.RED)); return; }
+            if (name == null) { player.sendMessage(Component.text("Give the colony a name.", NamedTextColor.RED)); return false; }
             String was = c.name;
             c.name = name;
-            plugin.save(c);
             c.tell(player.getName() + " renamed " + was + " to " + name + ".");
-            hut(player, c, townHall);
-        }), button("Back", p, c, townHall, player -> hut(player, c, townHall)));
+            return true;
+        }, player -> hut(player, c, townHall)), button("Back", p, c, townHall, player -> hut(player, c, townHall)));
         Dialogs.show(p, "Rename colony", List.of(text(Component.text("A new name for " + c.name + "."))), inputs, buttons, 1);
     }
 
@@ -1629,16 +1493,13 @@ public final class Menus {
         for (Rank r : MEMBER_RANKS) ranks.add(SingleOptionDialogInput.OptionEntry.create(r.name(), Component.text(r.title()), r == Rank.FRIEND));
         List<DialogInput> inputs = List.of(DialogInput.text("name", Component.text("Player name")).width(200).build(),
                 DialogInput.singleOption("rank", Component.text("Rank"), ranks).width(200).build());
-        List<ActionButton> buttons = List.of(button("Add", p, c, townHall, (player, view) -> {
-            if (!c.permissions.has(player, Action.EDIT_PERMISSIONS)) { refuse(player, c, Action.EDIT_PERMISSIONS); return; }
+        List<ActionButton> buttons = List.of(act("Add", p, c, townHall, Action.EDIT_PERMISSIONS, (player, view) -> {
             String name = view.getText("name") == null ? "" : view.getText("name").trim();
             Rank r = Rank.FRIEND;
             for (Rank m : MEMBER_RANKS) if (m.name().equals(view.getText("rank"))) r = m;
             String problem = c.permissions.add(name, r);
             if (problem != null) player.sendMessage(Component.text(problem, NamedTextColor.RED));
-            else plugin.save(c);
-            permissions(player, c, townHall);
-        }), button("Back", p, c, townHall, player -> permissions(player, c, townHall)));
+        }, player -> permissions(player, c, townHall)), button("Back", p, c, townHall, player -> permissions(player, c, townHall)));
         Dialogs.show(p, "Add a player", List.of(text(Component.text("They join " + c.name + " at this rank."))), inputs, buttons, 1);
     }
 
@@ -1656,17 +1517,14 @@ public final class Menus {
         if (r == Rank.NEUTRAL) shown.removeAll(List.of(Action.EDIT_PERMISSIONS, Action.TELEPORT_TO_COLONY)); // never theirs, as in the mod
         List<DialogInput> inputs = new ArrayList<>();
         for (Action a : shown) inputs.add(DialogInput.bool(a.name().toLowerCase(), Component.text(a.label)).initial(c.permissions.has(r, a)).build());
-        List<ActionButton> buttons = List.of(button("Save", p, c, townHall, (player, view) -> {
-            if (!c.permissions.has(player, Action.EDIT_PERMISSIONS)) { refuse(player, c, Action.EDIT_PERMISSIONS); return; }
+        List<ActionButton> buttons = List.of(act("Save", p, c, townHall, Action.EDIT_PERMISSIONS, (player, view) -> {
             boolean own = c.permissions.rank(player.getUniqueId()) == r;
             for (Action a : shown) {
                 Boolean on = view.getBoolean(a.name().toLowerCase());
                 if (on == null || own && a == Action.EDIT_PERMISSIONS && !on) continue; // as the mod: no taking your own away
                 c.permissions.allow(r, a, on);
             }
-            plugin.save(c);
-            ranks(player, c, townHall);
-        }), button("Back", p, c, townHall, player -> ranks(player, c, townHall)));
+        }, player -> ranks(player, c, townHall)), button("Back", p, c, townHall, player -> ranks(player, c, townHall)));
         Dialogs.show(p, r.title(), List.of(text(Component.text("What a " + r.title() + " may do inside " + c.name + "'s border."))), inputs, buttons, 1);
     }
 
@@ -1676,12 +1534,37 @@ public final class Menus {
 
     /** A button that queues builder's work (MANAGE_HUTS): says why not, if it can't, and shows the hut menu again. */
     private ActionButton order(String label, Player shownTo, Colony c, Hut h, java.util.function.Supplier<String> queue) {
-        return button(label, shownTo, c, h, Action.MANAGE_HUTS, player -> {
+        return act(label, shownTo, c, h, Action.MANAGE_HUTS, player -> {
             String problem = queue.get();
             if (problem != null) player.sendMessage(Component.text(problem, NamedTextColor.RED));
+        }, player -> hut(player, c, h));
+    }
+
+    /**
+     * A hut-page button that changes the colony: {@code need} is checked when clicked (none if null: ranks
+     * can change while the menu is open), then the change runs, the colony is saved, and {@code then} shows what comes
+     * next while the hut is still there (null: the dialog stays closed, as after any click).
+     */
+    private ActionButton act(String label, Player shownTo, Colony c, Hut h, Action need, BiConsumer<Player, DialogResponseView> change, Consumer<Player> then) {
+        return attempt(label, shownTo, c, h, need, (player, view) -> { change.accept(player, view); return true; }, then);
+    }
+
+    private ActionButton act(String label, Player shownTo, Colony c, Hut h, Action need, Consumer<Player> change, Consumer<Player> then) {
+        return act(label, shownTo, c, h, need, (player, view) -> change.accept(player), then);
+    }
+
+    /** The same, for a change that may refuse: false stops there, unsaved, with the dialog closed (it says why itself). */
+    private ActionButton attempt(String label, Player shownTo, Colony c, Hut h, Action need, java.util.function.BiPredicate<Player, DialogResponseView> change, Consumer<Player> then) {
+        return button(label, shownTo, c, h, (player, view) -> {
+            if (need != null && !c.permissions.has(player, need)) { refuse(player, c, need); return; }
+            if (!change.test(player, view)) return;
             plugin.save(c);
-            hut(player, c, h);
+            if (then != null && c.huts.contains(h)) then.accept(player);
         });
+    }
+
+    private ActionButton attempt(String label, Player shownTo, Colony c, Hut h, Action need, java.util.function.Predicate<Player> change, Consumer<Player> then) {
+        return attempt(label, shownTo, c, h, need, (player, view) -> change.test(player), then);
     }
 
     /** A button that also needs {@code need} when clicked: ranks can change while the menu is open. */

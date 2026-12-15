@@ -69,7 +69,7 @@ public final class NetherWorker extends Crafter {
     // ---- its state --------------------------------------------------------------------------------------------------
 
     /** The foods it takes along (the mod's menu); players choose them. */
-    public final Set<Material> menu = new LinkedHashSet<>();
+    final Set<Material> menu = new LinkedHashSet<>();
     private int periodDay, trips, seenDay;
     private List<NetherTrip.Find> finds; // while on a trip: what it will have found
     private int awayTicks;    // until it is back
@@ -92,7 +92,7 @@ public final class NetherWorker extends Crafter {
     }
 
     /** Most foods on its menu. */
-    public int mostFoods() {
+    int mostFoods() {
         return hut.level * FOODS_PER_LEVEL;
     }
 
@@ -614,5 +614,15 @@ public final class NetherWorker extends Crafter {
 
     private static void counts(ConfigurationSection s, Map<String, Integer> into) {
         if (s != null) for (String k : s.getKeys(false)) into.put(k, s.getInt(k));
+    }
+
+    @Override
+    public List<ItemList> lists() {
+        List<ItemList> lists = new ArrayList<>(super.lists()); // a crafter's fuel and ore lists first, if it has them
+        lists.add(new ItemList("Food for the trips (" + menu.size() + " of " + mostFoods() + ")", "food for the trips",
+                "It asks for a stack of each and takes 16 along to the Nether, where it eats them to keep healing.", menu,
+                i -> Food.isMeal(new ItemStack(i.getType())) && menu.size() < mostFoods(), Job::name,
+                "can't be added: it isn't food it eats, or the list is full at this level."));
+        return lists;
     }
 }

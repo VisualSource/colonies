@@ -46,7 +46,7 @@ public final class Florist extends Job {
             Material.OXEYE_DAISY, Material.CORNFLOWER, Material.LILY_OF_THE_VALLEY);
 
     /** Flowers players leave out (the mod's flower list: ticked ones aren't grown); saved. */
-    public final Set<Material> excluded = EnumSet.noneOf(Material.class);
+    final Set<Material> excluded = EnumSet.noneOf(Material.class);
     private record Composted(Material flower, int until) {}
     private final Map<Block, Composted> composted = new HashMap<>(); // shortcut: not saved, as the mod's; a restart loses the compost on the ground
     private List<Block> spots = List.of();
@@ -61,7 +61,7 @@ public final class Florist extends Job {
     // ---- what it may grow -----------------------------------------------------------------------------------------
 
     /** The mod's getPlantablesForBuildingLevel: poppies and dandelions up to level 1, small flowers at 2, all from 3. */
-    public static Set<Material> allowed(int level) {
+    static Set<Material> allowed(int level) {
         if (level <= 1) return EnumSet.of(Material.POPPY, Material.DANDELION);
         Set<Material> out = EnumSet.copyOf(FLOWERS);
         if (level == 2) out.removeIf(m -> !Tag.SMALL_FLOWERS.isTagged(m));
@@ -69,7 +69,7 @@ public final class Florist extends Job {
     }
 
     /** How many flowers players may leave out at a hut level (the mod's flower list view): none, 1, 1, 5, any. */
-    public static int mostExcluded(int level) {
+    static int mostExcluded(int level) {
         return level <= 1 ? 0 : level <= 3 ? 1 : level == 4 ? 5 : FLOWERS.size();
     }
 
@@ -253,5 +253,14 @@ public final class Florist extends Job {
         super.load(s, c);
         for (String m : s.getStringList("excluded")) { Material x = Material.matchMaterial(m); if (x != null) excluded.add(x); }
         actions = s.getInt("actions");
+    }
+
+    @Override
+    public List<ItemList> lists() {
+        return List.of(new ItemList("Flower list (" + excluded.size() + " left out)", "flowers left out",
+                "Flowers it won't grow. It grows the rest of what its level allows: poppies and dandelions at level 1, small flowers at 2, "
+                        + "all from 3. It may leave out " + (hut.level <= 1 ? "none" : hut.level >= 5 ? "any" : "up to " + mostExcluded(hut.level)) + " at this level.",
+                excluded, i -> allowed(hut.level).contains(i.getType()) && excluded.size() < mostExcluded(hut.level),
+                Job::name, "can't be left out: it isn't one it grows at this level, or no more can be left out here."));
     }
 }

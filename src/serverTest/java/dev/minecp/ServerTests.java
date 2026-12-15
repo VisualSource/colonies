@@ -90,6 +90,7 @@ public final class ServerTests extends MineCP {
             new Test("workers: the healer cures a patient", dev.minecp.job.WorkerTests::healer),
             new Test("workers: the teacher teaches a child", dev.minecp.job.WorkerTests::teacher),
             new Test("workers: the composter fills and empties its barrel", dev.minecp.job.WorkerTests::composter),
+            new Test("workers: each hut's item lists take what they should", dev.minecp.job.WorkerTests::itemLists),
             new Test("systems: a sick citizen uses its cures", dev.minecp.colony.SicknessTests::cure),
             new Test("systems: the sick pass it on", dev.minecp.colony.SicknessTests::spread),
             new Test("systems: a tavern visitor recruited", dev.minecp.colony.VisitorTests::recruit),

@@ -86,6 +86,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | workers: the healer cures a patient | A citizen sick with influenza goes to the pasted hospital, the healer brings it a carrot and a potato from its chest, and it gets well |
 | workers: the teacher teaches a child | A child sits in the pasted school and its intelligence grows |
 | workers: the composter fills and empties its barrel | Wheat into the barrel, compost out into the chest once it is ready |
+| workers: each hut's item lists take what they should | The lists each hut menu shows (compost, fuel, menu, ores, saplings, flowers, nether food): the right number at level 1, each taking a valid item and refusing bedrock (the florist at level 3: below that it may leave no flowers out) |
 | systems: a sick citizen uses its cures | A citizen with influenza and its cures uses one of each and is well, then immune |
 | systems: the sick pass it on | Two citizens touching: the healthy one catches the other's disease |
 | systems: a tavern visitor recruited | A visitor arrives at 10000 ticks; one item short isn't enough; paying takes the price and it joins (or runs off) |

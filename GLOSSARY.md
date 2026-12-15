@@ -2,6 +2,12 @@
 
 A Paper plugin that recreates MineColonies on a vanilla client: colonies of citizens who live in huts and work jobs.
 
+## Huts
+
+**Item list**:
+A list of items a hut's players keep, which shapes what its worker does: what it composts, burns, serves or brings along, or which ores, trees or flowers it leaves alone. Named after the mod's item lists.
+_Avoid_: filter, whitelist, blacklist
+
 ## Citizens
 
 **Citizen**:

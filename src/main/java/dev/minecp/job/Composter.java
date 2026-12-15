@@ -48,7 +48,7 @@ public final class Composter extends Job {
         boolean done;
     }
 
-    public final Set<Material> list = EnumSet.noneOf(Material.class); // what it composts, chosen by players (the mod's item list); saved
+    final Set<Material> list = EnumSet.noneOf(Material.class); // what it composts, chosen by players (the mod's item list); saved
     private final Map<Block, Barrel> barrels = new HashMap<>(); // saved
     private List<Block> spots = List.of(); // its building's barrels at spotsLevel
     private int spotsLevel = -1;
@@ -303,5 +303,12 @@ public final class Composter extends Job {
             st.done = Boolean.parseBoolean(p[5]);
             barrels.put(hut.block.getWorld().getBlockAt(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2])), st);
         }
+    }
+
+    @Override
+    public List<ItemList> lists() {
+        return List.of(new ItemList("Compost list (" + list.size() + ")", "compost list",
+                "It asks for these and composts them. How much one fills a barrel of 64: rich foods, podzol and composted dirt 8, most plants and foods 4, "
+                        + "seeds, saplings and poor foods 2.", list, i -> Compost.strength(i) > 0, Compost::label, "doesn't compost."));
     }
 }

@@ -60,12 +60,12 @@ public class Crafter extends Job {
     public final boolean crafts;
     /** It learns furnace recipes and smelts in its building's furnaces. */
     public final boolean smelts;
-    public final java.util.Set<Material> fuel = Furnaces.startingFuel(); // what a smelter burns (the mod's fuel list); saved
-    public final java.util.Set<Material> noOre = java.util.EnumSet.noneOf(Material.class); // the Smeltery's ores it won't smelt or ask for (the mod's ITEMLIST_ORE); saved
+    final java.util.Set<Material> fuel = Furnaces.startingFuel(); // what a smelter burns (the mod's fuel list); saved
+    final java.util.Set<Material> noOre = java.util.EnumSet.noneOf(Material.class); // the Smeltery's ores it won't smelt or ask for (the mod's ITEMLIST_ORE); saved
     /** It learns brewing recipes (the Alchemist). */
     public final boolean brews;
     /** The Smeltery: knows every ore recipe without being taught, and asks for and smelts any ore. */
-    public final boolean oreSmelter;
+    final boolean oreSmelter;
     /** Players teach it recipes (not the Smeltery, Crusher or Concrete Mixer). */
     public final boolean taught;
     public final List<NamespacedKey> recipes = new ArrayList<>(); // taught; saved
@@ -817,5 +817,15 @@ public class Crafter extends Job {
                 if (key != null) improved.put(key, Integer.parseInt(e.substring(at + 1)));
             } catch (NumberFormatException bad) {} // a hand-edited entry: left out rather than losing the colony
         }
+    }
+
+    @Override
+    public List<ItemList> lists() {
+        List<ItemList> lists = new ArrayList<>();
+        if (smelts) lists.add(fuelList(fuel));
+        if (oreSmelter) lists.add(new ItemList("Ore list (" + noOre.size() + " left out)", "ores left out", // the mod's itemlist_ore
+                "Ores it won't smelt or ask couriers for. It smelts every other ore.", noOre,
+                i -> CraftRules.isOre(i.getType()), Job::name, "isn't an ore."));
+        return lists;
     }
 }

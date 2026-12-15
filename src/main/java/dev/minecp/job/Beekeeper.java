@@ -47,7 +47,7 @@ public final class Beekeeper extends Job {
     private static final int BOTTLES_KEPT = 4;           // the mod's keepX
     private static final double REACH = 2.5;             // ours: close enough to work a hive or a bee
 
-    public final Set<Material> flowers = EnumSet.noneOf(Material.class); // its flower list (the mod's item list); saved
+    final Set<Material> flowers = EnumSet.noneOf(Material.class); // its flower list (the mod's item list); saved
     private boolean lastBottle; // "both": it takes turns
     private Bee mate;           // the fed bee's partner, fed next
     private int actions;
@@ -221,7 +221,7 @@ public final class Beekeeper extends Job {
     }
 
     /** Flowers bees breed with (vanilla's flowers tag), which its list may hold. */
-    public static boolean flower(Material m) {
+    static boolean flower(Material m) {
         return Tag.ITEMS_FLOWERS.isTagged(m);
     }
 
@@ -282,5 +282,12 @@ public final class Beekeeper extends Job {
         super.load(s, c);
         for (String h : s.getStringList("hives")) if (dev.minecp.colony.ColonyStore.spotAt(h) instanceof Block b) linked.add(b);
         for (String m : s.getStringList("flowers")) { Material mat = Material.matchMaterial(m); if (mat != null) flowers.add(mat); }
+    }
+
+    @Override
+    public List<ItemList> lists() {
+        return List.of(new ItemList("Flower list (" + flowers.size() + ")", "flower list",
+                "It asks for these and feeds them to its bees to breed them.", flowers, i -> flower(i.getType()), Job::name,
+                "isn't a flower bees breed with."));
     }
 }
