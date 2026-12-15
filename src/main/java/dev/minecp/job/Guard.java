@@ -391,6 +391,16 @@ public final class Guard extends Job {
     }
 
     @Override
+    public boolean sheltersInRaid() {
+        return false; // it fights
+    }
+
+    @Override
+    public boolean takesLeisure() {
+        return false; // on duty
+    }
+
+    @Override
     public boolean sleepsAtNight() {
         return false; // on duty (it naps now and then instead, as the mod's guards)
     }

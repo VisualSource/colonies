@@ -132,29 +132,35 @@ public final class Sickness {
     }
 
     /**
-     * Its tick while sick (or hurt with a hospital to go to): instead of work, as the mod's sick task. @return false if
-     * it has nothing to do as a patient and gets on with its day.
+     * Whether it is a patient this tick (sick, or hurt with a hospital to go to), so careFor runs instead of its day.
+     * A hurt citizen with no hospital is no patient, and goes by its work hut again next time.
      */
-    boolean careFor(Colonist c, Job job) {
+    boolean needsCare(Colonist c, Job job) {
         // the mod's: a guard eats first and finishes what it's doing; others stop work at once
         if (job instanceof dev.minecp.job.Guard && (!job.interruptible() || c.meal != null)) return false;
+        if (c.disease != null) return true;
+        if (hospital(c) != null && hurt(c, job)) return true;
+        seenHut.remove(c);
+        return false;
+    }
+
+    /** Its tick as a patient (needsCare): instead of work, as the mod's sick task. */
+    void careFor(Colonist c, Job job) {
         Hut hospital = hospital(c);
         if (c.disease == null) { // hurt: to a hospital bed, if there is a hospital, until it is above 6 (the mod's FIND_EMPTY_BED)
-            if (hospital == null || !hurt(c, job)) { seenHut.remove(c); return false; }
             c.setStatus("Hurt: at the hospital");
             if (byWorkHut(c, job)) rest(c, hospital);
-            return true;
+            return;
         }
         c.setStatus("Sick: " + c.disease.label);
-        if (hasCure(c)) { applyCure(c); return true; }
+        if (hasCure(c)) { applyCure(c); return; }
         if (hospital == null) { // by its work hut first, then it wanders near it; its status and menu say what it needs (the mod's GO_TO_HUT, then NO_HOSPITAL)
-            if (!byWorkHut(c, job)) return true;
+            if (!byWorkHut(c, job)) return;
             Block near = job != null ? job.hut.block : c.home != null ? c.home.block : colony.hall();
             c.wander(near.getLocation().toCenterLocation());
-            return true;
+            return;
         }
         if (byWorkHut(c, job) && rest(c, hospital)) selfCure(c); // waiting for the healer
-        return true;
     }
 
     /** The mod's GO_TO_HUT: a patient with a job goes by its work hut on the way to the hospital. @return true once it has. */

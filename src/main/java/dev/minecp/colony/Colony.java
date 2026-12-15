@@ -3,7 +3,6 @@ package dev.minecp.colony;
 import dev.minecp.build.BuildOrder;
 import dev.minecp.build.DecorationController;
 import dev.minecp.build.Tape;
-import dev.minecp.citizen.Chat;
 import dev.minecp.citizen.Colonist;
 import dev.minecp.job.Builder;
 import dev.minecp.job.Cook;
@@ -209,7 +208,8 @@ public final class Colony {
     public final Raids raids = new Raids(this);
     public final Mercenaries mercenaries = new Mercenaries(this);
     public final Leisure leisure = new Leisure(this);
-    private final Play play = new Play(this);
+    final Play play = new Play(this);
+    private final CitizenAI citizenAI = new CitizenAI(this);
     public final Connections connections = new Connections(this);
     public final Attackers attackers = new Attackers(this);
     public final dev.minecp.research.Studies research = new dev.minecp.research.Studies(this);
@@ -1202,7 +1202,6 @@ public final class Colony {
         }
         long time = world().getTime(); // 0..23999
         routine.clock(time);
-        boolean raining = !alwaysWorkInRain && world().hasStorm() && research.effect(Effects.WORK_IN_RAIN) == 0; // research: everyone works in it
         if (colonyTick % 20 == 0) graves.removeIf(g -> g.isLoaded() && !g.decay(20)); // the mod's grave ticks only while loaded
         if (colonyTick % 20 == 0) requests.refresh(); // who fills what each hut is waiting for
         if (colonyTick % 20 == 0) for (Job j : jobs) j.everySecond();
@@ -1215,120 +1214,9 @@ public final class Colony {
         raids.tick();
         mercenaries.tick();
         sickness.tick();
-        double walking = 1 + research.effect(Effects.WALKING);
-        boolean vines = research.effect(Effects.VINES) > 0, rails = research.effect(Effects.RAILS) > 0;
-        int air = research.effect(Effects.MORE_AIR) > 0 ? 600 : 300; // the mod's Fresh Air
-        for (Colonist c : List.copyOf(colonists)) { // a citizen may die during its tick
-            Job job = jobOf(c);
-            if (colonyTick % 20 == 0) chat(c, job);
-            if (job != null && job.away()) { c.despawn(); continue; }
-            if (!c.tick()) continue;
-            if (job != null && job.arrived(c)) continue;
-            c.pace = walking + (job == null ? 0 : job.walkBonus()); // for its next tick's walk; working sets its job's pace below
-            c.climbsVines = vines;
-            c.ridesRails = rails;
-            c.waypoints = waypoints;
-            if (colonyTick % 20 == 0) c.maxAir(air);
-            if (colonyTick % 20 == 0) { // the mod's gatherXp, every 20 ticks: the jobless take orbs too, but learn nothing from them
-                double xp = c.gatherOrbs();
-                if (xp > 0 && job != null) job.absorb(c, xp);
-                c.pickUpItems(inventorySlots()); // the mod's pickupItems, in the same 20-tick update
-            }
-            routine.hunger(c, job);
-            if (colonyTick % Leisure.UPDATE == 0) leisure.update(c);
-            health.heal(c);
-            if (c.fleeTicks > 0) c.fleeTicks--;
-            boolean afraid = c.afraidChecks >= 0 && (colonyTick % 5 != 0 || health.afraid(c)); // checked every 5 ticks
-            if (c.fleeTicks > 0 || afraid) { c.setStatus("Fleeing"); continue; }
-            if (c.talkTicks > 0) { c.talkTicks--; continue; } // a player clicked it: it stands still for a moment
-            if (c.sentTo != null) { // the walk command (the mod's: within 4 blocks or 3 minutes, then it stands 5 s)
-                Location at = c.location();
-                if (at.getWorld() == c.sentTo.getWorld() && at.distance(c.sentTo) > 4 && at.getWorld().getGameTime() < c.sentUntil) {
-                    // nowhere a route gets closer: the walk ends rather than searching again every tick
-                    if (!c.isMoving() && !c.walk(c.sentTo) && !c.approach(c.sentTo, Double.MAX_VALUE)) c.sentUntil = 0;
-                    c.setStatus("Sent by a command");
-                    continue;
-                }
-                c.sentTo = null;
-                c.talkTicks = 100;
-                continue;
-            }
-            if (sickness.inHospital(c) && sickness.careFor(c, job)) continue; // in a hospital bed: before a raid or the night, as the mod
-            boolean hide = raids.raided() && !(job instanceof dev.minecp.job.Guard); // the mod: citizens shelter at home during a raid
-            if (hide) c.chat.raise("Help! The colony is being raided. I am running for shelter.", dev.minecp.citizen.Chat.Priority.IMPORTANT, raids::raided);
-            if (hide || time > Routine.NIGHT - 2000 && (c.bedtime || routine.shouldGoSleep(c, job, time))) { // from late evening to dawn
-                if (!c.bedtime && c.meal != null) { c.meal.abandon(); c.meal = null; }
-                c.bedtime = true;
-                c.leisureTime = 0; // the mod's setAsleep
-                if (job == null || job.leaveWork(c)) routine.goToBed(c);
-                if (c.bed() != null && Bukkit.getCurrentTick() % 30 == 0) // the mod's sleeping particle every 30 ticks; ours: a vanilla cloud puff
-                    c.location().getWorld().spawnParticle(org.bukkit.Particle.CLOUD, c.location().add(0, 1, 0), 1, 0, 0, 0, 0);
-                continue;
-            }
-            if (c.bedtime) { c.bedtime = false; c.wake(); }
-            if ((c.disease != null || sickness.hurt(c, job)) && sickness.careFor(c, job)) { // sick or hurt: before meals and work, as the mod
-                if (c.meal != null) { c.meal.abandon(); c.meal = null; } // its food back, out of the restaurant's queue
-                continue;
-            }
-            if (c.meal != null && job != null && !job.interruptible()) { c.meal.abandon(); c.meal = null; } // not now (the mod's canAIBeInterrupted)
-            if (c.meal != null) { // eating comes before work
-                if (c.mount() != null && ridesToEat(c)) c.keepRiding(); // cavalry ride to the restaurant, getting off near it
-                if (c.meal.tick(this, job)) {
-                    c.hungerNote = c.meal.why;
-                    if (c.meal.why != null) c.foodRetry = Routine.FOOD_RETRY_TICKS;
-                    c.meal = null;
-                }
-                continue;
-            }
-            if (c.mourning > 0) { // the mod's EntityAIMournCitizen: no work today; near the grave if the undertaker buried them
-                c.setStatus("Mourning");
-                if (!c.mourns.isEmpty()) c.chat.raise("I'm still processing " + c.mourns.getFirst() + "s death, I can't work today.", dev.minecp.citizen.Chat.Priority.IMPORTANT, () -> c.mourning > 0);
-                if (job == null || job.leaveWork(c)) c.wander(mournPlace(c));
-                continue;
-            }
-            if (job != null && raining && !job.worksInRain()) { // the mod's workers stay in out of the rain
-                c.setStatus("Rain: off work");
-                if (job.leaveWork(c)) leisure.idle(c, routine.homeOf(c).getLocation().toCenterLocation(), colonyTick);
-            } else if (job != null && c.leisureTime > 0 && job.interruptible() && !(job instanceof dev.minecp.job.Guard)) { // the mod's: free time, unless busy
-                if (job.leaveWork(c)) leisure.idle(c, routine.homeOf(c).getLocation().toCenterLocation(), colonyTick);
-            } else if (job != null) {
-                c.pace = (walking + job.walkBonus()) * job.pace(); // only while working: an undertaker runs to a grave, not to bed or a meal
-                job.tick(c);
-            }
-            else if (c.child && dev.minecp.job.Teacher.schoolOf(this, c) instanceof dev.minecp.job.Teacher school) school.pupilTick(c); // to school
-            else if (!(c.child && play.tick(c))) {
-                c.setStatus(c.child ? "Playing" : "Unemployed");
-                leisure.idle(c, (c.home != null ? c.home.block : hall()).getLocation().toCenterLocation(), colonyTick);
-            }
-        }
+        citizenAI.tick(colonyTick, time);
         leisure.forget(colonyTick);
         if (colonyTick % 1200 == 0) play.forget();
-    }
-
-    /**
-     * What it has to say to players (the mod's interactions), checked once a second: why its work is stuck (the mod's
-     * blocking lines, from the job's note; not a rest, when it is only done for now), and each thing its hut waits on a
-     * player for (the mod's player resolver line, "pending" as its async requests). Then its own lines and head icon.
-     */
-    private void chat(Colonist c, Job job) {
-        if (job != null) {
-            String note = job.note;
-            c.chat.raise(note, Chat.Priority.BLOCKING, () -> note != null && jobOf(c) == job && note.equals(job.note) && !note.equals(job.rest));
-            for (Requests.Request r : requests.of(job)) {
-                String label = r.label();
-                c.chat.raise("It would make my job much easier if I had " + label + ".", Chat.Priority.PENDING,
-                        () -> jobOf(c) == job && requests.of(job).stream().anyMatch(o -> o.state == Requests.State.WAITING && o.label().equals(label)));
-            }
-        }
-        if (c.disease != null) { // the mod's EntityAISickTask lines, blocking
-            var d = c.disease;
-            String cure = c.disease.label + " and need to be cured with " + d.cureLabel() + "!";
-            c.chat.raise("I have " + cure + " Please build a Hospital (or give me the items directly).", Chat.Priority.BLOCKING,
-                    () -> c.disease == d && sickness.hospital(c) == null);
-            c.chat.raise("I'm waiting to be cured of " + cure, Chat.Priority.BLOCKING, () -> c.disease == d && sickness.hospital(c) != null);
-        }
-        happiness.complain(c);
-        c.heard(world().getGameTime());
     }
 
     private Warehouse warehouse;
@@ -1341,21 +1229,6 @@ public final class Colony {
         }
         return null;
     }
-
-    /**
-     * A mounted citizen going to eat stays on its horse until it is within 40 blocks of the restaurant, counted along each
-     * axis (the mod's DININGHALL_HORSE_PARKING_RANGE, a Manhattan distance); without a restaurant it gets off where it is.
-     */
-    private boolean ridesToEat(Colonist c) {
-        Cook r = restaurant();
-        if (r == null) return false;
-        Location at = c.location();
-        Block to = r.hut.block;
-        return at.getWorld() == to.getWorld()
-                && Math.abs(at.getBlockX() - to.getX()) + Math.abs(at.getBlockY() - to.getY()) + Math.abs(at.getBlockZ() - to.getZ()) > HORSE_PARKING;
-    }
-
-    private static final int HORSE_PARKING = 40; // DININGHALL_HORSE_PARKING_RANGE
 
     /** The data packs' diseases were read again: the sick get the new version of theirs (ours: one no pack has any more stays as it was). */
     public void diseasesReloaded() {
@@ -1463,16 +1336,6 @@ public final class Colony {
     public Colonist colonistOf(org.bukkit.entity.Entity e) {
         for (Colonist c : colonists) if (c.owns(e)) return c;
         return null;
-    }
-
-    /** A named grave of someone it mourns, else the town hall (the mod also stares at other citizens half the time). */
-    private Location mournPlace(Colonist c) {
-        for (Job j : jobs) if (j instanceof dev.minecp.job.Undertaker u)
-            for (String dead : c.mourns) {
-                Block grave = u.restingPlace(dead);
-                if (grave != null) return grave.getLocation().toCenterLocation();
-            }
-        return hall().getLocation().toCenterLocation();
     }
 
     /** The undertaker brought {@code g}'s citizen back: a citizen again where the grave was, mourned no more. */

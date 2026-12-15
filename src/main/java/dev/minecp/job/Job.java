@@ -432,6 +432,16 @@ public abstract class Job {
         return true;
     }
 
+    /** Whether its worker runs home for shelter during a raid (the mod's: all but guards). */
+    public boolean sheltersInRaid() {
+        return true;
+    }
+
+    /** Whether its worker leaves work for its free time (the mod's: all but guards). */
+    public boolean takesLeisure() {
+        return true;
+    }
+
     /**
      * The tool for breaking a block of {@code m}: shears for what shears cut (leaves, vines, grass, cobwebs...) when its
      * hut's "use shears" setting is on (the mod's getBestToolForBlock), else the one its mineable tag names, or none.
