@@ -68,6 +68,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | found a colony: citizens move in | The claim, the town hall, the 4 starting citizens |
 | save and load give the same colony | Saving, loading and saving again gives the same file (but the save time and held claims) |
 | save: a full colony saves as the golden file | A colony with every section the save writes, built from fixed values, saves exactly as `golden-colony.yml` (but the save time); loaded and saved again, it gives the same file |
+| systems: namesakes told apart in families, mourning and graves | A mother and her namesake die and are mourned; the mother is brought back under her own id, her child's mother and her unpaired partner's partner again, and only the namesake is still mourned |
 | a 1.3.0 save loads, converted | A save turned into 1.3.0's form loads: a disease by its enum name, a plantation's switched-off kind made manual mode, a restaurant's menu from its chest, the map permissions at their defaults; the plantation's assigned fields are in a save made before it works |
 | protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |
 | protection: what each rank may do on colony land | Placing and breaking blocks, opening a door, tossing an item, hurting a citizen and stripping a log, for a neutral, friendly, officer and hostile player, as the mod's default ranks |

@@ -189,6 +189,7 @@ public final class Health {
         }
         spot.setType(Grave.BLOCK);
         Grave g = new Grave(spot, c.name, job != null ? job.hut.type.worker : null, c.skin, items);
+        g.who = c.id;
         g.citizen = copy.saveToString();
         g.timer += (int) (colony.research.effect(Effects.GRAVE_DECAY) * 60 * 20); // research: minutes more before it decays
         colony.graves.add(g);
@@ -205,7 +206,7 @@ public final class Health {
         for (Colonist c : colony.colonists) {
             Job job = colony.jobOf(c);
             if (!(dead.home != null && c.home == dead.home || c.family.relatedTo(dead)) || job instanceof dev.minecp.job.Guard || job instanceof dev.minecp.job.Undertaker) continue;
-            c.mourns.add(dead.name);
+            c.mourns.add(dev.minecp.citizen.Family.Kin.of(dead));
             any = true;
         }
         return any;

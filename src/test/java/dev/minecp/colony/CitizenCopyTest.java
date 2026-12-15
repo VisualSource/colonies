@@ -31,14 +31,14 @@ class CitizenCopyTest {
         c.immunity = 100;
         c.sickDays = 2;
         c.skills.roll(20);
-        c.mourns.add("Bob");
+        c.mourns.add(new dev.minecp.citizen.Family.Kin(java.util.UUID.randomUUID(), "Bob"));
         c.mourning = 1;
         c.leisureTime = 300;
         c.justAte = true;
         c.family.partner = UUID.randomUUID();
         c.family.children.add(UUID.randomUUID());
         c.family.siblings.add(UUID.randomUUID());
-        c.family.parents[0] = "Cora Smith";
+        c.family.parents[0] = new dev.minecp.citizen.Family.Kin(java.util.UUID.randomUUID(), "Cora Smith");
 
         var out = new YamlConfiguration();
         ColonyStore.saveCitizen(out, null, c);

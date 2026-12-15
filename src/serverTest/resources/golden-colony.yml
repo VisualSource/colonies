@@ -213,6 +213,7 @@ graves:
     skin: 4
     timer: 12000
     decayed: false
+    who: 00000000-0000-0000-0000-000000000014
     items:
     - ==: org.bukkit.inventory.ItemStack
       DataVersion: 5136
@@ -262,12 +263,12 @@ citizens:
     inventory:
     - 2:H4sIAAAAAAAA/+NiYGBm4HZJLEkMSy0qzszPY2AQEeBgYMpMYRDMzcxLTS5KTCuxyk/Mjs/JT2dmYE3OL80rYWBgYGUAALQpeeo6AAAA
     mourns:
-    - Bob Smith
+    - 00000000-0000-0000-0000-000000000014 Bob Smith
     partner: 00000000-0000-0000-0000-00000000000d
     siblings:
     - 00000000-0000-0000-0000-00000000000c
     parents:
-    - Cora Smith
+    - 00000000-0000-0000-0000-000000000015 Cora Smith
     - ''
     mourning: 1
     leisure: 300

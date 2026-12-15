@@ -107,7 +107,7 @@ public final class Colonist {
     public int homelessDays, joblessDays, sleeplessDays, hurtDays, griefDays, defendedDays;
     public static final int DIET_SIZE = 10; // the mod's FOOD_QUEUE_SIZE
     // Mourning (the mod's CitizenMournHandler), saved: who died that it mourns, and how many of them (the first) today.
-    public final List<String> mourns = new ArrayList<>();
+    public final List<Family.Kin> mourns = new ArrayList<>();
     public int mourning;
     public final Family family = new Family(); // saved
 
@@ -242,8 +242,8 @@ public final class Colonist {
                 }
             }
         }
-        List<String> mourned = io.strings("mourns", mourns, true);
-        if (reading) mourns.addAll(mourned);
+        List<String> mourned = io.strings("mourns", mourns.stream().map(Family.Kin::save).toList(), true);
+        if (reading) for (String m : mourned) mourns.add(Family.Kin.load(m));
         if (reading) family.load(io.section());
         else family.save(io.section());
         mourning = io.integer("mourning", mourning, 0);

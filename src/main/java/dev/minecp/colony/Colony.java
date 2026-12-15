@@ -46,12 +46,19 @@ public final class Colony {
     private static final int COLONY_TICK = 500;
     private int moveIn = 30 * 20, colonyTick;
     // names for new citizens; the config's are added on enable
-    public static final List<String> FEMALE = new ArrayList<>(List.of("Ada", "Cora", "Edda", "Greta", "Ivy", "Lena", "Nell", "Pia", "Rosa",
-            "Tilda", "Vera", "Yara"));
-    public static final List<String> MALE = new ArrayList<>(List.of("Bram", "Dell", "Finn", "Hal", "Jory", "Milo", "Otto", "Sven", "Ulric",
-            "Wynn", "Kit", "Quill"));
-    public static final List<String> LAST = new ArrayList<>(List.of("Ashdown", "Brook", "Carter", "Dale", "Fairweather", "Fletcher", "Hale",
-            "Holt", "Miller", "Oakley", "Reed", "Thatcher", "Underhill", "Wells"));
+    public static final List<String> FEMALE = new ArrayList<>(List.of(
+            "Ada", "Cora", "Edda", "Greta", "Ivy", "Lena", "Nell", "Pia", "Rosa", "Tilda", "Vera", "Yara", "Agnes", "Bea",
+            "Clara", "Della", "Elin", "Elsie", "Fay", "Freya", "Gwen", "Hazel", "Hilde", "Ida", "Isla", "June", "Lark", "Mabel",
+            "Maren", "Marta", "Nora", "Olive", "Petra", "Ruth", "Sage", "Signe", "Tess", "Una", "Wilma", "Wren"));
+    public static final List<String> MALE = new ArrayList<>(List.of(
+            "Bram", "Dell", "Finn", "Hal", "Jory", "Milo", "Otto", "Sven", "Ulric", "Wynn", "Kit", "Quill", "Abel", "Arlo",
+            "Ash", "Bert", "Cole", "Corin", "Dag", "Ewan", "Felix", "Gus", "Hugo", "Ivo", "Jasper", "Lars", "Leif", "Moss",
+            "Ned", "Oren", "Pell", "Rolf", "Rowan", "Silas", "Tam", "Theo", "Tobin", "Uwe", "Wade", "Yorick"));
+    public static final List<String> LAST = new ArrayList<>(List.of(
+            "Ashdown", "Brook", "Carter", "Dale", "Fairweather", "Fletcher", "Hale", "Holt", "Miller", "Oakley", "Reed",
+            "Thatcher", "Underhill", "Wells", "Ashford", "Barley", "Birch", "Bramble", "Cobb", "Cooper", "Draper", "Fenwick",
+            "Fisher", "Forester", "Glover", "Hayward", "Hollins", "Kettle", "Larkin", "Marsh", "Mason", "Netherby", "Penrose",
+            "Rook", "Sawyer", "Shepherd", "Stone", "Tanner", "Weaver", "Yarrow"));
 
     /**
      * Which colony this is, for good: its save file, and what its signs, scrolls, flags and alliances point at. A colony
@@ -475,7 +482,7 @@ public final class Colony {
     private Colonist newCitizen(Location at, Colonist a, Colonist b) {
         long females = colonists.stream().filter(Colonist::female).count();
         boolean female = colonists.isEmpty() ? ThreadLocalRandom.current().nextBoolean() : females < colonists.size() / 2.0;
-        Colonist c = Colonist.random(a == null && b == null ? uniqueName(female) : childName(female, a, b), female, at);
+        Colonist c = Colonist.random(a == null && b == null ? newName(female) : childName(female, a, b), female, at);
         int cap = (int) happiness.overall() * 2;
         c.skills.roll(colonists.size() < Config.current.citizens().initialAmount() ? Math.max(5, cap) : cap);
         return c;
@@ -516,7 +523,7 @@ public final class Colony {
 
     /**
      * The mod's generateName with parents: a first name of its own and the last name of one parent at random (a made-up
-     * one for a missing parent), again until no citizen has it.
+     * one for a missing parent), preferring one no citizen has.
      */
     private String childName(boolean female, Colonist a, Colonist b) {
         var rnd = ThreadLocalRandom.current();
@@ -525,19 +532,25 @@ public final class Colony {
             Colonist from = rnd.nextBoolean() ? a : b;
             String last = from == null ? LAST.get(rnd.nextInt(LAST.size())) : from.name.substring(from.name.indexOf(' ') + 1);
             String name = first.get(rnd.nextInt(first.size())) + " " + last;
-            if (colonists.stream().noneMatch(c -> c.name.equals(name)) && visitors.list.stream().noneMatch(v -> v.colonist.name.equals(name))) return name;
+            if (!taken(name)) return name;
         }
-        return uniqueName(female); // every first name taken with both last names
+        return newName(female); // every first name taken with both last names
     }
 
-    String uniqueName(boolean female) {
+    /** A first and last name, one no citizen or visitor has if one turns up in 200 tries: names may repeat (citizens go by id). */
+    String newName(boolean female) {
         var rnd = ThreadLocalRandom.current();
         List<String> first = female ? FEMALE : MALE;
-        while (true) { // at least 168 combinations per list; colonies are far smaller
-            String name = first.get(rnd.nextInt(first.size())) + " " + LAST.get(rnd.nextInt(LAST.size()));
-            if (colonists.stream().noneMatch(c -> c.name.equals(name)) && visitors.list.stream().noneMatch(v -> v.colonist.name.equals(name)))
-                return name;
+        String name = null;
+        for (int i = 0; i < 200; i++) {
+            name = first.get(rnd.nextInt(first.size())) + " " + LAST.get(rnd.nextInt(LAST.size()));
+            if (!taken(name)) return name;
         }
+        return name;
+    }
+
+    private boolean taken(String name) {
+        return colonists.stream().anyMatch(c -> c.name.equals(name)) || visitors.list.stream().anyMatch(v -> v.colonist.name.equals(name));
     }
 
     private static final int CHILD_TRY_MIN = 20 * 60 * 5, CHILD_TRY_SPREAD = 20 * 60 * 10; // the mod's MIN_TIME_BEFORE_SPAWNTRY, CHILD_SPAWN_INTERVAL
@@ -576,7 +589,7 @@ public final class Colony {
             Colonist f = first;
             second = colonists.stream().filter(c -> c.id.equals(f.family.partner)).findFirst().orElse(null);
             if (second == null) {
-                List<Colonist> free = here.stream().filter(c -> c.family.partner == null && !c.name.equals(f.name) && !c.family.relatedTo(f)).toList();
+                List<Colonist> free = here.stream().filter(c -> c.family.partner == null && c != f && !c.family.relatedTo(f)).toList();
                 if (!free.isEmpty() && rnd.nextBoolean()) second = free.get(rnd.nextInt(free.size()));
                 else {
                     List<Hut> homes = huts.stream().filter(h -> h.type.isHome() && h != house && h.block.getWorld() == house.block.getWorld()
@@ -1343,15 +1356,34 @@ public final class Colony {
     /** The undertaker brought {@code g}'s citizen back: a citizen again where the grave was, mourned no more. */
     public void revive(Grave g) {
         Colonist c = revived(g);
-        for (Colonist o : colonists) { // no more mourning for them, today or tomorrow
-            int i = o.mourns.indexOf(g.name);
-            if (i < 0) continue;
-            o.mourns.remove(i);
-            if (i < o.mourning) o.mourning--;
-        }
+        for (Colonist o : colonists) // no more mourning for them, today or tomorrow
+            for (int i = 0; i < o.mourns.size(); i++) if (g.holds(o.mourns.get(i))) {
+                o.mourns.remove(i);
+                if (i < o.mourning) o.mourning--;
+                break;
+            }
         join(c);
         tell(g.name + " was brought back to life by the undertaker!");
         milestones.resurrected();
+    }
+
+    /**
+     * Its family as it died, kept only where both sides can hold it again (they forgot it when it died): a partner
+     * still alive and unpaired takes it back, living siblings too; dead ones, and a partner who has paired since, are gone.
+     */
+    private void rejoinFamily(Colonist c) {
+        var f = c.family;
+        Colonist partner = f.partner == null ? null : living(f.partner);
+        if (partner != null && partner.family.partner == null) partner.family.partner = c.id;
+        else f.partner = null;
+        f.siblings.removeIf(id -> living(id) == null);
+        for (UUID id : f.siblings) living(id).family.siblings.add(c.id);
+        f.children.removeIf(id -> living(id) == null); // a living child still has it as a parent
+    }
+
+    private Colonist living(UUID id) {
+        for (Colonist o : colonists) if (o.id.equals(id)) return o;
+        return null;
     }
 
     /**
@@ -1364,7 +1396,9 @@ public final class Colony {
             var y = new org.bukkit.configuration.file.YamlConfiguration();
             try {
                 y.loadFromString(g.citizen);
-                Colonist c = ColonyStore.loadCitizen(y, UUID.randomUUID().toString(), this, at);
+                // under its own id if known, so its children know it again (no one else has it: it was removed when it died)
+                Colonist c = ColonyStore.loadCitizen(y, (g.who != null ? g.who : UUID.randomUUID()).toString(), this, at);
+                rejoinFamily(c);
                 c.home = null;
                 c.number = 0;
                 c.health = Colonist.MAX_HEALTH;

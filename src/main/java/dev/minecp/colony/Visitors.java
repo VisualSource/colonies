@@ -164,7 +164,7 @@ public final class Visitors {
         Block spot = gate == null ? null : dev.minecp.Scrolls.spotAround(gate);
         if (spot == null) spot = dev.minecp.Scrolls.spotAround(tavern.block);
         var at = spot != null ? spot.getLocation().add(0.5, 0, 0.5) : tavern.block.getLocation().toCenterLocation();
-        Colonist c = Colonist.random(colony.uniqueName(female), female, at);
+        Colonist c = Colonist.random(colony.newName(female), female, at);
         c.skills.roll(15 + rarity * rarity / 2); // the mod's recruit level: BASE_RECRUIT_LEVEL + rarity² / 2
         list.add(new Visitor(c, tavern, item, count, STAY_TICKS));
     }

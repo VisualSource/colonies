@@ -165,7 +165,7 @@ final class CitizenAI {
             }
             case MOURN -> { // the mod's EntityAIMournCitizen: no work today; near the grave if the undertaker buried them
                 c.setStatus("Mourning");
-                if (!c.mourns.isEmpty()) c.chat.raise("I'm still processing " + c.mourns.getFirst() + "s death, I can't work today.", Chat.Priority.IMPORTANT, () -> c.mourning > 0);
+                if (!c.mourns.isEmpty()) c.chat.raise("I'm still processing " + c.mourns.getFirst().name() + "s death, I can't work today.", Chat.Priority.IMPORTANT, () -> c.mourning > 0);
                 if (job == null || job.leaveWork(c)) c.wander(mournPlace(c));
             }
             case RAIN -> { // the mod's workers stay in out of the rain
@@ -258,8 +258,8 @@ final class CitizenAI {
     /** A named grave of someone it mourns, else the town hall (the mod also stares at other citizens half the time). */
     private Location mournPlace(Colonist c) {
         for (Job j : colony.jobs) if (j instanceof dev.minecp.job.Undertaker u)
-            for (String dead : c.mourns) {
-                Block grave = u.restingPlace(dead);
+            for (var dead : c.mourns) {
+                Block grave = u.restingPlace(dead.name()); // shortcut: the undertaker keeps names only, so of two buried with one name either grave will do
                 if (grave != null) return grave.getLocation().toCenterLocation();
             }
         return colony.hall().getLocation().toCenterLocation();

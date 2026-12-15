@@ -93,6 +93,7 @@ public final class ServerTests extends MineCP {
             new Test("workers: each hut's item lists take what they should", dev.minecp.job.WorkerTests::itemLists),
             new Test("systems: a sick citizen uses its cures", dev.minecp.colony.SicknessTests::cure),
             new Test("systems: the sick pass it on", dev.minecp.colony.SicknessTests::spread),
+            new Test("systems: namesakes told apart in families, mourning and graves", dev.minecp.colony.FamilyTests::namesakes),
             new Test("systems: a tavern visitor recruited", dev.minecp.colony.VisitorTests::recruit),
             new Test("systems: mercenaries hired", dev.minecp.colony.MercenaryTests::hire),
             new Test("systems: a gate opens, closes and comes down whole", GateTests::gate),

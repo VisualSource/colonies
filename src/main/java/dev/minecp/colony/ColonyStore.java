@@ -229,6 +229,7 @@ public final class ColonyStore {
     }
 
 
+
     /** A block as "world;x;y;z", for saves and items. */
     public static String spot(org.bukkit.block.Block b) {
         return b.getWorld().getName() + ";" + b.getX() + ";" + b.getY() + ";" + b.getZ();

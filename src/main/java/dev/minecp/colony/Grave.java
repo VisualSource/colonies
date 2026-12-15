@@ -27,6 +27,7 @@ public final class Grave implements InventoryHolder {
     final int skin;                // for a citizen the undertaker brings back
     public final Inventory items;
     String citizen;                // the citizen as saved (YAML), for the undertaker; null in graves from before v1.3.0
+    java.util.UUID who;            // the citizen's id, which its mourners know; null in saves from before 1.4.0
     public boolean reserved;       // an undertaker is working on it (not saved: the undertaker saves its grave)
     int timer = DECAY_TICKS;
     boolean decayed;
@@ -52,7 +53,14 @@ public final class Grave implements InventoryHolder {
         timer = io.integer("timer", timer);
         decayed = io.bool("decayed", decayed);
         citizen = io.string("citizen", citizen, null); // none before v1.3.0
+        String id = io.string("who", who == null ? null : who.toString(), null); // none in older saves
+        if (io.reading()) who = id == null ? null : java.util.UUID.fromString(id);
         if (!io.reading()) io.section().set("items", java.util.Arrays.stream(items.getContents()).filter(java.util.Objects::nonNull).toList());
+    }
+
+    /** Whether {@code mourned} lies here: by id, or by name where an older save or grave has none. */
+    boolean holds(dev.minecp.citizen.Family.Kin mourned) {
+        return mourned.id() != null && who != null ? mourned.id().equals(who) : mourned.name().equals(name);
     }
 
     /** A grave as saved, or null if its world isn't loaded. */

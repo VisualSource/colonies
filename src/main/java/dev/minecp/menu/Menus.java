@@ -1013,7 +1013,7 @@ public final class Menus {
         };
         var f = x.family;
         body.add(text(Component.text("Partner: " + (f.partner == null ? "none" : names.apply(List.of(f.partner))))));
-        List<String> parents = java.util.Arrays.stream(f.parents).filter(n -> !n.isEmpty()).toList();
+        List<String> parents = java.util.Arrays.stream(f.parents).filter(java.util.Objects::nonNull).map(dev.minecp.citizen.Family.Kin::name).toList();
         body.add(text(Component.text("Parents: " + (parents.isEmpty() ? "unknown" : String.join(", ", parents)))));
         body.add(text(Component.text("Children: " + names.apply(f.children))));
         body.add(text(Component.text("Siblings: " + names.apply(f.siblings))));

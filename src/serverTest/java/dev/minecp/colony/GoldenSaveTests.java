@@ -67,7 +67,8 @@ public final class GoldenSaveTests {
      * (which carry it too). The format is the same across versions, so a Minecraft update shouldn't need -Pregolden.
      */
     private static String steady(String yaml) {
-        return yaml.replaceAll("(?m)^(\\s*)DataVersion: \\d+$", "$1DataVersion: _")
+        return yaml.replace("\r\n", "\n") // a checkout may have turned the file's line ends into Windows ones
+                .replaceAll("(?m)^(\\s*)DataVersion: \\d+$", "$1DataVersion: _")
                 .replaceAll("(?m)^(\\s*- \\d+:)[A-Za-z0-9+/=]+$", "$1_");
     }
 
@@ -122,7 +123,9 @@ public final class GoldenSaveTests {
         c.founded = 1_700_000_000_000L;
         c.raidable = false;
         c.permissions.setRank(id(2), "Friend", Rank.FRIEND);
-        c.graves.add(new Grave(w.getBlockAt(x + 3, y, z + 3), "Bob Smith", "Builder", 4, List.of(new ItemStack(Material.BREAD, 3))));
+        Grave bob = new Grave(w.getBlockAt(x + 3, y, z + 3), "Bob Smith", "Builder", 4, List.of(new ItemStack(Material.BREAD, 3)));
+        bob.who = id(20);
+        c.graves.add(bob);
 
         Location origin = new Location(w, x + 30, y, z + 30);
         Colony.Decoration deco = new Colony.Decoration("decorations/well", "Well", origin, StructureRotation.COUNTERCLOCKWISE_90, true);
@@ -150,11 +153,11 @@ public final class GoldenSaveTests {
         ada.idleDays = 1;
         ada.skills.load(List.of("ATHLETICS:5:10", "INTELLIGENCE:3:0"));
         ada.inventory(9).setItem(2, new ItemStack(Material.OAK_LOG, 5));
-        ada.mourns.add("Bob Smith");
+        ada.mourns.add(new dev.minecp.citizen.Family.Kin(id(20), "Bob Smith"));
         ada.mourning = 1;
         ada.family.partner = id(13);
         ada.family.siblings.add(id(12));
-        ada.family.parents[0] = "Cora Smith";
+        ada.family.parents[0] = new dev.minecp.citizen.Family.Kin(id(21), "Cora Smith");
         ada.leisureTime = 300;
         ada.justAte = true;
         c.colonists.add(ada);
