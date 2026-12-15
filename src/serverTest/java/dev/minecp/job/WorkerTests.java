@@ -257,7 +257,7 @@ public final class WorkerTests {
         });
         Predicate<ItemStack> poppy = i -> i.getType() == Material.POPPY;
         t.await("the poppy cut and every spot composted", 5 * MINUTE, () -> count(f.bag(), poppy) + count(f.chest(), poppy) > 0
-                && count(f.bag(), Compost::is) + count(f.chest(), Compost::is) <= 16 - spots[0]);
+                && count(f.bag(), Compost::is) + count(f.chest(), Compost::is) <= 16 - spots[0], () -> report(t, c, f));
     }
 
     /** The healer brings a sick citizen in its hospital the cure items from its chest; the patient then gets well. */

@@ -279,13 +279,7 @@ public final class Raids {
     private final Map<Mob, Integer> roamUntil = new HashMap<>(); // reached its hut: walking about it until then
     private final Map<Mob, Integer> campWalkAt = new HashMap<>(); // camping: its next walk about the fires
     private static final int RETARGET = 4800; // the mod's: a raider picks again every 240 s
-    // Saved between raids:
-    int nightsSince, raidDifficulty = 7, extraNights;
-    public boolean raidTonight; // set by /colonies colony raid tonight too
-    private Culture tonightType; // the raid command's type for tonight's raid, else null: by biome
-    private int tonightAmount;   // and its amount, else 0: the mod's size
-    boolean adaptPending;
-    int lastLost, lastMax;
+    final RaidSchedule schedule = new RaidSchedule(); // saved
     /** Past raids (the mod's RaidHistory), oldest first. Saved. */
     private final List<Past> history = new ArrayList<>();
 
@@ -369,33 +363,15 @@ public final class Raids {
      * decides about the next.
      */
     void nightfall() {
-        if (adaptPending) adapt();
-        if (underway()) {
-            nightsSince = 0;
+        boolean underway = underway();
+        boolean due = schedule.nightfall(underway, Config.current.raids(), ThreadLocalRandom.current());
+        if (underway) {
             if (--nightsLeft <= 0) { finish(End.LEFT); sailOff(); }
             return;
         }
         sailOff();
-        nightsSince++;
-        if (raidTonight) { // kept until a raid starts or the colony is found too small for it, as in the mod (RaidSpawnResult.TOO_SMALL)
-            if (canRaid() && (level() < MIN_LEVEL || start(false, tonightAmount, tonightType) == null)) { raidTonight = false; tonightType = null; tonightAmount = 0; }
-            return;
-        }
-        var rnd = ThreadLocalRandom.current();
-        int average = Config.current.raids().averageNights(), minimum = Config.current.raids().minimumNights();
-        if (nightsSince < minimum + extraNights) return;
-        raidTonight = nightsSince > average + 2 || average <= minimum || rnd.nextInt(average - minimum) == 0;
-    }
-
-    /** More than 15% lost makes the next raids easier and later; under 5% makes them harder (1 to 14). */
-    private void adapt() {
-        adaptPending = false;
-        double lostPct = (double) lastLost / Math.max(1, lastMax);
-        if (lostPct > 0.15) {
-            raidDifficulty -= (int) (lostPct / 0.15);
-            extraNights = Math.max(extraNights, (int) Math.ceil(Config.current.raids().averageNights() * 0.4));
-        } else if (lostPct < 0.05) raidDifficulty++;
-        raidDifficulty = Math.clamp(raidDifficulty, 1, 14);
+        // due: kept until a raid starts or the colony is found too small for it, as in the mod (RaidSpawnResult.TOO_SMALL)
+        if (due && canRaid() && (level() < MIN_LEVEL || start(false, schedule.amount(), schedule.type()) == null)) schedule.clear();
     }
 
     /** Raids on, not peaceful, and the owner or an officer online (the mod's canRaid). */
@@ -425,11 +401,6 @@ public final class Raids {
         return (int) (l * Math.min(1.0, (double) colony.colonists.size() / colony.capacity()));
     }
 
-    private double modifier() {
-        World w = colony.world();
-        return (raidDifficulty / 10.0 + 0.2) * (Config.current.raids().difficulty() / 5.0) * (w.getDifficulty().ordinal() / 2.0);
-    }
-
     // ---- start ----------------------------------------------------------------------------------------------------
 
     /** The mod's raid types the raid command takes. */
@@ -448,13 +419,11 @@ public final class Raids {
     public String raidTonight(int amount, String type) {
         Culture culture = culture(type);
         if (type != null && culture == null) return "No raid type " + type + ". Try one of " + String.join(", ", types()) + ".";
-        raidTonight = true;
-        tonightType = culture;
-        tonightAmount = amount;
+        schedule.plan(culture, amount);
         return null;
     }
 
-    private static Culture culture(String type) {
+    static Culture culture(String type) {
         for (Culture c : Culture.values()) if (c.id.equals(type)) return c;
         return null;
     }
@@ -468,7 +437,7 @@ public final class Raids {
         if (underway()) return "A raid is already under way.";
         int level = level();
         if (!forced && level < MIN_LEVEL) return "The colony is too small to be raided (raid level " + level + " of " + MIN_LEVEL + ").";
-        double d = modifier();
+        double d = schedule.modifier(Config.current.raids(), colony.world().getDifficulty());
         if (amount <= 0) {
             long members = Bukkit.getOnlinePlayers().stream().filter(p -> colony.permissions.isMember(p.getUniqueId())).count();
             amount = 1 + Math.min(Config.current.raids().maxRaiders(), (int) (level / 60.0 * d * (1 + 0.05 * members) * ThreadLocalRandom.current().nextDouble(0.85, 1.15)));
@@ -495,8 +464,7 @@ public final class Raids {
         }
         if (hordes.isEmpty()) return "No place to spawn raiders was found around the colony.";
         nightsLeft = NIGHTS;
-        nightsSince = 0;
-        extraNights = 0;
+        schedule.started();
         startedAt = Bukkit.getCurrentTick();
         lost = 0;
         fewWarned = false;
@@ -1764,11 +1732,8 @@ public final class Raids {
         if (bar != null) Bukkit.getOnlinePlayers().forEach(p -> p.hideBossBar(bar));
         bar = null;
         target = null;
-        lastLost = lost;
-        lastMax = colony.capacity();
-        adaptPending = true;
+        schedule.ended(lost, colony.capacity(), end == End.DEFEAT, Config.current.raids());
         if (end == End.DEFEAT) {
-            extraNights = Config.current.raids().averageNights() * 2;
             colony.tell("Defeat! The raiders did what they came for, and will be back another day.");
             return;
         }
@@ -1851,13 +1816,7 @@ public final class Raids {
     }
 
     void save(ConfigurationSection s) {
-        s.set("nights-since", nightsSince);
-        s.set("difficulty", raidDifficulty);
-        s.set("extra-nights", extraNights);
-        s.set("tonight", raidTonight);
-        if (tonightType != null) s.set("tonight-type", tonightType.id);
-        if (tonightAmount > 0) s.set("tonight-amount", tonightAmount);
-        if (adaptPending) s.set("last-lost", List.of(lastLost, lastMax));
+        schedule.save(s);
         if (!history.isEmpty()) s.set("history", history.stream().map(Past::save).toList());
         if (underway()) saveRaid(s.createSection("raid"));
     }
@@ -1930,14 +1889,7 @@ public final class Raids {
     }
 
     void load(ConfigurationSection s) {
-        nightsSince = s.getInt("nights-since");
-        raidDifficulty = s.getInt("difficulty", 7);
-        extraNights = s.getInt("extra-nights");
-        raidTonight = s.getBoolean("tonight");
-        tonightType = culture(s.getString("tonight-type"));
-        tonightAmount = s.getInt("tonight-amount");
-        List<Integer> last = s.getIntegerList("last-lost");
-        if (last.size() == 2) { adaptPending = true; lastLost = last.get(0); lastMax = last.get(1); }
+        schedule.load(s);
         for (String p : s.getStringList("history")) { Past x = Past.load(p); if (x != null) history.add(x); }
         restoreLeftovers();
         if (s.isConfigurationSection("raid")) loadRaid(s.getConfigurationSection("raid"));
