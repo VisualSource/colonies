@@ -307,7 +307,7 @@ public final class Stablemaster extends Job {
     // ---- what it asks for and keeps ------------------------------------------------------------------------------
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>();
         if (hut.level < 1) return wants;
         if (has(Material.LEAD) + inChest(i -> i.getType() == Material.LEAD) == 0) wants.add(new Want("lead", i -> i.getType() == Material.LEAD, 1));

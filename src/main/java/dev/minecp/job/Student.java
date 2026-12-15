@@ -137,7 +137,7 @@ public final class Student extends Job {
 
     /** With no paper or books on hand or in the chest: a stack of either (the mod's study items request), once for the building. */
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         if (hut.level < 1 || !first() || has(Student::studyItem) + inChest(Student::studyItem) > 0) return List.of();
         return List.of(new Want("paper or books", Student::studyItem, KEPT, 1));
     }

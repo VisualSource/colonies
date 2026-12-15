@@ -164,7 +164,7 @@ public final class Enchanter extends Crafter {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>(super.wants());
         if (hut.level < 1) return wants;
         if (level(Skill.MANA) < required()) {

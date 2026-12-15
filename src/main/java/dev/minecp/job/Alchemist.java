@@ -416,7 +416,7 @@ public final class Alchemist extends Crafter {
     // ---- what it asks for -----------------------------------------------------------------------------------------
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         findSpots(); // first: what its stands brew counts
         List<Want> wants = new ArrayList<>(super.wants());
         if (hut.level < 1) return wants;

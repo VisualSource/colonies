@@ -119,7 +119,7 @@ public final class PostBox extends Job {
      * the orders first (ours: items taken out and put back count again). Its minimum stock is {@link Job}'s.
      */
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         if (chest() != null) for (Order o : orders) { // no chest (broken meanwhile): nothing gained or lost
             int now = inChest(i -> same(o.item, i));
             if (now > o.seen) o.amount -= now - o.seen;

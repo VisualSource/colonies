@@ -131,7 +131,7 @@ public final class Lumberjack extends Crafter {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>(super.wants()); // a crafter's ingredients
         wantTool(wants, Tool.AXE);
         wantTool(wants, leafTool());

@@ -189,7 +189,7 @@ public final class Healer extends Job {
 
     /** One of each of its patients' cure items it lacks: 16 at a time, any amount will do (the mod's requests). */
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         Set<Material> missing = new LinkedHashSet<>();
         if (hut.level >= 1) for (Colonist p : colony.sickness.patients(hut))
             if (!p.disease.curedBy(p.inventory())) for (Material m : p.disease.cures) if (inChest(i -> i.getType() == m) + has(m) < 1) missing.add(m);

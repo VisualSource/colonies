@@ -76,7 +76,7 @@ public final class Undertaker extends Job {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>();
         wantTool(wants, Tool.SHOVEL);
         return wants;

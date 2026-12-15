@@ -117,7 +117,7 @@ public final class Crusher extends Crafter {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>(super.wants());
         Material input = dailyInput();
         if (input != null) {

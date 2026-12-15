@@ -142,7 +142,7 @@ public final class ConcreteMixer extends Crafter {
     private static final int POWDER_TRIP = 64; // the mod's STACKSIZE
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>(super.wants());
         if (hut.level >= 1 && !spots().isEmpty()) wantTool(wants, Tool.PICKAXE); // the mod keeps a pickaxe for its concrete
         return wants;

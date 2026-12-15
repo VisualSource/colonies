@@ -174,7 +174,7 @@ public final class Sifter extends Job {
      * sifter only tells players it has none, who order the mesh item).
      */
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         Inventory chest = chest();
         if (hut.level < 1 || chest == null || meshSlot(chest) >= 0) return List.of();
         return List.of(new Want("a sifter mesh", i -> { Mesh m = Mesh.of(i); return m != null && m.level <= hut.level; }, 1));

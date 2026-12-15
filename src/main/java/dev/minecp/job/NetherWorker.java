@@ -223,7 +223,7 @@ public final class NetherWorker extends Crafter {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>(super.wants());
         if (hut.level < 1) return wants;
         for (Material m : menu) { // a stack of each food on the menu (the mod's MinimumStack, minimum 1)

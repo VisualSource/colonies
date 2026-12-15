@@ -730,7 +730,7 @@ public final class Miner extends Job {
     // ---- couriers ------------------------------------------------------------------------------------------
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>();
         if (hut.level < 1 || quarrierHere()) return wants;
         for (Material m : stockBlocks()) {

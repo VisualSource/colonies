@@ -377,7 +377,7 @@ public class Crafter extends Job {
 
     /** The ingredients its tasks still need, so couriers or other crafters bring them. */
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         Map<RecipeChoice, Integer> need = needed();
         List<Want> wants = new ArrayList<>();
         need.forEach((c, n) -> {

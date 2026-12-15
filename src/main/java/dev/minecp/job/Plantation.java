@@ -586,7 +586,7 @@ public final class Plantation extends Crafter {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>(super.wants()); // a crafter's ingredients
         if (hut.level < 1) return wants;
         boolean fed = false;

@@ -126,7 +126,7 @@ public final class ArcherTrainee extends Trainee {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new java.util.ArrayList<>();
         if (hut.level >= 1) wantTool(wants, Tool.BOW);
         return wants;

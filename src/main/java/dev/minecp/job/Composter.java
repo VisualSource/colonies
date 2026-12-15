@@ -255,7 +255,7 @@ public final class Composter extends Job {
 
     /** With nothing from its list on hand or in the chest: a stack per barrel, any amount will do (the mod's request). */
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         if (hut.level < 1 || list.isEmpty() || has(this::listed) + inChest(this::listed) > 0) return List.of();
         return List.of(new Want("things to compost", this::listed, Compost.BARREL_ITEMS * Math.max(1, spots().size()), 1, hut.number(Settings.MIN_STOCK))); // no block reads
     }

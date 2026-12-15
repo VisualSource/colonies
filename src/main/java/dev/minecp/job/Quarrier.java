@@ -273,7 +273,7 @@ public final class Quarrier extends Job {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>();
         if (hut.level < 1 || colony.worker(this) == null) return wants; // a mine whose worker is its miner asks for nothing of the quarrier's
         for (Tool t : new Tool[]{Tool.PICKAXE, Tool.SHOVEL, Tool.AXE}) wantTool(wants, t);

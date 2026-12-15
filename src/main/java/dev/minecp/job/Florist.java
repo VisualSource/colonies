@@ -213,7 +213,7 @@ public final class Florist extends Job {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>();
         if (hut.level < 1) return wants;
         wantTool(wants, Tool.SHEARS);

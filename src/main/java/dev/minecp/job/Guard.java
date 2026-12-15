@@ -441,7 +441,7 @@ public final class Guard extends Job {
     // ---- gear ---------------------------------------------------------------------------------------------------
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>();
         if (hut.level < 1) return wants;
         if (weapon() != null) wantTool(wants, weapon());

@@ -100,7 +100,7 @@ public final class Cook extends Job {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>();
         if (hut.level < 1) return wants;
         for (Material m : menu) { // the mod's menu requests: a stack a hut level of each, and of what it is cooked from, up to a stack at a time, minimum 1

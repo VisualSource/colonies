@@ -263,7 +263,7 @@ public abstract class Job {
     }
 
     /** What this hut wants delivered from the warehouse. */
-    public List<Want> wants() {
+    List<Want> wants() {
         return List.of();
     }
 

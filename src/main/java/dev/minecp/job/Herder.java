@@ -106,7 +106,7 @@ public final class Herder extends Job {
     }
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new ArrayList<>();
         wantTool(wants, Tool.AXE);
         if (kind == Kind.SHEEP) wantTool(wants, Tool.SHEARS);

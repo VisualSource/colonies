@@ -206,7 +206,7 @@ public final class Teacher extends Job {
 
     /** With no paper on hand or in the chest: 16 (the mod's request). */
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         if (hut.level < 1 || has(Teacher::isPaper) + inChest(Teacher::isPaper) > 0) return List.of();
         return List.of(new Want(name(Material.PAPER), Teacher::isPaper, PAPER_ASKED));
     }

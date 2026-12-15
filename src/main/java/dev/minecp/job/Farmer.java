@@ -155,7 +155,7 @@ public final class Farmer extends Crafter {
     private static final int SEED_STOCK = 64; // ours: seeds of each field's crop it keeps in the hut chest
 
     @Override
-    public List<Want> wants() {
+    List<Want> wants() {
         List<Want> wants = new java.util.ArrayList<>(super.wants()); // a crafter's ingredients
         if (hut.level < 1) return wants;
         for (Material seed : seeds()) {
