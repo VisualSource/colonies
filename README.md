@@ -39,8 +39,6 @@ It also covers colony-wide systems:
 - visitors, raids and PvP;
 - colony connections and chunk loading.
 
-[docs/test-plan.md](docs/test-plan.md) is the in-game checklist.
-
 ## Installing
 
 Colonies needs Paper 26.4.

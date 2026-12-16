@@ -1,6 +1,6 @@
 # Server tests
 
-`./gradlew serverTest` checks MineCP on a real Paper server, so a Minecraft update can be tested without playing through `docs/test-plan.md`.
+`./gradlew serverTest` checks MineCP on a real Paper server, so a Minecraft update can be tested without playing through it.
 
 ## What it does
 
@@ -124,4 +124,4 @@ It isn't online (not in `Bukkit.getOnlinePlayers()`), and nothing reaches a clie
 
 ## Still manual
 
-Anything a client shows: how menus, dialogs, previews and map markers look, sounds, and whether citizens move naturally. See `docs/test-plan.md`.
+Anything a client shows: how menus, dialogs, previews and map markers look, sounds, and whether citizens move naturally. Check those in game.
