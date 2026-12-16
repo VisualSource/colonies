@@ -226,12 +226,12 @@ public final class Flags implements Listener {
         return labelled(banner, "The flag", layer >= 0 ? "Changing pattern " + (layer + 1) + " of " + n + ": lifted off until you take its new look"
                 : "Pick a pattern and take the result to add it",
                 "Number keys 1-6: pick a pattern to change (past the last: add one)", "Right slot below: special patterns",
-                "Left or right-click: the base colour", "Drop key: take the picked pattern off (else the last)",
+                "Left or right-click: the base color", "Drop key: take the picked pattern off (else the last)",
                 "Shift-click: the flag as it was", "Close to keep it");
     }
 
     private static ItemStack dye(DyeColor colour) {
-        return labelled(new ItemStack(Material.valueOf(colour + "_DYE")), "The pattern's colour", "Left or right-click to change it");
+        return labelled(new ItemStack(Material.valueOf(colour + "_DYE")), "The pattern's color", "Left or right-click to change it");
     }
 
     private static ItemStack pattern(Material item) {

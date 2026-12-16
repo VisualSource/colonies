@@ -287,7 +287,7 @@ public final class Menus {
             if (c.permissions.has(p, Action.EDIT_PERMISSIONS)) buttons.add(button("Permissions", p, c, h, player -> permissions(player, c, h)));
             if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Style: " + c.style, p, c, h, player -> styles(player, c, h)));
             if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Rename colony", p, c, h, player -> rename(player, c, h)));
-            if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Colour: " + choiceLabel(c.colour.toString()), p, c, h, player -> colours(player, c, h)));
+            if (c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Color: " + choiceLabel(c.colour.toString()), p, c, h, player -> colours(player, c, h)));
             if (h.level >= 1 && c.permissions.has(p, Action.MANAGE_HUTS)) buttons.add(button("Flag", p, c, h, Action.MANAGE_HUTS, player -> plugin.flags.design(player, c, h)));
             if (h.level >= 1 && c.permissions.has(p, Action.MANAGE_HUTS)) // the mod's Town Hall mercenary window
                 buttons.add(act("Hire mercenaries", p, c, h, Action.MANAGE_HUTS, player -> {
@@ -575,7 +575,7 @@ public final class Menus {
                 c.colour(colour);
             }, player -> hut(player, c, h)));
         buttons.add(button("Back", p, c, h, player -> hut(player, c, h)));
-        Dialogs.show(p, "Colony colour", List.of(text(Component.text("Citizens' name tags take it, and members see the colony's border in it.", NamedTextColor.GRAY))),
+        Dialogs.show(p, "Colony color", List.of(text(Component.text("Citizens' name tags take it, and members see the colony's border in it.", NamedTextColor.GRAY))),
                 List.of(), buttons, 2);
     }
 

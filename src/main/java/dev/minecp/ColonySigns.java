@@ -190,7 +190,7 @@ public final class ColonySigns implements Listener {
         if (spot == null) spot = Scrolls.spotAround(to);
         if (spot == null) return "There's no room at " + other.name + "'s gatehouse.";
         p.leaveVehicle();
-        if (!p.teleport(spot.getLocation().add(0.5, 0, 0.5))) return "Something kept you from travelling.";
+        if (!p.teleport(spot.getLocation().add(0.5, 0, 0.5))) return "Something kept you from traveling.";
         if (fare > 0) p.getInventory().removeItem(nuggets.asQuantity(fare));
         if (fare / 2 > 0 && other.storage(there) instanceof org.bukkit.inventory.Inventory chest) // half of it, into its chest and racks; what doesn't fit is lost, as in the mod
             for (int left = fare / 2; left > 0; left -= 64) chest.addItem(nuggets.asQuantity(Math.min(left, 64)));

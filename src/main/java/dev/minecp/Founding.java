@@ -112,8 +112,8 @@ final class Founding implements Listener {
         List<io.papermc.paper.registry.data.dialog.body.DialogBody> body = List.of(
                 Dialogs.text(Component.text("In the year " + year + ", we lay the first stone of a new settlement, to be known as:")),
                 Dialogs.text(Component.text("We will look after this land and everyone who lives on it.")),
-                Dialogs.text(Component.text(away < CLOSE ? "We will keep good terms with our neighbours of " + next.name + ", " + Math.max(0, away) + " blocks away."
-                        : "We will keep good terms with whatever neighbours come.")),
+                Dialogs.text(Component.text(away < CLOSE ? "We will keep good terms with our neighbors of " + next.name + ", " + Math.max(0, away) + " blocks away."
+                        : "We will keep good terms with whatever neighbors come.")),
                 Dialogs.text(Component.text("Founding claims the land around this Town Hall. The first citizens move in over the next few minutes.", NamedTextColor.GRAY)));
         List<DialogInput> inputs = List.of(DialogInput.text("name", Component.text("Colony name"))
                 .initial(p.getName() + "'s Colony").maxLength(NAME_LENGTH).width(250).build());
