@@ -73,6 +73,7 @@ A run takes about two minutes, most of it server startup. After an edit to `buil
 | protection: who may open a chest on colony land | A stranger and a friend are refused and the refusal is listed; an officer is allowed (the fake player) |
 | protection: what each rank may do on colony land | Placing and breaking blocks, opening a door, tossing an item, hurting a citizen and stripping a log, for a neutral, friendly, officer and hostile player, as the mod's default ranks |
 | protection: a refused hut or gate placement registers nothing | A postbox and an iron gate placed with `canBuild` false aren't registered; the same placements allowed are |
+| protection: a held item doesn't open a hut's chest | A neutral player's plain right-click on a Builder's Hut holding a Buff Scroll or a stick is denied the chest |
 | colony colour on name tags, saved | A citizen's body is on the white team to start; the colony's colour moves it to that colour's team, which still doesn't push; the colour survives a save and load |
 | colony event log | A starting citizen moving in is logged; a death is logged with its cause, the citizen's name and the colony day; only the last 100 are kept, the oldest dropped first; the log survives a save and load |
 | builder builds its hut | A builder is hired and builds the Builder's Hut to level 1; the test fills its requests as a player would |

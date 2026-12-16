@@ -264,4 +264,20 @@ public final class ColonyTests {
             return null;
         });
     }
+
+    /** A non-member's plain right-click on a hut never opens the chest behind it, whatever it holds (a buff scroll skipped the hut menu). */
+    static void hutChestWithItem(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.sync(() -> {
+            Hut builder = t.place(c, Hut.Type.BUILDER, 10, 0);
+            Player p = t.player("Thief");
+            for (ItemStack held : List.of(Scrolls.item(Scrolls.Kind.BUFF, 1), new ItemStack(Material.STICK))) {
+                p.getInventory().setItemInMainHand(held);
+                var e = new PlayerInteractEvent(p, Action.RIGHT_CLICK_BLOCK, held, builder.block, BlockFace.UP, EquipmentSlot.HAND);
+                Bukkit.getPluginManager().callEvent(e);
+                equal(Event.Result.DENY, e.useInteractedBlock(), "the hut's chest stays shut, holding " + held.getType());
+            }
+            return null;
+        });
+    }
 }

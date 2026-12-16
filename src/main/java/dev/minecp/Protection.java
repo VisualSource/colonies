@@ -177,6 +177,18 @@ final class Protection implements Listener {
         if (action != null && !allowed(e.getPlayer(), b.getLocation(), action)) e.setUseInteractedBlock(Event.Result.DENY); // Paper then doesn't use the item in hand on it either, as the mod's
     }
 
+    /**
+     * The last word on a plain right-click on a hut block: never the chest behind it, whatever is in hand (a held item's
+     * own listener may skip the hut menu, as the buff scroll does). Sneaking opens the chest, checked in onUse.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onHutClick(PlayerInteractEvent e) {
+        Block b = e.getClickedBlock();
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || b == null || e.getPlayer().isSneaking()) return;
+        var c = plugin.colonyAt(b);
+        if (c != null && c.hutAt(b).type != dev.minecp.colony.Hut.Type.STASH) e.setUseInteractedBlock(Event.Result.DENY);
+    }
+
     /*
      * What a right-click on a block does with the item in hand: the mod checks RIGHTCLICK_BLOCK for any block clicked,
      * ours only for blocks that do something (onUse), so the item's own effects are checked here.
