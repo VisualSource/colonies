@@ -25,7 +25,7 @@ The mod is used only as a reference; none of its code is copied. Its blueprints 
 
 ## How far it has got
 
-Of the 103 features listed in [docs/parity.md](docs/parity.md), 10 match the mod and 93 work with noted differences. Thirteen more are left out on purpose, such as quests and the scan tool. The list covers nearly every hut, including:
+Of the 106 features listed in [docs/parity.md](docs/parity.md), 13 match the mod and 93 work with noted differences. Twelve more are left out on purpose, such as quests and the scan tool. The list covers nearly every hut, including:
 - the builder and the warehouse;
 - farmers, miners and the quarrier;
 - the crafters;
