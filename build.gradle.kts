@@ -15,7 +15,7 @@ repositories {
 }
 
 dependencies {
-    paperweight.paperDevBundle("26.4.build.67-alpha") // matches the server build; includes the API. Alpha: move to 26.4.build.<n>-stable once Paper publishes one
+    paperweight.paperDevBundle("26.4.1.build.90-beta") // matches the server build; includes the API. Beta: move to 26.4.1.build.<n>-stable once Paper publishes one
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -41,7 +41,7 @@ tasks.test {
 }
 
 tasks.runServer {
-    minecraftVersion("26.4")
+    minecraftVersion("26.4.1")
 }
 
 // The structure data packs (tools/convert_blueprints.py), from the mod's blueprints in the local MineColonies checkout
@@ -138,7 +138,7 @@ val packDir = layout.buildDirectory.dir("datapacks")
 tasks.register<xyz.jpenilla.runpaper.task.RunServer>("serverTest") {
     group = "minecp"
     description = "Runs the server tests on a throwaway Paper server (build/server-test)."
-    minecraftVersion("26.4")
+    minecraftVersion("26.4.1")
     runDirectory(serverTestDir.get().asFile)
     pluginJars(serverTestJar.flatMap { it.archiveFile })
     timeout = Duration.ofMinutes(30) // if the tests never start (MineCP failed to enable, or paper-plugin.yml's main: changed), the server never stops
