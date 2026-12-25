@@ -198,7 +198,7 @@ final class Commands implements io.papermc.paper.command.brigadier.BasicCommand 
         if (a.length != 1) return false;
         if (cancel) { // the builder whose hut you look at, else a busy one, else the first
             builder.cancel();
-            player.sendMessage("Build cancelled.");
+            player.sendMessage("Build canceled.");
             return true;
         }
         if (!admin(player)) return true; // any structure anywhere, past protection plugins: a test command

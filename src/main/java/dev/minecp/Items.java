@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
@@ -563,17 +564,23 @@ public final class Items implements Listener {
         ItemStack[] matrix = grid.getMatrix();
         for (int i = 0; i < matrix.length; i++) if (isBuildTool(matrix[i])) toolSlots.add(i);
         if (toolSlots.isEmpty()) return; // the field: no Build Tool to keep
-        if (e.isShiftClick()) { // crafts many at once, and the Build Tool can't be put back in between
+        // Paper fires this for any click on the result, double-clicks too, which craft nothing: no tool to give back then
+        if (e.getAction() == InventoryAction.NOTHING || e.getAction() == InventoryAction.COLLECT_TO_CURSOR || e.getAction() == InventoryAction.CLONE_STACK) return;
+        if (e.isShiftClick() || e.getAction() == InventoryAction.DROP_ALL_SLOT) { // crafts many at once, and the Build Tool can't be put back in between
             e.setCancelled(true);
             p.sendMessage(Component.text("Take these out one at a time.", NamedTextColor.RED));
             return;
         }
+        int[] had = toolSlots.stream().mapToInt(i -> matrix[i].getAmount()).toArray();
         plugin.getServer().getScheduler().runTask(plugin, () -> { // after vanilla has used up the ingredients
             boolean open = p.getOpenInventory().getTopInventory().equals(grid);
             ItemStack[] now = grid.getMatrix();
-            for (int i : toolSlots) {
+            for (int k = 0; k < had.length; k++) {
+                int i = toolSlots.get(k);
+                boolean tool = isBuildTool(now[i]);
+                if (open && tool && now[i].getAmount() >= had[k]) continue; // not used up: nothing was crafted
                 if (open && (now[i] == null || now[i].isEmpty())) now[i] = buildTool();
-                else if (open && isBuildTool(now[i])) now[i].add();
+                else if (open && tool) now[i].add();
                 else p.getInventory().addItem(buildTool()).values().forEach(o -> p.getWorld().dropItem(p.getLocation(), o));
             }
             if (open) grid.setMatrix(now);

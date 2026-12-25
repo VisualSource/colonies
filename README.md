@@ -2,30 +2,27 @@
 
 Colonies is a Paper plugin that recreates the [MineColonies](https://github.com/ldtteam/minecolonies) mod on a server where players join with an unmodded vanilla client.
 
+> **Disclaimer:** Colonies is an unofficial fan project. It is not affiliated with, endorsed by or supported by the MineColonies team (ldtteam). Please don't report its bugs to them.
+
 It is an experiment in how much of MineColonies a vanilla client can show. No client mods are needed; everything uses what vanilla Minecraft and Paper provide. That covers the colony itself, the citizens and their jobs, the huts and builders, requests and couriers, research, guards and raids.
 
 ## The approach
 
-The aim is the mod's systems with the mod's numbers: its ranges, timers, level limits, item amounts and order of work. They are read from the mod's source and written as new code. Where something can't be done on a vanilla client, the closest vanilla stand-in takes its place, and [docs/parity.md](docs/parity.md) records the difference.
+Colonies uses the mod's rules and numbers, read from its source and rewritten as new code; none of its code is copied. Where a vanilla client can't show something, a vanilla stand-in takes its place:
 
 | The mod has | Colonies uses |
 |---|---|
-| Citizen entities with their own models and AI | Mannequins (player-shaped entities) with skins, moved by a hidden vanilla mob and a pathfinder of our own |
-| Hut blocks, racks, barrels and fields | Vanilla chests, composters, hay bales and trapdoors, tagged and named for what they are |
-| Blueprints and the build tool | The mod's blueprints converted into vanilla structure files in data packs. They are previewed with block displays and built block by block by builders |
-| The mod's screens (hut menus, citizen info, research tree, request lists) | Paper's dialogs and chest menus |
-| Custom items (scepters, scrolls, Build Tool, Ancient Tome) | Vanilla items with a tag and a `custom_model_data` string |
-| Colony borders, construction tape, highlights | Block displays |
-| Colony map | Vanilla maps |
-| Raid and progress bars | Boss bars |
-| Advancement tabs | Vanilla advancements, in the plugin's own data pack |
-| Its enchantment (Raider's Bane) | A data pack enchantment, in the plugin's own data pack |
+| Citizens | Mannequins (player-shaped entities) with skins |
+| Hut blocks, racks and fields | Named vanilla chests, composters and hay bales |
+| Blueprints | The mod's blueprints, converted into vanilla structures in data packs |
+| Screens and menus | Paper's dialogs and chest menus |
+| Custom items | Tagged vanilla items |
 
-The mod is used only as a reference; none of its code is copied. Its blueprints are the one thing converted and used, by [tools/convert_blueprints.py](tools/convert_blueprints.py).
+[docs/parity.md](docs/parity.md) lists every difference.
 
 ## How far it has got
 
-Of the 103 features listed in [docs/parity.md](docs/parity.md), 10 match the mod and 93 work with noted differences. Thirteen more are left out on purpose, such as quests and the scan tool. The list covers nearly every hut, including:
+Of the 106 features listed in [docs/parity.md](docs/parity.md), 13 match the mod and 93 work with noted differences. Twelve more are left out on purpose, such as quests and the scan tool. The list covers nearly every hut, including:
 - the builder and the warehouse;
 - farmers, miners and the quarrier;
 - the crafters;
@@ -38,8 +35,6 @@ It also covers colony-wide systems:
 - happiness, sickness and children;
 - visitors, raids and PvP;
 - colony connections and chunk loading.
-
-[docs/test-plan.md](docs/test-plan.md) is the in-game checklist.
 
 ## Installing
 

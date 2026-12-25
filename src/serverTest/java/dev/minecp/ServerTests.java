@@ -75,6 +75,8 @@ public final class ServerTests extends MineCP {
             new Test("protection: who may open a chest on colony land", ColonyTests::protection),
             new Test("protection: what each rank may do on colony land", ColonyTests::ranks),
             new Test("protection: a refused hut or gate placement registers nothing", ColonyTests::refusedPlacement),
+            new Test("protection: a held item doesn't open a hut's chest", ColonyTests::hutChestWithItem),
+            new Test("items: rapid clicks don't copy the Build Tool", ColonyTests::buildToolKeptOnce),
             new Test("colony colour on name tags, saved", ColonyTests::colour),
             new Test("colony event log", ColonyTests::events),
             new Test("builder builds its hut", ColonyTests::builderBuildsHut),

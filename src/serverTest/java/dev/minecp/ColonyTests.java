@@ -2,6 +2,7 @@ package dev.minecp;
 
 import dev.minecp.colony.Colony;
 import dev.minecp.colony.ColonyStore;
+import dev.minecp.colony.Flag;
 import dev.minecp.colony.Hut;
 import dev.minecp.colony.Rank;
 import dev.minecp.job.Job;
@@ -262,6 +263,63 @@ public final class ColonyTests {
                 equal(build, Gates.kind(gateAt) != null, "a gate registered with canBuild " + build);
             }
             return null;
+        });
+    }
+
+    /** A non-member's plain right-click on a hut never opens the chest behind it, whatever it holds (a buff scroll skipped the hut menu). */
+    static void hutChestWithItem(Ctx t) {
+        Colony c = t.found(UUID.randomUUID());
+        t.sync(() -> {
+            Hut builder = t.place(c, Hut.Type.BUILDER, 10, 0);
+            Player p = t.player("Thief");
+            for (ItemStack held : List.of(Scrolls.item(Scrolls.Kind.BUFF, 1), new ItemStack(Material.STICK))) {
+                p.getInventory().setItemInMainHand(held);
+                var e = new PlayerInteractEvent(p, Action.RIGHT_CLICK_BLOCK, held, builder.block, BlockFace.UP, EquipmentSlot.HAND);
+                Bukkit.getPluginManager().callEvent(e);
+                equal(Event.Result.DENY, e.useInteractedBlock(), "the hut's chest stays shut, holding " + held.getType());
+            }
+            return null;
+        });
+    }
+
+    /**
+     * Rapid clicks on a colony banner's result (real click packets): the double-clicks among them craft nothing, yet Paper
+     * fires a craft event for them, which gave the Build Tool back each time and so made more of it.
+     */
+    static void buildToolKeptOnce(Ctx t) {
+        Player p = t.sync(() -> {
+            Player pl = t.player("Crafter");
+            pl.openWorkbench(t.origin, true);
+            var grid = (org.bukkit.inventory.CraftingInventory) pl.getOpenInventory().getTopInventory();
+            ItemStack[] m = new ItemStack[9];
+            m[1] = new ItemStack(Material.WHITE_WOOL, 4);
+            m[4] = new ItemStack(Material.WHITE_WOOL, 4);
+            m[7] = t.plugin.items.buildTool();
+            grid.setMatrix(m);
+            return pl;
+        });
+        var sp = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle();
+        java.util.function.Consumer<net.minecraft.world.inventory.ContainerInput> click = input -> sp.connection.handleContainerClick(
+                new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(sp.containerMenu.containerId, sp.containerMenu.getStateId(),
+                        (short) 0, (byte) 0, input, it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap(), net.minecraft.network.HashedStack.EMPTY));
+        t.sync(() -> {
+            var grid = (org.bukkit.inventory.CraftingInventory) p.getOpenInventory().getTopInventory();
+            check(Flag.is(grid.getResult()), "a colony banner in the result slot, before clicking (result " + grid.getResult() + ")");
+            sp.valid = true; // Paper drops clicks from a player not in a world, which a fake player never is
+            click.accept(net.minecraft.world.inventory.ContainerInput.PICKUP); // crafts one: a banner on the cursor
+        });
+        t.ticks(2);
+        t.sync(() -> {
+            check(Flag.is(p.getItemOnCursor()), "the first click crafted a colony banner");
+            for (int i = 0; i < 5; i++) click.accept(net.minecraft.world.inventory.ContainerInput.PICKUP_ALL); // double-clicks
+        });
+        t.ticks(2);
+        t.sync(() -> {
+            sp.valid = false;
+            int tools = 0;
+            for (ItemStack it : p.getOpenInventory().getTopInventory().getContents()) if (t.plugin.items.isBuildTool(it)) tools += it.getAmount();
+            for (ItemStack it : p.getInventory().getContents()) if (t.plugin.items.isBuildTool(it)) tools += it.getAmount();
+            equal(1, tools, "Build Tools after one craft and five double-clicks");
         });
     }
 }
